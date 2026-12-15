@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "CriterionScore": {
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Score",
+          "type": "integer"
+        },
+        "comment": {
+          "title": "Comment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "score",
+        "comment"
+      ],
+      "title": "CriterionScore",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "criteria": {
+      "additionalProperties": {
+        "$ref": "#/$defs/CriterionScore"
+      },
+      "title": "Criteria",
+      "type": "object"
+    },
+    "total": {
+      "description": "Trung bình 12 tiêu chí",
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Total",
+      "type": "number"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "revise"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "fixes": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Fixes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "criteria",
+    "total",
+    "verdict"
+  ],
+  "title": "ScriptReview",
+  "type": "object"
+}

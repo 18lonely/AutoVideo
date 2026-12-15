@@ -1,0 +1,55 @@
+// Phải khớp với src/videoauto/schemas.py (Timeline). Python kiểm tra schema trước khi render.
+
+export type Animation = 'none' | 'fade' | 'slide-up' | 'pop' | 'zoom-in';
+
+export type Box = {x: number; y: number; w: number; h: number};
+
+export type TimelineItem = {
+	id: string;
+	type: 'video' | 'image' | 'audio' | 'text' | 'color' | 'component';
+	component?: string | null; // tên template trong src/templates (GSAP)
+	props?: Record<string, unknown>;
+	start: number;
+	duration: number;
+	src?: string | null;
+	trim_start?: number;
+	playback_rate?: number;
+	text?: string | null;
+	volume?: number;
+	opacity?: number;
+	fit?: 'cover' | 'contain';
+	box?: Box | null;
+	blend?: 'normal' | 'screen' | 'multiply' | 'overlay' | 'lighten' | 'plus-lighter';
+	transparent?: boolean;
+	animation_in?: Animation;
+	animation_out?: Animation;
+	lut?: string | null; // đã được áp bằng ffmpeg khi stage; Remotion bỏ qua
+	lut_strength?: number;
+	chroma_key?: {color: string; similarity: number; blend: number} | null; // đã xử lý khi stage
+	matte?: {box?: Box | null} | null; // đã xử lý khi stage
+	mask_gradient?: {direction: 'to bottom' | 'to top' | 'to left' | 'to right'; start: number; end: number} | null;
+	style?: Record<string, unknown>;
+	meta?: Record<string, unknown>;
+};
+
+export type Track = {
+	id: string;
+	kind: 'video' | 'overlay' | 'text' | 'audio';
+	items: TimelineItem[];
+	muted?: boolean;
+	hidden?: boolean;
+};
+
+export type TimelineData = {
+	version: 1;
+	width: number;
+	height: number;
+	fps: number;
+	background?: string;
+	tracks: Track[];
+	meta?: Record<string, unknown>;
+};
+
+export type FontRef = {family: string; src: string};
+
+export type TimelineProps = {timeline: TimelineData; fonts?: FontRef[]};

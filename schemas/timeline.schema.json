@@ -1,0 +1,470 @@
+{
+  "$defs": {
+    "Box": {
+      "additionalProperties": false,
+      "description": "Vị trí theo tỉ lệ khung hình (0..1).",
+      "properties": {
+        "x": {
+          "maximum": 2,
+          "minimum": -1,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 2,
+          "minimum": -1,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "maximum": 3,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "maximum": 3,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "ChromaKey": {
+      "additionalProperties": false,
+      "description": "Tách phông màu (mặc định xanh lá) thành trong suốt.",
+      "properties": {
+        "color": {
+          "default": "#00ff00",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "similarity": {
+          "default": 0.3,
+          "description": "Độ rộng dải màu bị tách (0.1 hẹp – 0.5 rộng)",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Similarity",
+          "type": "number"
+        },
+        "blend": {
+          "default": 0.1,
+          "description": "Độ mềm viền",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Blend",
+          "type": "number"
+        }
+      },
+      "title": "ChromaKey",
+      "type": "object"
+    },
+    "MaskGradient": {
+      "additionalProperties": false,
+      "description": "Làm item mờ dần theo một hướng: rõ hoàn toàn đến `start`, trong suốt từ `end` (tỉ lệ 0..1 của item).",
+      "properties": {
+        "direction": {
+          "default": "to bottom",
+          "enum": [
+            "to bottom",
+            "to top",
+            "to left",
+            "to right"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "start": {
+          "default": 0.4,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "default": 1.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "title": "MaskGradient",
+      "type": "object"
+    },
+    "Matte": {
+      "additionalProperties": false,
+      "description": "Chỉ giữ chủ thể chính (xe, người...) của video/ảnh, phần còn lại trong suốt — dùng cho chữ nằm sau chủ thể.",
+      "properties": {
+        "box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Vùng chứa chủ thể (tỉ lệ khung). Bỏ trống = tự tìm"
+        }
+      },
+      "title": "Matte",
+      "type": "object"
+    },
+    "TimelineItem": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "video",
+            "image",
+            "audio",
+            "text",
+            "color",
+            "component"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "component": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tên template (type=component), xem `va templates`",
+          "title": "Component"
+        },
+        "props": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Props của template (type=component)",
+          "title": "Props",
+          "type": "object"
+        },
+        "start": {
+          "description": "Giây bắt đầu trên timeline",
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "duration": {
+          "description": "Số giây hiển thị",
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "number"
+        },
+        "src": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Đường dẫn tuyệt đối, hoặc tương đối so với thư mục job, hoặc URL",
+          "title": "Src"
+        },
+        "trim_start": {
+          "default": 0,
+          "description": "Bỏ qua bao nhiêu giây đầu của file nguồn",
+          "minimum": 0,
+          "title": "Trim Start",
+          "type": "number"
+        },
+        "playback_rate": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "title": "Playback Rate",
+          "type": "number"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "volume": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        },
+        "opacity": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Opacity",
+          "type": "number"
+        },
+        "fit": {
+          "default": "cover",
+          "enum": [
+            "cover",
+            "contain"
+          ],
+          "title": "Fit",
+          "type": "string"
+        },
+        "box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Không có = phủ toàn khung"
+        },
+        "blend": {
+          "default": "normal",
+          "enum": [
+            "normal",
+            "screen",
+            "multiply",
+            "overlay",
+            "lighten",
+            "plus-lighter"
+          ],
+          "title": "Blend",
+          "type": "string"
+        },
+        "transparent": {
+          "default": false,
+          "description": "Video có kênh alpha (ví dụ MOV ProRes 4444)",
+          "title": "Transparent",
+          "type": "boolean"
+        },
+        "animation_in": {
+          "default": "none",
+          "enum": [
+            "none",
+            "fade",
+            "slide-up",
+            "pop",
+            "zoom-in"
+          ],
+          "title": "Animation In",
+          "type": "string"
+        },
+        "animation_out": {
+          "default": "none",
+          "enum": [
+            "none",
+            "fade",
+            "slide-up",
+            "pop",
+            "zoom-in"
+          ],
+          "title": "Animation Out",
+          "type": "string"
+        },
+        "lut": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "LUT .cube cho video/ảnh: đường dẫn hoặc asset:<id>",
+          "title": "Lut"
+        },
+        "lut_strength": {
+          "default": 1,
+          "description": "Độ mạnh LUT (0..1)",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lut Strength",
+          "type": "number"
+        },
+        "chroma_key": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChromaKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tách phông xanh cho video/ảnh (asset cờ greenscreen)"
+        },
+        "matte": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Matte"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chỉ giữ chủ thể của video/ảnh (chữ nằm sau chủ thể)"
+        },
+        "mask_gradient": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MaskGradient"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mờ dần item theo hướng (mọi loại hình)"
+        },
+        "style": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Text: font_size, color, font_family, font_file (đường dẫn .ttf/.otf hoặc asset:<id>), font_weight, stroke_color, stroke_width, background, align, position(top|center|bottom). Color: color",
+          "title": "Style",
+          "type": "object"
+        },
+        "meta": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "asset_id, lý do chọn... (dùng cho học hỏi)",
+          "title": "Meta",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "start",
+        "duration"
+      ],
+      "title": "TimelineItem",
+      "type": "object"
+    },
+    "Track": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "video",
+            "overlay",
+            "text",
+            "audio"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "items": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TimelineItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "muted": {
+          "default": false,
+          "title": "Muted",
+          "type": "boolean"
+        },
+        "hidden": {
+          "default": false,
+          "title": "Hidden",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "Track",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "width": {
+      "exclusiveMinimum": 0,
+      "title": "Width",
+      "type": "integer"
+    },
+    "height": {
+      "exclusiveMinimum": 0,
+      "title": "Height",
+      "type": "integer"
+    },
+    "fps": {
+      "exclusiveMinimum": 0,
+      "maximum": 60,
+      "title": "Fps",
+      "type": "integer"
+    },
+    "background": {
+      "default": "#000000",
+      "title": "Background",
+      "type": "string"
+    },
+    "tracks": {
+      "description": "Track sau nằm đè lên track trước",
+      "items": {
+        "$ref": "#/$defs/Track"
+      },
+      "minItems": 1,
+      "title": "Tracks",
+      "type": "array"
+    },
+    "meta": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Meta",
+      "type": "object"
+    }
+  },
+  "required": [
+    "width",
+    "height",
+    "fps",
+    "tracks"
+  ],
+  "title": "Timeline",
+  "type": "object"
+}

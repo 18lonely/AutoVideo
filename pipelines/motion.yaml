@@ -1,0 +1,88 @@
+id: motion
+name: Video motion graphics (Remotion)
+version: 1
+description: >
+  Video không có footage quay: chữ động, minh hoạ, 3D, giọng đọc TTS. Dựng bằng Remotion.
+
+steps:
+  - id: platform
+    title: Chọn nền tảng và ngôn ngữ
+    skill: platform-select
+    gate: user
+    produces: [platform.json]
+    schema: platform
+    instructions: >
+      Chạy `va platforms`, đưa danh sách cho người dùng chọn nền tảng và ngôn ngữ (vi/en).
+      Không tự chọn thay người dùng. Ghi lựa chọn vào platform.json.
+
+  - id: brief
+    title: Thu thập brief
+    skill: script-writing
+    gate: user
+    produces: [brief.json]
+    schema: brief
+    instructions: >
+      Hỏi người dùng các trường còn thiếu của brief (chủ đề, đối tượng, mục tiêu, phong cách,
+      thời lượng, góc nhìn riêng, chủ đề cần tránh). Không tự đoán trường nào người dùng chưa nói.
+
+  - id: script
+    title: Viết kịch bản
+    skill: script-writing
+    produces: [script.json]
+    schema: script
+    instructions: >
+      Viết kịch bản theo cấu trúc Hook → Tò mò → Giá trị → Ngắt nhịp → Lợi ích → CTA.
+
+  - id: script_review
+    title: Chấm điểm kịch bản
+    skill: script-review
+    gate: user
+    produces: [script_review.json]
+    schema: script_review
+    instructions: >
+      Chấm 12 tiêu chí theo rubric. Nếu verdict = revise thì dùng `va step reopen <job> script`
+      để sửa kịch bản rồi chấm lại. Đưa điểm cho người dùng duyệt trước khi đi tiếp.
+
+  - id: voice
+    title: Tạo giọng đọc
+    implemented: false
+    optional: true
+    produces: [audio/voice.wav, voice.json]
+    instructions: >
+      CHƯA CÓ TOOL (giai đoạn 2: VoiceStudio). Hiện tại: nếu người dùng có sẵn file giọng đọc thì
+      chép vào audio/voice.wav và ghi voice.json; nếu không, bỏ qua bằng `va step skip`.
+
+  - id: timeline
+    title: Dựng timeline
+    skill: timeline-authoring
+    produces: [timeline.json]
+    schema: timeline
+    instructions: >
+      Viết timeline.json theo schema timeline. Kích thước/fps lấy từ platform.json.
+      Chữ quan trọng phải nằm trong safe_area của nền tảng.
+
+  - id: render_preview
+    title: Render bản xem trước
+    skill: render-qa
+    produces: [renders/preview.mp4]
+    command: va render {job} --preview --agent {agent}
+    instructions: Render bản xem trước độ phân giải 50%.
+
+  - id: qa
+    title: Kiểm tra chất lượng
+    skill: render-qa
+    produces: [qa.json]
+    schema: qa
+    command: va qa {job} --agent {agent}
+    instructions: >
+      Chạy `va qa`, rồi trích khung hình bằng `va frames` và tự xem lại (chữ tràn, khung đen,
+      chữ nằm ngoài safe area). Lỗi thì reopen bước timeline để sửa.
+
+  - id: render_final
+    title: Render bản cuối
+    skill: render-qa
+    gate: user
+    produces: [renders/final.mp4]
+    command: va render {job} --agent {agent}
+    instructions: >
+      Chỉ render bản cuối sau khi người dùng đã xem bản preview và đồng ý.

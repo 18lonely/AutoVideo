@@ -1,0 +1,17 @@
+# Bộ nhớ học hỏi của VideoAuto
+
+Dùng chung cho mọi agent. Agent đọc trước khi viết kịch bản và dựng timeline.
+
+| Thư mục / file | Nội dung |
+|---|---|
+| `styles/<ten-phong-cach>.md` | Hồ sơ phong cách học từ video mẫu / link: nhịp cắt, kiểu chữ, mật độ SFX, màu, cấu trúc |
+| `rules/*.md` | Quy tắc rút ra từ các lần người dùng sửa (mỗi file một quy tắc, có lý do và ví dụ) |
+| `feedback/<job-id>.md` | Ghi chép phản hồi của người dùng cho từng job |
+| `skill-changelog.md` | Nhật ký mọi lần agent tự sửa skill: ngày, agent, skill, lý do |
+
+Quy tắc ghi:
+- Mỗi quy tắc một file, có dòng **Lý do** và **Áp dụng khi**.
+- Không ghi trùng: sửa file cũ nếu đã có quy tắc tương tự.
+- Quy tắc mâu thuẫn với yêu cầu mới của người dùng: hỏi lại người dùng, không tự quyết.
+
+(Giai đoạn 5 sẽ thêm tool tự phân tích video mẫu và tự rút quy tắc từ chênh lệch giữa timeline agent làm và bản người dùng sửa.)

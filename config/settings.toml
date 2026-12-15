@@ -1,0 +1,21 @@
+# Cấu hình chung. Ghi đè riêng từng máy trong config/settings.local.toml (không đưa vào git).
+
+[paths]
+# Kho tài nguyên mới (chỉ đọc với agent)
+asset_root = "D:/VideoAssets"
+# Kho cũ, giữ nguyên, chỉ đọc
+legacy_asset_roots = [
+    "D:/TaiNguyenEDIT/Tổng hợp File kèm Video MVP Editor-20260304T024307Z-1-001/Tổng hợp File kèm Video MVP Editor",
+]
+# Đường dẫn tương đối tính từ thư mục gốc dự án
+jobs_dir = "jobs"
+memory_dir = "memory"
+
+[locks]
+# Khoá job tự hết hạn nếu agent giữ khoá không hoạt động quá số phút này
+stale_minutes = 30
+
+[assets]
+# Phần mở rộng bị bỏ qua (file DaVinci Resolve không dùng trong dự án)
+ignore_extensions = [".drfx", ".setting", ".drp", ".dra", ".ds_store"]
+ignore_dirs = ["__MACOSX"]

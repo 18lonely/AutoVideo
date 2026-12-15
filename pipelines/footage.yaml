@@ -1,0 +1,79 @@
+id: footage
+name: Video từ footage gốc (+ kịch bản, file âm thanh)
+version: 1
+description: >
+  Người dùng có footage quay sẵn chưa cắt ghép, có thể kèm kịch bản và file âm thanh rời.
+
+steps:
+  - id: platform
+    title: Chọn nền tảng và ngôn ngữ
+    skill: platform-select
+    gate: user
+    produces: [platform.json]
+    schema: platform
+    instructions: >
+      Chạy `va platforms`, đưa danh sách cho người dùng chọn. Không tự chọn thay người dùng.
+
+  - id: brief
+    title: Thu thập brief và đầu vào
+    skill: script-writing
+    gate: user
+    produces: [brief.json]
+    schema: brief
+    instructions: >
+      Hỏi người dùng đường dẫn footage, kịch bản (nếu có), file âm thanh (nếu có) và các trường brief.
+      Ghi đường dẫn vào brief.inputs.
+
+  - id: ingest
+    title: Nhập và đo footage
+    produces: [ingest.json]
+    command: va ingest {job} --agent {agent}
+    instructions: >
+      Chạy `va ingest` để đo thông số (ffprobe) mọi file trong brief.inputs.
+      File gốc KHÔNG bị sao chép hay sửa.
+
+  - id: transcript
+    title: Chép lời và căn thời gian từng từ
+    implemented: false
+    optional: true
+    produces: [transcript.json]
+    instructions: >
+      CHƯA CÓ TOOL (giai đoạn 3: faster-whisper/WhisperX). Hiện tại bỏ qua bằng `va step skip`.
+
+  - id: edit_plan
+    title: Lên kế hoạch cắt ghép
+    implemented: false
+    optional: true
+    produces: [edit_plan.json]
+    instructions: >
+      CHƯA CÓ TOOL (giai đoạn 3: chọn take, bỏ khoảng lặng, B-roll). Hiện tại bỏ qua bằng `va step skip`.
+
+  - id: timeline
+    title: Dựng timeline
+    skill: timeline-authoring
+    produces: [timeline.json]
+    schema: timeline
+    instructions: Viết timeline.json theo schema timeline, dùng thông số đo được trong ingest.json.
+
+  - id: render_preview
+    title: Render bản xem trước
+    skill: render-qa
+    produces: [renders/preview.mp4]
+    command: va render {job} --preview --agent {agent}
+    instructions: Render bản xem trước độ phân giải 50%.
+
+  - id: qa
+    title: Kiểm tra chất lượng
+    skill: render-qa
+    produces: [qa.json]
+    schema: qa
+    command: va qa {job} --agent {agent}
+    instructions: Chạy `va qa`, trích khung hình bằng `va frames` và tự xem lại.
+
+  - id: render_final
+    title: Render bản cuối
+    skill: render-qa
+    gate: user
+    produces: [renders/final.mp4]
+    command: va render {job} --agent {agent}
+    instructions: Chỉ render bản cuối sau khi người dùng đã xem preview và đồng ý.

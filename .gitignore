@@ -1,0 +1,78 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node / Remotion
+node_modules/
+remotion/out/
+remotion/build/
+
+# Dữ liệu chạy (mỗi video một thư mục, không đưa vào git)
+jobs/
+
+# Cấu hình riêng từng máy
+config/settings.local.toml
+config/machine.json
+.env
+.env.*
+
+# File sinh bởi `va agents sync` (chứa đường dẫn riêng của máy; clone về thì chạy `uv run va agents sync`)
+.claude/skills/
+.mcp.json
+.codex/config.toml
+.agents/mcp_config.json
+config/agents/deepseek-harness-mcp.md
+
+# Cài đặt cá nhân của agent/editor
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# Media: video, âm thanh, ảnh lấy từ kho D:\VideoAssets hoặc nằm trong jobs/, không đưa vào git.
+# Cần commit file nào thì thêm ngoại lệ bằng dòng `!đường/dẫn/file`.
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.aac
+*.m4a
+*.ogg
+*.flac
+*.aif
+*.aiff
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.avif
+*.bmp
+*.tif
+*.tiff
+*.svg
+*.ttf
+*.otf
+*.ttc
+*.woff
+*.woff2
+*.cube
+
+# Log, file tạm, file hệ điều hành
+*.log
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store

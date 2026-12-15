@@ -1,0 +1,191 @@
+"""MCP server: cùng chức năng với CLI `va`, cho agent nào thích gọi tool qua MCP.
+
+Hai đường (CLI và MCP) gọi chung một code, nên kết quả luôn giống nhau.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+import functools
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+from . import doctor as _doctor
+from . import jobs, media, render as _render, schemas
+from .config import platforms_config
+from .pipeline import list_pipelines, load_pipeline
+from .util import VAError
+
+mcp = MCPServer(
+    "videoauto",
+    instructions="Điều phối dựng video VideoAuto. Đọc AGENTS.md ở thư mục gốc dự án trước khi dùng. "
+                 "Luôn gọi next_step để biết bước hiện tại; không nhảy bước.",
+)
+
+
+def tool(fn):
+    """Đăng ký tool MCP; lỗi nghiệp vụ (VAError) được trả nguyên văn cho agent để nó tự sửa."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except VAError as e:
+            raise ToolError(str(e)) from e
+    return mcp.tool()(wrapper)
+
+
+@tool
+def agent_id(kind: str) -> dict[str, str]:
+    """Tạo Agent ID cho phiên (kind: claude|codex|antigravity|deepseek|human). Gọi một lần đầu phiên."""
+    return {"agent_id": jobs.new_agent_id(kind)}
+
+
+@tool
+def doctor() -> dict[str, Any]:
+    """Kiểm tra công cụ, GPU, bộ mã hoá, ổ đĩa."""
+    return _doctor.run_doctor()
+
+
+@tool
+def platforms() -> dict[str, Any]:
+    """Danh sách nền tảng/ngôn ngữ để đưa người dùng chọn (không tự chọn thay)."""
+    cfg = platforms_config()
+    return {"platforms": [{"id": k, **v} for k, v in cfg["platforms"].items()], "languages": cfg["languages"]}
+
+
+@tool
+def pipelines() -> list[dict[str, Any]]:
+    """Các loại video và các bước của từng loại."""
+    return [{"id": p.id, "name": p.name, "steps": [s.id for s in p.steps]}
+            for p in (load_pipeline(x) for x in list_pipelines())]
+
+
+@tool
+def job_new(pipeline: str, title: str, agent: str) -> dict[str, Any]:
+    """Tạo job mới (motion|footage|whiteboard)."""
+    st = jobs.create_job(pipeline, title, agent)
+    return {"job": st["id"], "dir": str(jobs.job_dir(st["id"])), "next": jobs.describe_next(st["id"], agent)}
+
+
+@tool
+def job_list() -> list[dict[str, Any]]:
+    """Danh sách job."""
+    return jobs.list_jobs()
+
+
+@tool
+def job_status(job: str) -> dict[str, Any]:
+    """Trạng thái job và 10 sự kiện gần nhất."""
+    return {"state": jobs.load_state(job), "recent_events": jobs.read_events(job)[-10:]}
+
+
+@tool
+def next_step(job: str, agent: str | None = None) -> dict[str, Any]:
+    """Bước tiếp theo: làm gì, đọc skill nào, tạo file nào, kết thúc bằng lệnh nào."""
+    return jobs.describe_next(job, agent)
+
+
+@tool
+def claim(job: str, agent: str, force: bool = False) -> dict[str, Any]:
+    """Giữ khoá job trước khi làm."""
+    return jobs.claim(job, agent, force=force)
+
+
+@tool
+def release(job: str, agent: str) -> dict[str, str]:
+    """Nhả khoá job."""
+    jobs.release(job, agent)
+    return {"released": job}
+
+
+@tool
+def step_done(job: str, step: str, agent: str, approved_by: str | None = None, note: str = "") -> dict[str, Any]:
+    """Đánh dấu bước xong. approved_by='user' chỉ khi người dùng thật sự đồng ý."""
+    return jobs.complete_step(job, step, agent, approved_by=approved_by, note=note)
+
+
+@tool
+def step_skip(job: str, step: str, agent: str, reason: str) -> dict[str, Any]:
+    """Bỏ qua bước tuỳ chọn."""
+    return jobs.skip_step(job, step, agent, reason)
+
+
+@tool
+def step_reopen(job: str, step: str, agent: str, reason: str) -> dict[str, Any]:
+    """Mở lại bước đã xong để sửa."""
+    return jobs.reopen_step(job, step, agent, reason)
+
+
+@tool
+def validate(schema: str, file: str) -> dict[str, Any]:
+    """Kiểm tra file JSON theo schema (platform|brief|script|script_review|timeline|qa)."""
+    from pathlib import Path
+    schemas.validate_file(schema, Path(file))
+    return {"valid": True}
+
+
+@tool
+def probe(file: str) -> dict[str, Any]:
+    """Đo thông số file media."""
+    return media.probe(file)
+
+
+@tool
+def render(job: str, agent: str, preview: bool = True) -> dict[str, str]:
+    """Render timeline.json bằng Remotion."""
+    return {"output": str(_render.render(job, agent, preview=preview))}
+
+
+@tool
+def qa(job: str, agent: str) -> dict[str, Any]:
+    """Kiểm tra tự động video đã render."""
+    return media.qa(job, agent).model_dump()
+
+
+@tool
+def frames(job: str, every: float = 2.0) -> list[str]:
+    """Trích khung hình của bản render để agent tự xem."""
+    d = jobs.job_dir(job)
+    video = d / "renders" / ("final.mp4" if (d / "renders" / "final.mp4").exists() else "preview.mp4")
+    return [str(p) for p in media.extract_frames(video, d / "work" / "frames", every)]
+
+
+@tool
+def templates() -> dict[str, Any]:
+    """Template chuyển động (GSAP/Remotion) dùng trong timeline với type=component."""
+    return schemas.templates_manifest()
+
+
+@tool
+def assets_search(query: str = "", kind: str | None = None, category: str | None = None,
+                  min_duration: float | None = None, max_duration: float | None = None,
+                  orientation: str | None = None, alpha: bool | None = None, dark_bg: bool | None = None,
+                  greenscreen: bool | None = None, font_vi: bool | None = None, limit: int = 20) -> list[dict[str, Any]]:
+    """Tìm asset trong kho. Dùng trường `src` (asset:<id>) trong timeline.json."""
+    from . import assets
+    return assets.search(query, kind=kind, category=category, min_duration=min_duration, max_duration=max_duration,
+                         orientation=orientation, alpha=alpha, dark_bg=dark_bg, greenscreen=greenscreen,
+                         font_vi=font_vi, limit=limit)
+
+
+@tool
+def assets_show(asset: str) -> dict[str, Any]:
+    """Chi tiết một asset."""
+    from . import assets
+    return assets.get(asset)
+
+
+@tool
+def assets_stats() -> dict[str, Any]:
+    """Thống kê catalog tài nguyên."""
+    from . import assets
+    return assets.stats()
+
+
+def main() -> None:
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()

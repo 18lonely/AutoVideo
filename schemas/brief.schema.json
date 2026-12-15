@@ -1,0 +1,79 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "topic": {
+      "minLength": 1,
+      "title": "Topic",
+      "type": "string"
+    },
+    "audience": {
+      "title": "Audience",
+      "type": "string"
+    },
+    "goal": {
+      "enum": [
+        "views",
+        "followers",
+        "engagement",
+        "leads",
+        "sales",
+        "brand"
+      ],
+      "title": "Goal",
+      "type": "string"
+    },
+    "style": {
+      "enum": [
+        "education",
+        "storytelling",
+        "entertainment",
+        "commentary",
+        "tutorial",
+        "ads"
+      ],
+      "title": "Style",
+      "type": "string"
+    },
+    "duration_target_sec": {
+      "exclusiveMinimum": 0,
+      "title": "Duration Target Sec",
+      "type": "number"
+    },
+    "unique_angle": {
+      "default": "",
+      "title": "Unique Angle",
+      "type": "string"
+    },
+    "avoid": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Avoid",
+      "type": "array"
+    },
+    "inputs": {
+      "default": [],
+      "description": "Đường dẫn tuyệt đối tới footage/kịch bản/audio người dùng đưa",
+      "items": {
+        "type": "string"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "topic",
+    "audience",
+    "goal",
+    "style",
+    "duration_target_sec"
+  ],
+  "title": "Brief",
+  "type": "object"
+}

@@ -1,0 +1,62 @@
+---
+name: transitions-overlays
+description: Dùng chuyển cảnh và lớp phủ trong timeline VideoAuto: light leak, film burn, light wipe, chuyển cảnh phông xanh, mask giấy xé, xe lướt qua, bụi phim, tuyết, khói, hạt sáng. Dùng khi nối 2 cảnh, tạo chất phim, hoặc tăng năng lượng hình ảnh.
+---
+
+# Chuyển cảnh và lớp phủ
+
+Tìm: `uv run va assets search "<loại>" --kind video --category video/transitions` (hoặc `video/overlays`).
+Đặt chuyển cảnh trên track `overlay` (nằm trên track `main`).
+
+## 1. Chuyển cảnh ánh sáng nền đen (cờ `dark_bg`)
+
+`video/transitions/light-leak` (26), `film-burn` (24, rất ngắn 0,6–1,2s), `light-wipe` (10, 0,7s).
+
+```json
+{"id": "tr1", "type": "video", "src": "asset:<id>", "start": 3.42, "duration": 0.9,
+ "blend": "screen", "fit": "cover"}
+```
+- **Luôn `blend: "screen"`**: nền đen biến mất, chỉ còn ánh sáng.
+- Canh khung sáng nhất vào điểm cắt: `start = điểm_cắt − peak_time`. Ánh sáng che chỗ nối giữa clip A và B.
+- Kèm 1 whoosh (canh `peak_time` của whoosh cũng vào điểm cắt).
+- Light leak: cảm xúc, vlog, du lịch. Film burn: cổ điển, điện ảnh, nhịp nhanh. Light wipe: hiện đại, gọn.
+
+## 2. Chuyển cảnh phông xanh (cờ `greenscreen`)
+
+`video/transitions/greenscreen` (20: bubble, khói đen, vòng tròn, ống kính, nổ, lửa, splat…),
+`video/transitions/greenscreen-paper` (28 mask giấy xé/băng keo).
+
+```json
+{"id": "tr2", "type": "video", "src": "asset:<id>", "start": 5.0, "duration": 2.5,
+ "chroma_key": {"similarity": 0.3, "blend": 0.1}}
+```
+- Item phông xanh đặt **trên** clip A; clip B nằm ở track dưới bắt đầu sớm hơn để lộ ra qua vùng xanh.
+- Còn viền xanh: tăng `similarity` (0,35–0,45). Mất chi tiết của hiệu ứng: giảm xuống 0,2–0,25.
+- Không kết hợp `chroma_key` với `lut` hay `transparent` trên cùng item.
+
+## 3. Xe lướt qua (`video/transitions/vehicle-swipe`, có alpha)
+
+```json
+{"id": "car", "type": "video", "src": "asset:<id>", "start": 7.6, "duration": 1.2, "transparent": true}
+```
+Tên `_Left` / `_Right` = hướng chạy. Cắt cảnh đúng lúc thân xe che kín khung (xem thumbnail/khung giữa clip).
+Kèm SFX drive-by whoosh. Hợp nội dung vui, đời thường.
+
+## 4. Lớp phủ kéo dài
+
+| Lớp phủ | Category / tìm | Cách đặt |
+|---|---|---|
+| Bụi/hạt phim | `video/overlays/dust` | `blend: screen`, `opacity` 0,4–0,7, phủ cả đoạn |
+| Light leak phim (cam/xanh) | `video/overlays/light-leak` | `blend: screen`, phủ đoạn cảm xúc |
+| Tuyết rơi | tìm `snow` (video gốc kho) | `blend: screen` |
+| Chuyển động tối giản kiểu Dan Koe | `video/overlays/minimal-motion` | Nền cho câu trích dẫn; nền đen → có thể dùng làm nền chính |
+| Ảnh khói/lửa/hạt/flare nền đen | `image/overlays/*`, `image/png-elements/smoke` có cờ `dark_bg` | `blend: screen` + `animation_in: fade` hoặc `zoom-in` |
+| Texture giấy/grunge | `image/textures/*` | `blend: multiply` (giấy sáng) hoặc `overlay`, `opacity` 0,3–0,6 |
+
+## Nguyên tắc
+
+- Không dùng cùng một kiểu chuyển cảnh liên tục: xen kẽ cắt thẳng (hard cut) với chuyển cảnh có hiệu ứng;
+  video ngắn chỉ nên 2–4 chuyển cảnh hiệu ứng.
+- Chuyển cảnh phải hợp tông: video tài chính/giáo dục ưu tiên light wipe, cắt thẳng; vlog dùng light leak.
+- Lớp phủ không được làm chữ khó đọc: giảm `opacity` hoặc tránh vùng chữ.
+- Preview macro DaVinci trong kho (`not-asset`) chỉ để xem tham khảo; muốn hiệu ứng tương tự phải dựng bằng Remotion.

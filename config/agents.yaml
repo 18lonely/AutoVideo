@@ -1,0 +1,37 @@
+# Cách mỗi agent đọc hướng dẫn, skill và MCP. `va agents sync` sinh các file theo bảng này.
+# Nguồn chuẩn duy nhất: AGENTS.md và .agents/skills/. KHÔNG sửa các bản sao sinh ra.
+#
+# Đường dẫn đã tra (12/2026):
+#  - Codex: đọc AGENTS.md và .agents/skills/ (theo tài liệu và các bài hướng dẫn).
+#  - Antigravity: đọc AGENTS.md, .agents/skills/, và MCP theo workspace tại .agents/mcp_config.json.
+#  - Claude Code: đọc CLAUDE.md (trỏ @AGENTS.md), skill trong .claude/skills/, MCP trong .mcp.json.
+#  - DeepSeek Harness: tài liệu chính thức chưa nói rõ AGENTS.md / thư mục skill / file MCP.
+#    Nguồn bên thứ ba nói có hỗ trợ AGENTS.md và .agents/skills. Cần kiểm chứng khi cài (verified: false).
+
+canonical_skills_dir: .agents/skills
+instructions_file: AGENTS.md
+mcp_server_name: videoauto
+
+targets:
+  claude:
+    name: Claude Code
+    verified: true
+    skills_copy_to: .claude/skills
+    instruction_files:
+      CLAUDE.md: "@AGENTS.md\n"
+    mcp: {format: json-mcpServers, path: .mcp.json}
+  codex:
+    name: OpenAI Codex
+    verified: true
+    skills_copy_to: null
+    mcp: {format: codex-toml, path: .codex/config.toml}
+  antigravity:
+    name: Google Antigravity
+    verified: true
+    skills_copy_to: null
+    mcp: {format: json-mcpServers, path: .agents/mcp_config.json}
+  deepseek:
+    name: DeepSeek Harness
+    verified: false
+    skills_copy_to: null
+    mcp: {format: manual, path: config/agents/deepseek-harness-mcp.md}

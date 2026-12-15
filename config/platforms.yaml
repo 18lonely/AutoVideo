@@ -1,0 +1,65 @@
+# Danh sách nền tảng agent PHẢI đưa cho người dùng chọn trước khi làm video (lệnh: va platforms).
+# Thời lượng là mức khuyến nghị cho khả năng giữ chân, không phải giới hạn cứng của nền tảng.
+# safe_area: tỉ lệ khung hình nên tránh đặt chữ quan trọng (ước lượng vùng giao diện của app).
+
+platforms:
+  tiktok:
+    name: TikTok
+    aspect: "9:16"
+    width: 1080
+    height: 1920
+    fps: 30
+    recommended_duration_sec: [15, 60]
+    safe_area: {top: 0.10, bottom: 0.22, left: 0.05, right: 0.15}
+  instagram-reels:
+    name: Instagram Reels
+    aspect: "9:16"
+    width: 1080
+    height: 1920
+    fps: 30
+    recommended_duration_sec: [15, 90]
+    safe_area: {top: 0.10, bottom: 0.22, left: 0.05, right: 0.12}
+  youtube-shorts:
+    name: YouTube Shorts
+    aspect: "9:16"
+    width: 1080
+    height: 1920
+    fps: 30
+    recommended_duration_sec: [20, 60]
+    safe_area: {top: 0.08, bottom: 0.20, left: 0.05, right: 0.12}
+  facebook-reels:
+    name: Facebook Reels
+    aspect: "9:16"
+    width: 1080
+    height: 1920
+    fps: 30
+    recommended_duration_sec: [15, 90]
+    safe_area: {top: 0.10, bottom: 0.22, left: 0.05, right: 0.12}
+  youtube:
+    name: YouTube (video ngang)
+    aspect: "16:9"
+    width: 1920
+    height: 1080
+    fps: 30
+    recommended_duration_sec: [180, 900]
+    safe_area: {top: 0.05, bottom: 0.10, left: 0.05, right: 0.05}
+  facebook-feed:
+    name: Facebook / Instagram Feed (4:5)
+    aspect: "4:5"
+    width: 1080
+    height: 1350
+    fps: 30
+    recommended_duration_sec: [15, 90]
+    safe_area: {top: 0.05, bottom: 0.10, left: 0.05, right: 0.05}
+  square:
+    name: Vuông 1:1
+    aspect: "1:1"
+    width: 1080
+    height: 1080
+    fps: 30
+    recommended_duration_sec: [15, 90]
+    safe_area: {top: 0.05, bottom: 0.08, left: 0.05, right: 0.05}
+
+languages:
+  vi: Tiếng Việt
+  en: English

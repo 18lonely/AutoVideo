@@ -1,0 +1,115 @@
+{
+  "$defs": {
+    "ScriptSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "hook",
+            "curiosity",
+            "value",
+            "pattern_interrupt",
+            "benefit",
+            "payoff",
+            "cta"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "text": {
+          "description": "Lời thoại/thuyết minh",
+          "title": "Text",
+          "type": "string"
+        },
+        "emotion": {
+          "default": "neutral",
+          "title": "Emotion",
+          "type": "string"
+        },
+        "visual": {
+          "default": "",
+          "description": "Gợi ý hình ảnh/B-roll/minh hoạ",
+          "title": "Visual",
+          "type": "string"
+        },
+        "on_screen_text": {
+          "default": "",
+          "description": "Chữ trên màn hình, không lặp nguyên lời thoại",
+          "title": "On Screen Text",
+          "type": "string"
+        },
+        "est_duration_sec": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Est Duration Sec"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "text"
+      ],
+      "title": "ScriptSegment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "vi",
+        "en"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "hook": {
+      "description": "Câu/hành động mở đầu 1-3 giây đầu",
+      "title": "Hook",
+      "type": "string"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/ScriptSegment"
+      },
+      "minItems": 1,
+      "title": "Segments",
+      "type": "array"
+    },
+    "payoff": {
+      "description": "Phần thưởng cuối, phải trả lời đúng hook",
+      "title": "Payoff",
+      "type": "string"
+    },
+    "cta": {
+      "title": "Cta",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "language",
+    "hook",
+    "segments",
+    "payoff",
+    "cta"
+  ],
+  "title": "Script",
+  "type": "object"
+}

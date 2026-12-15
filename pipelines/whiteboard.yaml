@@ -1,0 +1,89 @@
+id: whiteboard
+name: Video vẽ tay (whiteboard)
+version: 1
+description: >
+  Mỗi đoạn kịch bản là một hình minh hoạ được "vẽ tay" (whiteboard-animation-vi), ghép với giọng đọc.
+
+steps:
+  - id: platform
+    title: Chọn nền tảng và ngôn ngữ
+    skill: platform-select
+    gate: user
+    produces: [platform.json]
+    schema: platform
+    instructions: >
+      Chạy `va platforms`, đưa danh sách cho người dùng chọn. Không tự chọn thay người dùng.
+
+  - id: brief
+    title: Thu thập brief
+    skill: script-writing
+    gate: user
+    produces: [brief.json]
+    schema: brief
+    instructions: Hỏi người dùng các trường còn thiếu của brief. Không tự đoán.
+
+  - id: script
+    title: Viết kịch bản
+    skill: script-writing
+    produces: [script.json]
+    schema: script
+    instructions: Mỗi segment ứng với một hình vẽ; ghi mô tả hình trong trường visual.
+
+  - id: script_review
+    title: Chấm điểm kịch bản
+    skill: script-review
+    gate: user
+    produces: [script_review.json]
+    schema: script_review
+    instructions: Chấm 12 tiêu chí theo rubric và đưa người dùng duyệt.
+
+  - id: voice
+    title: Tạo giọng đọc
+    implemented: false
+    optional: true
+    produces: [audio/voice.wav, voice.json]
+    instructions: CHƯA CÓ TOOL (giai đoạn 2). Bỏ qua bằng `va step skip` nếu chưa có giọng đọc.
+
+  - id: scene_images
+    title: Chuẩn bị hình minh hoạ cho từng đoạn
+    implemented: false
+    optional: true
+    produces: [scenes.json]
+    instructions: CHƯA CÓ TOOL (giai đoạn 4). Bỏ qua bằng `va step skip`.
+
+  - id: whiteboard_render
+    title: Render hiệu ứng vẽ tay
+    implemented: false
+    optional: true
+    produces: [whiteboard.json]
+    instructions: CHƯA CÓ TOOL (giai đoạn 4, cần GPU NVIDIA hoặc chạy CPU). Bỏ qua bằng `va step skip`.
+
+  - id: timeline
+    title: Dựng timeline
+    skill: timeline-authoring
+    produces: [timeline.json]
+    schema: timeline
+    instructions: Ghép các clip vẽ tay theo thời lượng từng câu đọc.
+
+  - id: render_preview
+    title: Render bản xem trước
+    skill: render-qa
+    produces: [renders/preview.mp4]
+    command: va render {job} --preview --agent {agent}
+    instructions: Render bản xem trước độ phân giải 50%.
+
+  - id: qa
+    title: Kiểm tra chất lượng
+    skill: render-qa
+    produces: [qa.json]
+    schema: qa
+    command: va qa {job} --agent {agent}
+    instructions: Chạy `va qa`, trích khung hình bằng `va frames` và tự xem lại.
+
+  - id: render_final
+    title: Render bản cuối
+    skill: render-qa
+    gate: user
+    produces: [renders/final.mp4]
+    command: va render {job} --agent {agent}
+    instructions: Chỉ render bản cuối sau khi người dùng đã xem preview và đồng ý.

@@ -1,0 +1,44 @@
+{
+  "AlongLine": {
+    "description": "Chữ chạy xiên dọc theo một đường trong cảnh (chân xe, mép bàn, vạch đường). Từng ký tự rải đều trên đoạn thẳng, xoay theo góc của đường, cỡ chữ tự co giãn theo độ dài đường; đường có keyframe theo thời gian để bám camera. Đặt item KHÔNG có box (toạ độ tính trên toàn khung).",
+    "props": {
+      "text": {"type": "string", "required": true, "description": "Chữ (ngắn, ví dụ tên xe)"},
+      "path": {"type": "keyframe[]", "required": true, "description": "[{\"t\": giây trong item, \"from\": [x,y], \"to\": [x,y]}] — toạ độ tỉ lệ khung 0..1; đo từ khung hình (va frames) ở vài thời điểm"},
+      "side": {"type": "string", "description": "below (chữ nằm dưới đường, mặc định) | above (chữ đứng trên đường)"},
+      "fill": {"type": "number", "description": "Tỉ lệ độ dài đường được chữ phủ, mặc định 0.9"},
+      "font_scale": {"type": "number", "description": "Chiều cao chữ so với khoảng cách ký tự, mặc định 1.3 (to/nhỏ chữ)"},
+      "taper": {"type": "number", "description": "Tỉ lệ cỡ ký tự cuối / ký tự đầu (giả phối cảnh: >1 to dần về cuối), mặc định 1"},
+      "skew": {"type": "number", "description": "Độ nghiêng chữ (độ), mặc định -10"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "stroke_width": {"type": "number", "description": "Viền px, mặc định 0"},
+      "stroke_color": {"type": "string", "description": "Màu viền, mặc định #000000"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id>"},
+      "stagger": {"type": "number", "description": "Giây giữa 2 ký tự khi chạy vào, mặc định 0.06"}
+    }
+  },
+  "KineticTitle": {
+    "description": "Tiêu đề chữ động: từng từ bật lên lần lượt (GSAP stagger), có thể tô màu từ khoá. Hợp hook, câu chốt.",
+    "props": {
+      "text": {"type": "string", "required": true, "description": "Nội dung; dùng \\n để xuống dòng"},
+      "highlight": {"type": "string[]", "description": "Các từ cần tô màu (so khớp không phân biệt hoa thường)"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "highlight_color": {"type": "string", "description": "Màu từ khoá, mặc định #FFD60A"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 90"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 8"},
+      "stagger": {"type": "number", "description": "Giây giữa 2 từ, mặc định 0.08"},
+      "style": {"type": "string", "description": "pop | rise | blur — kiểu xuất hiện, mặc định pop"}
+    }
+  },
+  "LowerThird": {
+    "description": "Thanh tên/chú thích: thanh màu trượt ra, tiêu đề và dòng phụ hiện lần lượt, tự thu về ở cuối. Hợp giới thiệu người nói, nguồn, mốc thời gian.",
+    "props": {
+      "title": {"type": "string", "required": true, "description": "Dòng chính"},
+      "subtitle": {"type": "string", "description": "Dòng phụ"},
+      "accent_color": {"type": "string", "description": "Màu thanh nhấn, mặc định #E63946"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id>"},
+      "font_size": {"type": "number", "description": "Cỡ chữ dòng chính px, mặc định 56"}
+    }
+  }
+}

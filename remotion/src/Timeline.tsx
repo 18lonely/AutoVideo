@@ -1,0 +1,68 @@
+import React, {useEffect, useState} from 'react';
+import {
+	AbsoluteFill,
+	Sequence,
+	cancelRender,
+	continueRender,
+	delayRender,
+	staticFile,
+	type CalculateMetadataFunction,
+} from 'remotion';
+import {ItemView} from './Items';
+import type {FontRef, TimelineData, TimelineProps} from './types';
+
+export const timelineDuration = (t: TimelineData): number =>
+	Math.max(0.1, ...t.tracks.flatMap((tr) => tr.items.map((i) => i.start + i.duration)));
+
+export const calculateTimelineMetadata: CalculateMetadataFunction<TimelineProps> = ({props}) => {
+	const t = props.timeline;
+	return {
+		width: t.width,
+		height: t.height,
+		fps: t.fps,
+		durationInFrames: Math.max(1, Math.ceil(timelineDuration(t) * t.fps)),
+	};
+};
+
+// Nạp font riêng (style.font_file) trước khi render khung đầu tiên.
+const useFonts = (fonts: FontRef[]) => {
+	const [handle] = useState(() => (fonts.length ? delayRender('Nạp font') : null));
+	useEffect(() => {
+		if (handle === null) return;
+		Promise.all(
+			fonts.map(async (f) => {
+				const face = new FontFace(f.family, `url("${staticFile(f.src)}")`);
+				await face.load();
+				document.fonts.add(face);
+			}),
+		)
+			.then(() => continueRender(handle))
+			.catch((err) => cancelRender(err));
+	}, [fonts, handle]);
+};
+
+// Track sau nằm đè lên track trước.
+export const TimelineComposition: React.FC<TimelineProps> = ({timeline, fonts}) => {
+	useFonts(fonts ?? []);
+	const fps = timeline.fps;
+	return (
+		<AbsoluteFill style={{backgroundColor: timeline.background ?? '#000000'}}>
+			{timeline.tracks
+				.filter((track) => !track.hidden)
+				.map((track) => (
+					<AbsoluteFill key={track.id}>
+						{track.items.map((item) => (
+							<Sequence
+								key={item.id}
+								name={`${track.id} / ${item.id}`}
+								from={Math.round(item.start * fps)}
+								durationInFrames={Math.max(1, Math.round(item.duration * fps))}
+							>
+								<ItemView item={item} trackMuted={Boolean(track.muted)} />
+							</Sequence>
+						))}
+					</AbsoluteFill>
+				))}
+		</AbsoluteFill>
+	);
+};

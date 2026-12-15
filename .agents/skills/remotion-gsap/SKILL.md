@@ -1,0 +1,92 @@
+---
+name: remotion-gsap
+description: Làm chuyển động bằng GSAP trong video VideoAuto (Remotion): dùng template có sẵn (KineticTitle, LowerThird) qua item type=component, hoặc viết template GSAP mới chạy đúng theo khung hình. Dùng khi cần chữ động, motion graphics, lower third, hiệu ứng xuất hiện tuần tự, hoặc khi đọc các skill gsap-* để làm video.
+---
+
+# GSAP trong Remotion
+
+Video được render **từng khung hình độc lập**: khung N phải luôn cho ra cùng một hình. Vì vậy GSAP không được chạy theo
+đồng hồ thật; mọi animation đi qua hook `useGsapTimeline` của `@remotion/gsap`, hook này tự dừng timeline và tua đến đúng
+khung hiện tại. Các skill chính thức `gsap-core`, `gsap-timeline`, `gsap-utils`, `gsap-performance` (viết cho web) dùng để
+tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
+
+## 1. Dùng template có sẵn (cách nên làm trước)
+
+`uv run va templates` liệt kê template và props. Trong `timeline.json`:
+
+```json
+{"id": "hook", "type": "component", "component": "KineticTitle", "start": 0, "duration": 2.6,
+ "box": {"x": 0.06, "y": 0.14, "w": 0.79, "h": 0.22},
+ "props": {"text": "90% người bán\nmất khách ở câu đầu", "highlight": ["90%"], "style": "pop",
+           "font_file": "asset:<id font có font_vi>"}}
+```
+- `box`, `opacity`, `blend`, `animation_in/out` của item vẫn áp lên toàn bộ template.
+- `props` phải đúng khai báo trong `remotion/templates.json` (sai tên/thiếu prop bắt buộc → `va validate` báo lỗi).
+- `font_file` nhận `asset:<id>`; chữ tiếng Việt chỉ dùng font có cờ `font_vi`.
+
+| Template | Dùng cho |
+|---|---|
+| `AlongLine` | Chữ chạy xiên theo đường nét trong cảnh (chân xe…), có keyframe bám camera — xem skill **text-in-scene** |
+| `KineticTitle` | Hook, câu chốt: từng từ bật lên (`style`: pop / rise / blur), tô màu từ khoá |
+| `LowerThird` | Tên người nói, nguồn, mốc thời gian; tự thu về 0,5 giây trước khi hết item |
+
+Chỉ viết template mới khi template có sẵn thật sự không làm được (nguyên tắc **Đơn giản trước** trong AGENTS.md).
+
+## 2. Viết template mới
+
+Các bước, mỗi bước có cách kiểm tra:
+
+1. Tạo `remotion/src/templates/<Ten>.tsx`, nhận `TemplateProps<Props>` (`props`, `durationInSeconds`).
+2. Đăng ký trong `remotion/src/templates/index.ts` và khai báo props trong `remotion/templates.json` (tên prop snake_case,
+   đánh dấu `required`). → Kiểm tra: `uv run pytest tests/test_templates.py` (test đối chiếu sổ đăng ký với manifest).
+3. → Kiểm tra kiểu: `npm --prefix remotion run typecheck`.
+4. Dùng thử trong một job, render preview, trích khung hình `va frames <job> --every 0.2` và xem: khung đầu đúng trạng thái
+   bắt đầu, giữa là trạng thái hiển thị đầy đủ, cuối đúng trạng thái kết thúc.
+5. Ghi vào `memory/skill-changelog.md` và cập nhật bảng template ở mục 1.
+
+Khung mẫu:
+
+```tsx
+import React from 'react';
+import {useGsapTimeline} from '@remotion/gsap';
+import type {TemplateProps} from './types';
+
+type Props = {title: string; color?: string};
+
+export const MyTemplate: React.FC<TemplateProps<Props>> = ({props, durationInSeconds}) => {
+  const {title, color = '#fff'} = props;
+  const scope = useGsapTimeline<HTMLDivElement>(({timeline, selector}) => {
+    timeline
+      .from(selector('[data-title]'), {y: 40, opacity: 0, duration: 0.5, ease: 'power3.out'})
+      .to(selector('[data-title]'), {opacity: 0, duration: 0.3}, Math.max(0.8, durationInSeconds - 0.3));
+  }, {dependencies: [title, durationInSeconds]});
+  return <div ref={scope} style={{width: '100%', height: '100%'}}><h1 data-title style={{color}}>{title}</h1></div>;
+};
+```
+
+## 3. Quy tắc bắt buộc (hook sẽ báo lỗi nếu vi phạm)
+
+- **Không điều khiển phát:** không `play()`, `resume()`, `restart()`, `reverse()`, `seek()`, `time()`, `progress()`,
+  `paused(false)`, `tweenTo()`. Remotion giữ đồng hồ.
+- **Không callback:** không `onStart`, `onUpdate`, `onComplete`, `timeline.call()`, `eventCallback()`, `then()`.
+- **Builder đồng bộ:** không async/Promise trong builder. Cần dữ liệu thì nạp trước (`delayRender`, `calculateMetadata`).
+- **Chỉ tween phần tử DOM/SVG**, tìm qua `selector('[data-...]')` (phần tử mount muộn trong `<Sequence>` vẫn được bắt).
+  Muốn đổi **con số** (đếm số, phần trăm) thì dùng `useCurrentFrame()` + `interpolate()` của Remotion, không tween object.
+- **Không ngẫu nhiên không seed:** không `"random(...)"`, `stagger: {from: 'random'}`, `repeatRefresh`, `Math.random()`,
+  `Date.now()`. Cần ngẫu nhiên thì dùng `random('seed')` của Remotion.
+- **Mọi tween gắn vào `timeline` được cấp.** Không `gsap.to()` đứng riêng, không `gsap.delayedCall()`; chỉ `gsap.set()`
+  thời lượng 0 cho trạng thái tĩnh là được phép.
+- **Không để React và GSAP cùng sửa một thuộc tính style** của cùng phần tử.
+- **Plugin chưa được hỗ trợ** trong `@remotion/gsap` (SplitText, MorphSVG, ScrollTrigger, Draggable…): tách chữ thành
+  từng `<span data-word>` bằng tay như `KineticTitle`.
+
+## 4. Lấy gì từ skill GSAP chính thức
+
+- **Dùng được:** `to/from/fromTo/set`, easing (`power2.out`, `back.out(1.7)`, `elastic`…), `stagger` (số hoặc
+  `{each, from: 'start'|'center'|'end'}`), position parameter (`'<'`, `'-=0.2'`, nhãn), nested timeline, keyframes,
+  `repeat`/`yoyo`, `gsap.utils` thuần tính toán (`clamp`, `mapRange`, `interpolate`, `snap`, `wrap`, `distribute` không
+  random).
+- **Bỏ qua:** ScrollTrigger, ScrollSmoother, Draggable, Observer, `useGSAP`/`gsap.context` của skill React (đã có
+  `useGsapTimeline` thay thế), mọi phần điều khiển phát/callback, `gsap.utils.random`.
+- **Hiệu năng:** animate `transform`/`opacity`/`filter` thay vì `width`/`height`/`top`/`left`; mỗi khung hình timeline được
+  dựng lại từ đầu nên tránh template có hàng trăm tween.
