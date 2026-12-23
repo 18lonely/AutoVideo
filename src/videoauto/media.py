@@ -275,6 +275,8 @@ def qa(job_id: str, agent: str, video: Path | None = None) -> QAReport:
         checks.append(QACheck(name=f"music_level:{m['id']}", passed=lo <= over <= hi, severity="warning",
                               detail=f"lúc nói, giọng to hơn nhạc {over} dB (nên {lo}–{hi})"
                                      + ("" if lo <= over <= hi else f"; thử volume={m['suggested_volume']}")))
+    from .visual_qa import checks as visual_checks
+    checks += visual_checks(tl, d, video)
     report = QAReport(video=str(video), checks=checks,
                       passed=all(c.passed for c in checks if c.severity == "error"))
     write_json_atomic(d / "qa.json", report.model_dump())

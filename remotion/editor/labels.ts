@@ -13,6 +13,7 @@ export const FIELD: Record<string, string> = {
 	stroke_color: 'Màu viền', stroke_width: 'Độ dày viền', background: 'Nền chữ', align: 'Căn chữ', position: 'Chỗ đặt',
 	rotation: 'Xoay', rotate: 'Xoay', scale: 'Phóng', flip_h: 'Lật ngang', flip_v: 'Lật dọc', crop: 'Cắt mép', keyframes: 'Mốc chuyển động', transition: 'Chuyển cảnh',
 	type: 'Kiểu', ease: 'Cách chạy',
+	grade: 'Chỉnh màu', brightness: 'Sáng', contrast: 'Tương phản', saturation: 'Bão hoà', temperature: 'Ấm – lạnh', tint: 'Hồng – xanh lá',
 	highlight: 'Từ cần tô màu', highlight_color: 'Màu từ khoá', stagger: 'Giãn cách từng từ', line_scale: 'Cỡ từng dòng',
 	active_color: 'Màu từ đang nói', active_scale: 'Phóng từ đang nói', uppercase: 'Viết hoa hết', words: 'Chữ',
 	accent_color: 'Màu thanh nhấn', side: 'Phía của đường', fill: 'Độ phủ đường', font_scale: 'Chiều cao chữ',

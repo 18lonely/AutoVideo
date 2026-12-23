@@ -6,6 +6,7 @@ import {
 	accepts, allItems, boxOf, clampDelta, dropKey, keyAt, copyItems, insertMain, moveBox, moveToTrack, pasteItems, place, preview, putKey, retext, rippleDelete, rippleTrim, scaleBox,
 	setSpeed, shownBox, splitAt,
 } from './model.ts';
+import {gradeMatrix} from '../src/grade.ts';
 import {planTransitions, sampleKey, transitionLook} from '../src/motion.ts';
 
 const src = {a: {name: 'a.mp4', duration: 12}, m: {name: 'm.mp3', duration: 40}};
@@ -225,4 +226,20 @@ test('chuyển cảnh: clip trước chạy tiếp đúng phần thiếu, không
 	assert.deepEqual(transitionLook(plan[0], 10.6), {transform: 'translate(-100%, 0%)'});
 	// không có chuyển cảnh thì giữ nguyên thứ tự lớp
 	assert.deepEqual(planTransitions([b, a]).map((p) => p.item.id), ['c2', 'c1']);
+});
+
+test('chỉnh màu: xám giữ sáng khi đổi ấm lạnh, tương phản quanh xám giữa, bão hoà -1 là đen trắng', () => {
+	const use = (g: Parameters<typeof gradeMatrix>[0], rgb: number[]) => {
+		const m = gradeMatrix(g)!;
+		return [0, 1, 2].map((r) => m[r * 5] * rgb[0] + m[r * 5 + 1] * rgb[1] + m[r * 5 + 2] * rgb[2] + m[r * 5 + 4]);
+	};
+	const near = (a: number[], b: number[]) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]) < 0.001, `${a} != ${b}`));
+	assert.equal(gradeMatrix({brightness: 0}), null);
+	near(use({brightness: 1}, [0.2, 0.3, 0.4]), [0.4, 0.6, 0.8]);
+	near(use({contrast: 0.5}, [0.5, 0.7, 0.3]), [0.5, 0.8, 0.2]);
+	const [r, g, b] = use({saturation: -1}, [1, 0, 0]);
+	near([r, g, b], [0.2126, 0.2126, 0.2126]);
+	const warm = use({temperature: 1}, [0.5, 0.5, 0.5]);
+	assert.ok(warm[0] > 0.55 && warm[2] < 0.42);
+	assert.ok(Math.abs(warm[0] * 0.2126 + warm[1] * 0.7152 + warm[2] * 0.0722 - 0.5) < 0.001);
 });

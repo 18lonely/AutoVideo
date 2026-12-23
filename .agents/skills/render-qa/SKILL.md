@@ -16,11 +16,17 @@ bước đó đã xong), render lại. Xong: `va step done <job> render_preview 
 ## qa
 
 1. `uv run va qa <job> --agent <id>`: kiểm tra tự động thời lượng, kích thước, khớp nền tảng, luồng âm thanh, độ lớn
-   (LUFS), giọng so với nhạc nền (`music_level`, kèm `volume` gợi ý). Ghi `qa.json`.
+   (LUFS), giọng so với nhạc nền (`music_level`, kèm `volume` gợi ý), và hình:
+   - `black_frames`: khung đen, kể cả một khung. Mức `error` = timeline không có hình ở đó, phải sửa. `warning` = có hình nhưng
+     tối đen: xem khung đó, cảnh tối cố ý thì bỏ qua.
+   - `main_gaps`: track video chính bị hở, chỉ còn nền.
+   - `text_safe_area`: đo chữ thật sau khi render (viền, xuống dòng, xoay, mốc chuyển động). "lấn" = vào vùng giao diện của app che;
+     "chạm mép" = có thể bị cắt; "không thấy" = chữ ở ngoài khung. Chữ trang trí lớn cố ý tràn (chữ sau chủ thể) thì được phép.
+   Ghi `qa.json`.
 2. `uv run va frames <job> --sheet --every 2`: ghép 15 khung vào mỗi ảnh có ghi giây, rồi **tự xem các ảnh** và kiểm tra
    (chỗ nghi ngờ thì xem khung to: `va frames <job> --grid 3.5`):
-   - chữ bị tràn / cắt / nằm ngoài safe area, khó đọc trên nền;
-   - khung đen hoặc khoảng trống ngoài ý muốn;
+   - chữ khó đọc trên nền, chồng lên nhau hoặc che mặt người;
+   - màu lệch giữa các clip, da ám màu, cháy sáng;
    - asset sai ngữ cảnh, logo lạ, watermark;
    - hook 3 giây đầu có đủ mạnh về hình ảnh.
 3. Có lỗi: `va step reopen <job> timeline --agent <id> --reason "..."`, sửa, render và QA lại.

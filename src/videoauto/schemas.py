@@ -227,6 +227,15 @@ class Crop(_Base):
         return self
 
 
+class Grade(_Base):
+    """Chỉnh màu cơ bản, áp sau LUT. Mọi thanh từ -1 đến 1, 0 = giữ nguyên."""
+    brightness: float = Field(default=0, ge=-1, le=1, description="Sáng: 1 = sáng gấp đôi, -1 = còn một nửa")
+    contrast: float = Field(default=0, ge=-1, le=1, description="Tương phản")
+    saturation: float = Field(default=0, ge=-1, le=1, description="Bão hoà: -1 = đen trắng")
+    temperature: float = Field(default=0, ge=-1, le=1, description="Cân bằng trắng: dương = ấm (vàng), âm = lạnh (xanh)")
+    tint: float = Field(default=0, ge=-1, le=1, description="Cân bằng trắng: dương = hồng, âm = xanh lá")
+
+
 class Transition(_Base):
     """Chuyển cảnh từ clip liền trước trên cùng track sang item này, bắt đầu đúng điểm cắt. Không đổi thời gian của
     clip nào: hình clip trước chạy tiếp (tắt tiếng), hết file thì đứng ở khung cuối."""
@@ -260,6 +269,7 @@ class TimelineItem(_Base):
     animation_out: Animation = "none"
     lut: str | None = Field(default=None, description="LUT .cube cho video/ảnh: đường dẫn hoặc asset:<id>")
     lut_strength: float = Field(default=1, ge=0, le=1, description="Độ mạnh LUT (0..1)")
+    grade: Grade | None = Field(default=None, description="Chỉnh sáng, tương phản, bão hoà, ấm/lạnh cho video/ảnh")
     chroma_key: ChromaKey | None = Field(default=None, description="Tách phông xanh cho video/ảnh (asset cờ greenscreen)")
     matte: Matte | None = Field(default=None, description="Chỉ giữ chủ thể của video/ảnh (chữ nằm sau chủ thể)")
     mask_gradient: MaskGradient | None = Field(default=None, description="Mờ dần item theo hướng (mọi loại hình)")
@@ -296,6 +306,8 @@ class TimelineItem(_Base):
             raise ValueError(f"item {self.id}: fade_in/fade_out/denoise chỉ dùng cho video/audio")
         if (self.crop or self.flip_h or self.flip_v) and self.type not in ("video", "image"):
             raise ValueError(f"item {self.id}: crop/flip_h/flip_v chỉ dùng cho video/image")
+        if self.grade and self.type not in ("video", "image"):
+            raise ValueError(f"item {self.id}: grade chỉ dùng cho video/image")
         if self.rotation and self.type == "audio":
             raise ValueError(f"item {self.id}: rotation không dùng cho audio")
         if self.transition and self.type not in ("video", "image", "color"):

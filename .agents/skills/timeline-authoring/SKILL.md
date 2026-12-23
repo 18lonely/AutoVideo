@@ -74,6 +74,7 @@ Track sau nằm **đè lên** track trước. `width/height/fps` phải trùng `
 | `crop` | `{"x": 0.2, "y": 0, "w": 0.6, "h": 1}`: phần hình nguồn giữ lại (0–1), rồi mới lấp khung theo `fit` |
 | `keyframes` | Mốc chuyển động, xem mục "Chuyển động" bên dưới |
 | `transition` | `{"type": "dissolve", "duration": 0.5}` đặt ở clip **sau**: chuyển từ clip liền trước cùng track — xem skill **transitions-overlays** |
+| `grade` | `{"brightness": 0.1, "contrast": 0.1, "saturation": 0, "temperature": 0.1, "tint": 0}` (−1 đến 1): chỉnh màu cơ bản — xem skill **color-lut** |
 | `lut`, `lut_strength` | LUT màu cho footage (`asset:<id>`), độ mạnh 0–1 — xem skill **color-lut** |
 | `chroma_key` | `{"color": "#00ff00", "similarity": 0.3, "blend": 0.1}` tách phông xanh — xem skill **transitions-overlays** |
 | `matte` | `{}` hoặc `{"box": {...}}`: chỉ giữ chủ thể chính của video/ảnh (chữ nằm sau chủ thể) — xem skill **text-in-scene** |

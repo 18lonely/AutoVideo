@@ -9,6 +9,7 @@ export type Keyframe = {
 	ease?: 'smooth' | 'linear';
 };
 export type Crop = {x: number; y: number; w: number; h: number};
+export type Grade = {brightness?: number; contrast?: number; saturation?: number; temperature?: number; tint?: number}; // -1..1
 export type Transition = {type: 'dissolve' | 'fade-black' | 'push-left' | 'push-right' | 'push-up' | 'push-down' | 'wipe' | 'zoom'; duration: number};
 
 export type TimelineItem = {
@@ -37,6 +38,7 @@ export type TimelineItem = {
 	animation_out?: Animation;
 	lut?: string | null; // đã được áp bằng ffmpeg khi stage; Remotion bỏ qua
 	lut_strength?: number;
+	grade?: Grade | null;
 	chroma_key?: {color: string; similarity: number; blend: number} | null; // đã xử lý khi stage
 	matte?: {box?: Box | null; subject?: 'auto' | 'person'; glow?: Record<string, unknown> | null} | null; // đã xử lý khi stage
 	mask_gradient?: {direction: 'to bottom' | 'to top' | 'to left' | 'to right'; start: number; end: number} | null;

@@ -1,5 +1,6 @@
 import React from 'react';
 import {Composition} from 'remotion';
+import {TextBounds, calculateTextBounds} from './TextBounds';
 import {TimelineComposition, calculateTimelineMetadata} from './Timeline';
 import type {TimelineProps} from './types';
 
@@ -32,6 +33,7 @@ const defaultProps: TimelineProps = {
 };
 
 export const RemotionRoot: React.FC = () => (
+	<>
 	<Composition
 		id="Timeline"
 		component={TimelineComposition}
@@ -42,4 +44,6 @@ export const RemotionRoot: React.FC = () => (
 		fps={30}
 		durationInFrames={90}
 	/>
+	<Composition id="TextBounds" component={TextBounds} defaultProps={defaultProps} calculateMetadata={calculateTextBounds} width={1080} height={1920} fps={30} durationInFrames={1} />
+	</>
 );

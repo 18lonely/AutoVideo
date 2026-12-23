@@ -1,9 +1,30 @@
 ---
 name: color-lut
-description: Chỉnh màu footage bằng LUT (.cube) trong timeline VideoAuto qua trường lut và lut_strength. Dùng khi footage quay thật cần tông màu điện ảnh/ấm/lạnh, đồng bộ màu giữa các clip, hoặc người dùng yêu cầu "chỉnh màu".
+description: Chỉnh màu footage trong timeline VideoAuto bằng grade (sáng, tương phản, bão hoà, ấm/lạnh) và LUT .cube (lut, lut_strength). Dùng khi footage quay thật cần tông màu điện ảnh/ấm/lạnh, đồng bộ màu giữa các clip, hoặc người dùng yêu cầu "chỉnh màu".
 ---
 
-# Chỉnh màu bằng LUT
+# Chỉnh màu
+
+## Chỉnh cơ bản (`grade`)
+
+```json
+{"id": "clip1", "type": "video", "src": "...", "start": 0, "duration": 5,
+ "grade": {"brightness": 0.15, "contrast": 0.1, "saturation": 0.08, "temperature": 0.1}}
+```
+| Thanh (−1 đến 1, 0 = giữ nguyên) | Tác dụng |
+|---|---|
+| `brightness` | Sáng/tối (1 = gấp đôi) |
+| `contrast` | Tương phản |
+| `saturation` | Bão hoà (−1 = đen trắng) |
+| `temperature` | Dương = ấm, âm = lạnh |
+| `tint` | Dương = hồng, âm = xanh lá (sửa ám xanh đèn huỳnh quang) |
+
+- Dùng để **sửa lỗi** (tối, ám màu) và cho các clip khớp nhau; LUT dùng để **tạo tông**. Có cả hai thì `grade` áp sau LUT.
+- Mỗi lần chỉnh nhẹ: ±0,05–0,2. Vượt ±0,3 thường làm cháy sáng hoặc da mất tự nhiên.
+- Cùng cảnh thì cùng `grade`: `uv run va edit <job> "c*" grade.brightness=0.1 grade.temperature=0.08 --agent <id>`; bỏ: `grade=null`.
+- Dùng được cho `video`/`image`, kể cả item có `matte`, `chroma_key`, `transparent`. Bản `matte` phải cùng `grade` với clip gốc.
+
+## Tạo tông bằng LUT
 
 Kho có 20 LUT: `uv run va assets search "" --kind lut`.
 

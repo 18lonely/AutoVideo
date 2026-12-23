@@ -408,7 +408,7 @@ export const retext = (old: Word[], text: string): Word[] => {
 
 // Các trường xem trước được ngay; trường khác (LUT, tách nền, lọc ồn, font) phải chờ máy chủ chuẩn bị file.
 const LIVE = ['start', 'duration', 'text', 'volume', 'opacity', 'box', 'fit', 'blend', 'animation_in', 'animation_out',
-	'fade_in', 'fade_out', 'mask_gradient', 'rotation', 'flip_h', 'flip_v', 'crop', 'keyframes', 'transition'] as const;
+	'fade_in', 'fade_out', 'mask_gradient', 'rotation', 'flip_h', 'flip_v', 'crop', 'keyframes', 'transition', 'grade'] as const;
 
 /** Ghép bản đang sửa với bản máy chủ đã chuẩn bị để hình xem trước đổi ngay, không chờ lưu. */
 export const preview = (raw: TimelineData, staged: TimelineData): TimelineData => {

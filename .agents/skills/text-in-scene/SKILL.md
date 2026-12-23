@@ -20,7 +20,7 @@ Thứ tự track (track sau đè track trước):
 {"id": "subject", "kind": "overlay", "items": [{"id": "cut", "type": "video", "src": "asset:<clip>", "start": 0, "duration": 4,
     "volume": 0, "matte": {}}]}
 ```
-- Item `matte` phải **cùng `src`, `start`, `duration`, `trim_start`, `playback_rate`, `lut`, `keyframes`, `rotation`, `crop`** với clip gốc để
+- Item `matte` phải **cùng `src`, `start`, `duration`, `trim_start`, `playback_rate`, `lut`, `grade`, `keyframes`, `rotation`, `crop`** với clip gốc để
   khớp từng khung. Đặt `volume: 0` cho bản tách.
 - `matte: {}` tự tìm vùng chủ thể; sót phần chủ thể thì chỉ định `"matte": {"box": {"x":..,"y":..,"w":..,"h":..}}`
   (đo bằng lưới, xem mục 3).

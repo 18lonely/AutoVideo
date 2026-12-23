@@ -26,7 +26,7 @@ export const calculateTimelineMetadata: CalculateMetadataFunction<TimelineProps>
 };
 
 // Nạp font riêng (style.font_file) trước khi render khung đầu tiên.
-const useFonts = (fonts: FontRef[]) => {
+export const useFonts = (fonts: FontRef[]) => {
 	const [handle] = useState(() => (fonts.length ? delayRender('Nạp font') : null));
 	useEffect(() => {
 		if (handle === null) return;

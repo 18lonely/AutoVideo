@@ -165,6 +165,7 @@ export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifes
 			{(item.type === 'video' || item.type === 'image' || item.type === 'color') && (before(home.items, item) || item.transition) && <Cut item={item} linked={Boolean(before(home.items, item))} set={set} />}
 			{canKey(item) && <Keys item={item} fps={timeline.fps} player={player} change={(fn, key) => put(only, fn, key)} />}
 			{item.type !== 'audio' && <Picture item={item} set={set} look={look} />}
+			{(item.type === 'video' || item.type === 'image') && <Colors item={item} set={set} />}
 			{(item.type === 'video' || item.type === 'image') && <Effects item={item} sources={sources} set={set} />}
 			<div className="group"><button className="danger" onClick={onDelete}><Icon name="trash" size={15} /> Xoá mục này</button></div>
 		</fieldset>
@@ -268,6 +269,14 @@ const Picture: React.FC<{item: TimelineItem; set: Put; look: Put}> = ({item, set
 	);
 };
 
+const GRADE = ['brightness', 'contrast', 'saturation', 'temperature', 'tint'] as const;
+const Colors: React.FC<{item: TimelineItem; set: Put}> = ({item, set}) => (
+	<div className="group"><h3>Chỉnh màu</h3>
+		{GRADE.map((k) => <Num key={k} label={FIELD[k]} slider value={(item.grade?.[k] ?? 0) * 100} min={-100} max={100} step={1} onChange={(v) => v !== undefined && set(`grade.${k}`, v ? v / 100 : undefined)} />)}
+		{GRADE.some((k) => item.grade?.[k]) && <button onClick={() => set('grade', undefined)}>Về màu gốc</button>}
+	</div>
+);
+
 let luts: Promise<MediaRow[]> | null = null; // bộ màu trong kho, tải một lần
 // Máy chủ phải tạo file riêng cho các hiệu ứng này. Tách phông không đi kèm tách chủ thể hay bộ màu; video trong suốt sẵn thì không dùng được cái nào.
 const Effects: React.FC<{item: TimelineItem; sources: Sources; set: Put}> = ({item, sources, set}) => {
@@ -284,7 +293,7 @@ const Effects: React.FC<{item: TimelineItem; sources: Sources; set: Put}> = ({it
 	const options: [string, string][] = [['', 'Không'], ...rows.map((r): [string, string] => [r.src, r.name])];
 	if (item.lut && !rows.some((r) => r.src === item.lut)) options.push([item.lut, sources[item.lut]?.name ?? item.lut]);
 	return (
-		<div className="group"><h3>Màu và tách nền</h3>
+		<div className="group"><h3>Bộ màu và tách nền</h3>
 			{!key && <>
 				<Pick label="Bộ màu" value={item.lut ?? ''} options={options} onChange={(v) => set('lut', v || undefined)} />
 				{error && <p className="bad">Không tải được bộ màu: {error}</p>}

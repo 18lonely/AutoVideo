@@ -128,6 +128,54 @@
       "title": "Duck",
       "type": "object"
     },
+    "Grade": {
+      "additionalProperties": false,
+      "description": "Chỉnh màu cơ bản, áp sau LUT. Mọi thanh từ -1 đến 1, 0 = giữ nguyên.",
+      "properties": {
+        "brightness": {
+          "default": 0,
+          "description": "Sáng: 1 = sáng gấp đôi, -1 = còn một nửa",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Brightness",
+          "type": "number"
+        },
+        "contrast": {
+          "default": 0,
+          "description": "Tương phản",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Contrast",
+          "type": "number"
+        },
+        "saturation": {
+          "default": 0,
+          "description": "Bão hoà: -1 = đen trắng",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Saturation",
+          "type": "number"
+        },
+        "temperature": {
+          "default": 0,
+          "description": "Cân bằng trắng: dương = ấm (vàng), âm = lạnh (xanh)",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "tint": {
+          "default": 0,
+          "description": "Cân bằng trắng: dương = hồng, âm = xanh lá",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Tint",
+          "type": "number"
+        }
+      },
+      "title": "Grade",
+      "type": "object"
+    },
     "Keyframe": {
       "additionalProperties": false,
       "description": "Một mốc chuyển động. Giá trị cộng/nhân thêm vào vị trí gốc của item; giữa hai mốc thì chạy dần.\nChỉ ghi thuộc tính cần đổi.",
@@ -602,6 +650,18 @@
           "minimum": 0,
           "title": "Lut Strength",
           "type": "number"
+        },
+        "grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grade"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chỉnh sáng, tương phản, bão hoà, ấm/lạnh cho video/ảnh"
         },
         "chroma_key": {
           "anyOf": [

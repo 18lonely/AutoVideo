@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useId} from 'react';
 import {
 	AbsoluteFill,
 	Audio,
@@ -11,6 +11,7 @@ import {
 	useCurrentFrame,
 	useVideoConfig,
 } from 'remotion';
+import {gradeMatrix} from './grade.ts';
 import {sampleKey, transitionLook, type Planned} from './motion.ts';
 import {TEMPLATES} from './templates';
 import type {TimelineItem} from './types';
@@ -108,6 +109,22 @@ const Placed: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNod
 		);
 	}
 	return <AbsoluteFill style={{mixBlendMode: blend, ...anim}}>{children}</AbsoluteFill>;
+};
+
+// Chỉnh màu trên chính hình của item, không ảnh hưởng lớp khác.
+const Graded: React.FC<{item: TimelineItem; children: (filter: string | undefined) => React.ReactNode}> = ({item, children}) => {
+	const id = `grade-${useId().replace(/[^\w-]/g, '')}`;
+	const matrix = gradeMatrix(item.grade);
+	return (
+		<>
+			{matrix && (
+				<svg width={0} height={0} style={{position: 'absolute'}} aria-hidden>
+					<filter id={id} colorInterpolationFilters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values={matrix.join(' ')} /></filter>
+				</svg>
+			)}
+			{children(matrix ? `url(#${id})` : undefined)}
+		</>
+	);
 };
 
 // Cắt mép và lật hình. Cắt mép: phần giữ lại được coi như cả hình rồi mới lấp khung.
@@ -215,13 +232,13 @@ export const ItemView: React.FC<Omit<Planned, 'item'> & {item: TimelineItem; tra
 		case 'image':
 			return (
 				<Frame item={item} pass={pass}>
-					<Media item={item}>{(style) => <Img src={resolveSrc(item.src!)} style={style} />}</Media>
+					<Graded item={item}>{(filter) => <Media item={item}>{(style) => <Img src={resolveSrc(item.src!)} style={{...style, filter}} />}</Media>}</Graded>
 				</Frame>
 			);
 		case 'video':
 			return (
 				<Frame item={item} pass={pass}>
-					<Media item={item}>
+					<Graded item={item}>{(filter) => <Media item={item}>
 						{(style) => (
 							<Hold item={item} tail={tail}>
 								<OffthreadVideo
@@ -231,11 +248,11 @@ export const ItemView: React.FC<Omit<Planned, 'item'> & {item: TimelineItem; tra
 									volume={volume}
 									muted={base === 0}
 									transparent={item.transparent ?? false}
-									style={style}
+									style={{...style, filter}}
 								/>
 							</Hold>
 						)}
-					</Media>
+					</Media>}</Graded>
 				</Frame>
 			);
 		case 'audio':
