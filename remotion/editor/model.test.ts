@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {TimelineData, TimelineItem} from '../src/types.ts';
 import {
-	accepts, allItems, boxOf, clampDelta, copyItems, insertMain, moveBox, moveToTrack, pasteItems, place, preview, retext, rippleDelete, rippleTrim, scaleBox,
-	setSpeed, splitAt,
+	accepts, allItems, boxOf, clampDelta, dropKey, keyAt, copyItems, insertMain, moveBox, moveToTrack, pasteItems, place, preview, putKey, retext, rippleDelete, rippleTrim, scaleBox,
+	setSpeed, shownBox, splitAt,
 } from './model.ts';
+import {planTransitions, sampleKey, transitionLook} from '../src/motion.ts';
 
 const src = {a: {name: 'a.mp4', duration: 12}, m: {name: 'm.mp3', duration: 40}};
 const cap = (id: string, start: number, duration: number): TimelineItem => ({
@@ -168,7 +169,9 @@ test('đổi tốc độ: chữ vẫn khớp lời, phía sau dồn lên, bản 
 test('kéo và phóng trên khung hình', () => {
 	assert.deepEqual(boxOf(item('w', 'text', 0, 1)), {x: 0.06, y: 0.12, w: 0.88, h: 0.76});
 	const b = {x: 0.1, y: 0.1, w: 0.4, h: 0.2};
-	assert.deepEqual(moveBox(b, 0.195, 0.1), {box: {x: 0.3, y: 0.2, w: 0.4, h: 0.2}, snapX: true, snapY: false});
+	const {dx, dy, ...moved} = moveBox(b, 0.195, 0.1);
+	assert.deepEqual(moved, {box: {x: 0.3, y: 0.2, w: 0.4, h: 0.2}, snapX: true, snapY: false});
+	assert.deepEqual([dx.toFixed(3), dy.toFixed(3)], ['0.200', '0.100']);
 	assert.deepEqual(scaleBox(b, 2), {x: -0.1, y: 0, w: 0.8, h: 0.4});
 	assert.ok(scaleBox(b, 99).w <= 3 && scaleBox(b, 0).h > 0);
 });
@@ -177,4 +180,49 @@ test('chữ mới thêm hiện ngay, không chờ máy chủ', () => {
 	const {timeline, id} = place(make(), {...item('w', 'text', 5, 2), style: {font_file: 'asset:1'}}, 'text', 'text');
 	const shown = allItems(preview(timeline, make())).find((i) => i.id === id);
 	assert.deepEqual([shown?.text, shown?.style], ['x', {}]);
+});
+
+test('mốc: chạy dần giữa hai mốc, giữ nguyên ngoài hai đầu', () => {
+	const keys = [{t: 1, x: 0}, {t: 3, x: 1, ease: 'linear' as const}, {t: 5, x: 0}];
+	assert.deepEqual([0, 1, 1.5, 3, 4, 9].map((t) => sampleKey(keys, 'x', t)), [0, 0, 0.25, 1, 0.5, 0]);
+	assert.equal(sampleKey(keys, 'scale', 2), 1); // không mốc nào đổi cỡ
+});
+
+test('đặt, sửa, bỏ mốc: các mốc khác không đổi theo', () => {
+	const v = {...item('v', 'image', 0, 4), keyframes: [{t: 0, scale: 1}, {t: 2, scale: 2}]};
+	const moved = putKey(v, 2.01, 30, {x: 0.3}); // trúng mốc 2 giây
+	assert.deepEqual(moved.keyframes!.map((k) => [k.t, k.x, k.scale]), [[0, 0, 1], [2, 0.3, 2]]);
+	const more = putKey(moved, 1, 30);
+	assert.deepEqual(more.keyframes!.map((k) => [k.t, k.x, k.scale]), [[0, 0, 1], [1, 0.15, 1.5], [2, 0.3, 2]]);
+	assert.deepEqual(shownBox(more, 2), {x: -0.2, y: -0.5, w: 2, h: 2, rotate: 0});
+	assert.equal(dropKey(more, keyAt(more, 1, 30)!).keyframes!.length, 2);
+	assert.equal('keyframes' in dropKey({...v, keyframes: [{t: 0, x: 1}]}, {t: 0}), false);
+	assert.deepEqual(putKey(item('a', 'audio', 0, 4), 1, 30, {volume: 0.5}).keyframes, [{volume: 0.5, ease: 'smooth', t: 1}]);
+});
+
+test('cắt, tách, đổi tốc độ: chuyển động vẫn đúng chỗ trên hình', () => {
+	const t = make();
+	t.tracks[0].items[0].keyframes = [{t: 0, scale: 1}, {t: 8, scale: 3}];
+	t.tracks[0].items[1].transition = {type: 'zoom', duration: 0.5};
+	const {timeline, created} = splitAt(t, new Set(['c1', 'c2']), 3);
+	const [a, b] = ['c1', created[0]].map((id) => allItems(timeline).find((i) => i.id === id)!);
+	for (const s of [0, 1, 4]) assert.equal(sampleKey(b.keyframes, 'scale', s), sampleKey(t.tracks[0].items[0].keyframes, 'scale', s + 3));
+	assert.equal(sampleKey(a.keyframes, 'scale', 2), sampleKey(t.tracks[0].items[0].keyframes, 'scale', 2));
+	const c2 = splitAt(t, new Set(['c2']), 12);
+	const half = allItems(c2.timeline).find((i) => i.id === c2.created[0])!;
+	assert.equal(half.transition, undefined); // chỉ nửa đầu còn chuyển cảnh
+	assert.deepEqual(allItems(setSpeed(t, 'c1', 2, true, src))[0].keyframes!.map((k) => k.t), [0, 4]);
+});
+
+test('chuyển cảnh: clip trước chạy tiếp đúng phần thiếu, không có clip liền trước thì bỏ qua', () => {
+	const [a, b, c] = make().tracks[0].items;
+	const plan = planTransitions([{...c, start: 16, transition: {type: 'wipe', duration: 1}}, {...b, transition: {type: 'push-left', duration: 0.6}}, a]);
+	assert.deepEqual(plan.map((p) => [p.item.id, p.tail > 0, Boolean(p.enter), Boolean(p.exit)]), [['c1', true, false, true], ['c2', false, true, false], ['c3', false, false, false]]);
+	assert.ok(Math.abs(plan[0].tail - 0.6) < 1e-9);
+	assert.deepEqual(transitionLook(plan[1], 0), {transform: 'translate(100%, 0%)'});
+	assert.deepEqual(transitionLook(plan[1], 0.6), {});
+	assert.deepEqual(transitionLook(plan[0], 5), {});
+	assert.deepEqual(transitionLook(plan[0], 10.6), {transform: 'translate(-100%, 0%)'});
+	// không có chuyển cảnh thì giữ nguyên thứ tự lớp
+	assert.deepEqual(planTransitions([b, a]).map((p) => p.item.id), ['c2', 'c1']);
 });

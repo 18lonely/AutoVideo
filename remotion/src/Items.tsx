@@ -2,6 +2,7 @@ import React from 'react';
 import {
 	AbsoluteFill,
 	Audio,
+	Freeze,
 	Img,
 	OffthreadVideo,
 	interpolate,
@@ -10,6 +11,7 @@ import {
 	useCurrentFrame,
 	useVideoConfig,
 } from 'remotion';
+import {sampleKey, transitionLook, type Planned} from './motion.ts';
 import {TEMPLATES} from './templates';
 import type {TimelineItem} from './types';
 
@@ -17,16 +19,25 @@ const resolveSrc = (src: string) => (/^https?:\/\//.test(src) ? src : staticFile
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
-const useAnimation = (item: TimelineItem): React.CSSProperties => {
-	const frame = useCurrentFrame();
+// Số khung của riêng item, không tính phần hình chạy tiếp để chuyển cảnh.
+const useOwnFrames = (item: TimelineItem) => {
 	const {fps, durationInFrames} = useVideoConfig();
+	return Math.min(durationInFrames, Math.max(1, Math.round((item.start + item.duration) * fps) - Math.round(item.start * fps)));
+};
+
+type Pass = Pick<Planned, 'enter' | 'exit'>;
+
+const useAnimation = (item: TimelineItem, {enter, exit}: Pass): React.CSSProperties => {
+	const frame = useCurrentFrame();
+	const {fps, width, height} = useVideoConfig();
+	const durationInFrames = useOwnFrames(item);
 	const k = Math.max(1, Math.min(Math.round(0.35 * fps), Math.floor(durationInFrames / 2)));
 	const inP = interpolate(frame, [0, k], [0, 1], clamp);
 	const outP = interpolate(frame, [durationInFrames - k, durationInFrames], [1, 0], clamp);
 	let opacity = item.opacity ?? 1;
 	let ty = 0;
 	let scale = 1;
-	switch (item.animation_in ?? 'none') {
+	switch (enter ? 'none' : item.animation_in ?? 'none') { // có chuyển cảnh thì thay cho hiệu ứng vào/ra
 		case 'fade':
 			opacity *= inP;
 			break;
@@ -41,7 +52,7 @@ const useAnimation = (item: TimelineItem): React.CSSProperties => {
 			scale *= interpolate(frame, [0, durationInFrames], [1, 1.12], clamp);
 			break;
 	}
-	switch (item.animation_out ?? 'none') {
+	switch (exit ? 'none' : item.animation_out ?? 'none') {
 		case 'fade':
 			opacity *= outP;
 			break;
@@ -53,11 +64,24 @@ const useAnimation = (item: TimelineItem): React.CSSProperties => {
 			scale *= outP;
 			break;
 	}
-	return {opacity, transform: `translateY(${ty}px) scale(${scale})`};
+	const key = (p: Parameters<typeof sampleKey>[1]) => sampleKey(item.keyframes, p, frame / fps);
+	const turn = (item.rotation ?? 0) + key('rotate');
+	return {
+		opacity: opacity * key('opacity'),
+		transform: `translate(${key('x') * width}px, ${key('y') * height + ty}px)${turn ? ` rotate(${turn}deg)` : ''} scale(${scale * key('scale')})`,
+	};
 };
 
-const Frame: React.FC<{item: TimelineItem; children: React.ReactNode}> = ({item, children}) => {
-	const anim = useAnimation(item);
+// Lớp ngoài cùng chỉ dùng khi có chuyển cảnh; bình thường không bọc để blend vẫn hoà với các track dưới.
+const Frame: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode}> = ({item, pass, children}) => {
+	const frame = useCurrentFrame();
+	const {fps} = useVideoConfig();
+	const inner = <Placed item={item} pass={pass}>{children}</Placed>;
+	return pass.enter || pass.exit ? <AbsoluteFill style={transitionLook(pass, frame / fps)}>{inner}</AbsoluteFill> : inner;
+};
+
+const Placed: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode}> = ({item, pass, children}) => {
+	const anim = useAnimation(item, pass);
 	const {width, height} = useVideoConfig();
 	const blend = item.blend && item.blend !== 'normal' ? item.blend : undefined;
 	const g = item.mask_gradient;
@@ -84,6 +108,35 @@ const Frame: React.FC<{item: TimelineItem; children: React.ReactNode}> = ({item,
 		);
 	}
 	return <AbsoluteFill style={{mixBlendMode: blend, ...anim}}>{children}</AbsoluteFill>;
+};
+
+// Cắt mép và lật hình. Cắt mép: phần giữ lại được coi như cả hình rồi mới lấp khung.
+const Media: React.FC<{item: TimelineItem; children: (style: React.CSSProperties) => React.ReactNode}> = ({item, children}) => {
+	const {width, height} = useVideoConfig();
+	const flip = item.flip_h || item.flip_v ? `scale(${item.flip_h ? -1 : 1}, ${item.flip_v ? -1 : 1})` : undefined;
+	const c = item.crop;
+	const src = item.source;
+	if (!c || !src) return <>{children({width: '100%', height: '100%', objectFit: item.fit ?? 'cover', transform: flip})}</>;
+	const [W, H] = [(item.box?.w ?? 1) * width, (item.box?.h ?? 1) * height];
+	const [cw, ch] = [src.width * c.w, src.height * c.h];
+	const k = item.fit === 'contain' ? Math.min(W / cw, H / ch) : Math.max(W / cw, H / ch);
+	const [vw, vh] = [Math.min(W, cw * k), Math.min(H, ch * k)];
+	return (
+		<div style={{position: 'absolute', left: (W - vw) / 2, top: (H - vh) / 2, width: vw, height: vh, overflow: 'hidden', transform: flip}}>
+			{children({
+				position: 'absolute', maxWidth: 'none', width: src.width * k, height: src.height * k,
+				left: (vw - cw * k) / 2 - c.x * src.width * k, top: (vh - ch * k) / 2 - c.y * src.height * k,
+			})}
+		</div>
+	);
+};
+
+// Hết hình trong file mà chuyển cảnh chưa xong thì đứng ở khung cuối.
+const Hold: React.FC<{item: TimelineItem; tail: number; children: React.ReactNode}> = ({item, tail, children}) => {
+	const {fps} = useVideoConfig();
+	if (!tail || !item.source?.duration) return <>{children}</>;
+	const last = Math.max(0, Math.floor(((item.source.duration - (item.trim_start ?? 0)) / (item.playback_rate ?? 1)) * fps) - 2);
+	return <Freeze frame={last} active={(f) => f > last}>{children}</Freeze>;
 };
 
 const s = (item: TimelineItem, key: string) => item.style?.[key] as never;
@@ -127,51 +180,62 @@ const TextItem: React.FC<{item: TimelineItem}> = ({item}) => {
 	);
 };
 
-// Âm lượng theo thời gian: fade đầu/cuối và nhạc tự nhỏ khi có giọng.
-const volumeProp = (item: TimelineItem, base: number, fps: number, total: number) => {
+// Âm lượng theo thời gian: fade đầu/cuối, mốc âm lượng và nhạc tự nhỏ khi có giọng. Phần chạy tiếp để chuyển cảnh thì im.
+const volumeProp = (item: TimelineItem, base: number, fps: number, total: number, tail: number) => {
 	const fadeIn = (item.fade_in ?? 0) * fps;
 	const fadeOut = (item.fade_out ?? 0) * fps;
 	const points = item.volume_points ?? [];
-	if (!base || (!fadeIn && !fadeOut && !points.length)) return base;
+	const keyed = item.keyframes?.some((k) => k.volume != null);
+	if (!base || (!fadeIn && !fadeOut && !points.length && !keyed && !tail)) return base;
 	return (f: number) => {
+		if (tail && f >= total) return 0;
 		let v = base;
 		if (fadeIn) v *= interpolate(f, [0, fadeIn], [0, 1], clamp);
 		if (fadeOut) v *= interpolate(f, [total - fadeOut, total], [1, 0], clamp);
 		if (points.length) v *= interpolate(f / fps, points.map((p) => p[0]), points.map((p) => p[1]), clamp);
+		if (keyed) v *= sampleKey(item.keyframes, 'volume', f / fps);
 		return v;
 	};
 };
 
-export const ItemView: React.FC<{item: TimelineItem; trackMuted: boolean}> = ({item, trackMuted}) => {
-	const {fps, durationInFrames} = useVideoConfig();
+export const ItemView: React.FC<Omit<Planned, 'item'> & {item: TimelineItem; trackMuted: boolean}> = ({item, trackMuted, enter, exit, tail}) => {
+	const {fps} = useVideoConfig();
+	const own = useOwnFrames(item);
+	const pass = {enter, exit};
 	const trimBefore = Math.round((item.trim_start ?? 0) * fps);
 	const base = trackMuted ? 0 : item.volume ?? 1;
-	const volume = volumeProp(item, base, fps, durationInFrames);
+	const volume = volumeProp(item, base, fps, own, tail);
 	switch (item.type) {
 		case 'color':
 			return (
-				<Frame item={item}>
+				<Frame item={item} pass={pass}>
 					<AbsoluteFill style={{backgroundColor: s(item, 'color') as string}} />
 				</Frame>
 			);
 		case 'image':
 			return (
-				<Frame item={item}>
-					<Img src={resolveSrc(item.src!)} style={{width: '100%', height: '100%', objectFit: item.fit ?? 'cover'}} />
+				<Frame item={item} pass={pass}>
+					<Media item={item}>{(style) => <Img src={resolveSrc(item.src!)} style={style} />}</Media>
 				</Frame>
 			);
 		case 'video':
 			return (
-				<Frame item={item}>
-					<OffthreadVideo
-						src={resolveSrc(item.src!)}
-						trimBefore={trimBefore || undefined}
-						playbackRate={item.playback_rate ?? 1}
-						volume={volume}
-						muted={base === 0}
-						transparent={item.transparent ?? false}
-						style={{width: '100%', height: '100%', objectFit: item.fit ?? 'cover'}}
-					/>
+				<Frame item={item} pass={pass}>
+					<Media item={item}>
+						{(style) => (
+							<Hold item={item} tail={tail}>
+								<OffthreadVideo
+									src={resolveSrc(item.src!)}
+									trimBefore={trimBefore || undefined}
+									playbackRate={item.playback_rate ?? 1}
+									volume={volume}
+									muted={base === 0}
+									transparent={item.transparent ?? false}
+									style={style}
+								/>
+							</Hold>
+						)}
+					</Media>
 				</Frame>
 			);
 		case 'audio':
@@ -185,7 +249,7 @@ export const ItemView: React.FC<{item: TimelineItem; trackMuted: boolean}> = ({i
 			);
 		case 'text':
 			return (
-				<Frame item={item}>
+				<Frame item={item} pass={pass}>
 					<TextItem item={item} />
 				</Frame>
 			);
@@ -193,7 +257,7 @@ export const ItemView: React.FC<{item: TimelineItem; trackMuted: boolean}> = ({i
 			const Template = TEMPLATES[item.component ?? ''];
 			if (!Template) throw new Error(`Không có template "${item.component}" trong src/templates`);
 			return (
-				<Frame item={item}>
+				<Frame item={item} pass={pass}>
 					<Template props={item.props ?? {}} durationInSeconds={item.duration} />
 				</Frame>
 			);

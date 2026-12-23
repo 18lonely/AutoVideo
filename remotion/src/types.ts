@@ -4,6 +4,13 @@ export type Animation = 'none' | 'fade' | 'slide-up' | 'pop' | 'zoom-in';
 
 export type Box = {x: number; y: number; w: number; h: number};
 
+export type Keyframe = {
+	t: number; x?: number | null; y?: number | null; scale?: number | null; rotate?: number | null; opacity?: number | null; volume?: number | null;
+	ease?: 'smooth' | 'linear';
+};
+export type Crop = {x: number; y: number; w: number; h: number};
+export type Transition = {type: 'dissolve' | 'fade-black' | 'push-left' | 'push-right' | 'push-up' | 'push-down' | 'wipe' | 'zoom'; duration: number};
+
 export type TimelineItem = {
 	id: string;
 	type: 'video' | 'image' | 'audio' | 'text' | 'color' | 'component';
@@ -33,6 +40,13 @@ export type TimelineItem = {
 	chroma_key?: {color: string; similarity: number; blend: number} | null; // đã xử lý khi stage
 	matte?: {box?: Box | null; subject?: 'auto' | 'person'; glow?: Record<string, unknown> | null} | null; // đã xử lý khi stage
 	mask_gradient?: {direction: 'to bottom' | 'to top' | 'to left' | 'to right'; start: number; end: number} | null;
+	rotation?: number;
+	flip_h?: boolean;
+	flip_v?: boolean;
+	crop?: Crop | null;
+	keyframes?: Keyframe[];
+	transition?: Transition | null;
+	source?: {width: number; height: number; duration: number | null}; // thông số file đã chuẩn bị, do stage đo
 	style?: Record<string, unknown>;
 	meta?: Record<string, unknown>;
 };

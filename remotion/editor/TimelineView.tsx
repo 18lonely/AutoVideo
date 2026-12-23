@@ -1,5 +1,6 @@
 import type {PlayerRef} from '@remotion/player';
 import {memo, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {before} from '../src/motion.ts';
 import type {TimelineData, TimelineItem, Track} from '../src/types';
 import type {Commit, TrimMain} from './App';
 import {Icon} from './icons';
@@ -201,6 +202,7 @@ export const TimelineView: React.FC<Props> = ({job, timeline, sources, selected,
 									const i = drag?.ids.has(raw.id) ? applyDrag(raw, drag.mode, drag.delta) : raw;
 									return <Clip key={raw.id} item={raw} start={i.start} duration={i.duration} pps={pps} tone={tone(t, raw)} name={itemName(raw, sources)}
 										chosen={chosen.has(raw.id)} dragging={drag?.ids.has(raw.id) ?? false} editable={editable} job={job} grab={grab}
+										enter={raw.transition && before(t.items, raw) ? Math.min(raw.transition.duration ?? 0.5, raw.duration) : 0}
 										sound={Boolean(raw.src && sources[raw.src]?.audio && (raw.volume ?? 1) > 0)} />;
 								})}
 							</div>
@@ -269,9 +271,9 @@ const Wave: React.FC<{job: string; item: TimelineItem; trim: number; duration: n
 
 type ClipProps = {
 	item: TimelineItem; start: number; duration: number; pps: number; tone: string; name: string; chosen: boolean; dragging: boolean;
-	editable: boolean; job: string; sound: boolean; grab: (e: React.PointerEvent, i: TimelineItem, m: DragMode) => void;
+	editable: boolean; job: string; sound: boolean; enter: number; grab: (e: React.PointerEvent, i: TimelineItem, m: DragMode) => void;
 };
-const Clip = memo<ClipProps>(({item, start, duration, pps, tone: color, name, chosen, dragging, editable, job, sound, grab}) => {
+const Clip = memo<ClipProps>(({item, start, duration, pps, tone: color, name, chosen, dragging, editable, job, sound, enter, grab}) => {
 	const w = duration * pps;
 	const picture = (item.type === 'video' || item.type === 'image') && color === 'video' && w > 40;
 	return (
@@ -280,6 +282,8 @@ const Clip = memo<ClipProps>(({item, start, duration, pps, tone: color, name, ch
 			{picture && <Thumb key={item.trim_start ?? 0} url={`/api/jobs/${encodeURIComponent(job)}/thumb/${encodeURIComponent(item.id)}?t=${item.trim_start ?? 0}`} />}
 			{sound && w > 6 && <Wave job={job} item={item} width={w} duration={duration}
 				trim={(item.trim_start ?? 0) + (duration === item.duration ? 0 : start - item.start) * (item.playback_rate ?? 1)} />}
+			{enter > 0 && <b className="enter" style={{width: Math.max(8, enter * pps)}} />}
+			{item.keyframes?.map((k) => ({...k, t: k.t - (duration === item.duration ? 0 : start - item.start)})).filter((k) => k.t >= 0 && k.t <= duration).map((k) => <b key={k.t} className="key" style={{left: k.t * pps}} />)}
 			{w > 22 && <span>{name}</span>}
 			{dragging && <em>{clock(start)} · {duration.toFixed(2)}s</em>}
 			{editable && w > 14 && <><i className="l" onPointerDown={(e) => grab(e, item, 'left')} /><i className="r" onPointerDown={(e) => grab(e, item, 'right')} /></>}

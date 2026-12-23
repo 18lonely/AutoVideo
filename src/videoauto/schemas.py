@@ -200,6 +200,40 @@ class Duck(_Base):
     fade: float = Field(default=0.4, ge=0.05, le=2, description="Số giây để nhỏ xuống / to lên")
 
 
+class Keyframe(_Base):
+    """Một mốc chuyển động. Giá trị cộng/nhân thêm vào vị trí gốc của item; giữa hai mốc thì chạy dần.
+    Chỉ ghi thuộc tính cần đổi."""
+    t: float = Field(description="Giây tính từ đầu item (âm = mốc nằm ở phần đã cắt bỏ)")
+    x: float | None = Field(default=None, ge=-3, le=3, description="Dời ngang thêm, tỉ lệ khung (0.1 = 10% sang phải)")
+    y: float | None = Field(default=None, ge=-3, le=3, description="Dời dọc thêm, tỉ lệ khung")
+    scale: float | None = Field(default=None, gt=0, le=10, description="Phóng (1 = cỡ gốc)")
+    rotate: float | None = Field(default=None, ge=-3600, le=3600, description="Xoay thêm (độ)")
+    opacity: float | None = Field(default=None, ge=0, le=1, description="Nhân với opacity của item")
+    volume: float | None = Field(default=None, ge=0, le=4, description="Nhân với volume của item (video/audio)")
+    ease: Literal["smooth", "linear"] = Field(default="smooth", description="Cách chạy từ mốc trước tới mốc này")
+
+
+class Crop(_Base):
+    """Phần hình nguồn được giữ lại (tỉ lệ 0..1 của file nguồn), sau đó mới lấp khung theo `fit`."""
+    x: float = Field(default=0, ge=0, lt=1)
+    y: float = Field(default=0, ge=0, lt=1)
+    w: float = Field(default=1, gt=0, le=1)
+    h: float = Field(default=1, gt=0, le=1)
+
+    @model_validator(mode="after")
+    def _inside(self) -> "Crop":
+        if self.x + self.w > 1.0001 or self.y + self.h > 1.0001:
+            raise ValueError("crop: x + w và y + h không được quá 1")
+        return self
+
+
+class Transition(_Base):
+    """Chuyển cảnh từ clip liền trước trên cùng track sang item này, bắt đầu đúng điểm cắt. Không đổi thời gian của
+    clip nào: hình clip trước chạy tiếp (tắt tiếng), hết file thì đứng ở khung cuối."""
+    type: Literal["dissolve", "fade-black", "push-left", "push-right", "push-up", "push-down", "wipe", "zoom"] = "dissolve"
+    duration: float = Field(default=0.5, ge=0.1, le=3)
+
+
 class TimelineItem(_Base):
     id: str
     type: Literal["video", "image", "audio", "text", "color", "component"]
@@ -229,6 +263,12 @@ class TimelineItem(_Base):
     chroma_key: ChromaKey | None = Field(default=None, description="Tách phông xanh cho video/ảnh (asset cờ greenscreen)")
     matte: Matte | None = Field(default=None, description="Chỉ giữ chủ thể của video/ảnh (chữ nằm sau chủ thể)")
     mask_gradient: MaskGradient | None = Field(default=None, description="Mờ dần item theo hướng (mọi loại hình)")
+    rotation: float = Field(default=0, ge=-360, le=360, description="Xoay (độ, theo chiều kim đồng hồ)")
+    flip_h: bool = Field(default=False, description="Lật trái–phải (video/ảnh)")
+    flip_v: bool = Field(default=False, description="Lật trên–dưới (video/ảnh)")
+    crop: Crop | None = Field(default=None, description="Cắt bớt mép hình nguồn (video/ảnh)")
+    keyframes: list[Keyframe] = Field(default=[], description="Mốc chuyển động: dời, phóng, xoay, mờ, âm lượng theo giờ")
+    transition: Transition | None = Field(default=None, description="Chuyển cảnh từ clip liền trước cùng track (video/image/color)")
     style: dict[str, Any] = Field(default={}, description="Text: font_size, color, font_family, font_file "
                                   "(đường dẫn .ttf/.otf hoặc asset:<id>), font_weight, stroke_color, stroke_width, "
                                   "background, align, position(top|center|bottom). Color: color")
@@ -254,6 +294,14 @@ class TimelineItem(_Base):
             raise ValueError(f"item {self.id}: mask_gradient không dùng cho audio")
         if (self.fade_in or self.fade_out or self.denoise) and self.type not in ("video", "audio"):
             raise ValueError(f"item {self.id}: fade_in/fade_out/denoise chỉ dùng cho video/audio")
+        if (self.crop or self.flip_h or self.flip_v) and self.type not in ("video", "image"):
+            raise ValueError(f"item {self.id}: crop/flip_h/flip_v chỉ dùng cho video/image")
+        if self.rotation and self.type == "audio":
+            raise ValueError(f"item {self.id}: rotation không dùng cho audio")
+        if self.transition and self.type not in ("video", "image", "color"):
+            raise ValueError(f"item {self.id}: transition chỉ dùng cho video/image/color")
+        if len({k.t for k in self.keyframes}) != len(self.keyframes):
+            raise ValueError(f"item {self.id}: hai keyframe trùng giây t")
         if self.duck and self.type != "audio":
             raise ValueError(f"item {self.id}: duck chỉ dùng cho audio (nhạc nền)")
         if "font_file" in self.style and self.type != "text":

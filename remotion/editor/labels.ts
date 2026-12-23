@@ -11,6 +11,8 @@ export const FIELD: Record<string, string> = {
 	mask_gradient: 'Mờ dần theo hướng', transparent: 'Nền trong suốt', component: 'Mẫu chữ', style: 'Kiểu',
 	font_size: 'Cỡ chữ', color: 'Màu chữ', font_file: 'Font', font_family: 'Họ font', font_weight: 'Độ đậm',
 	stroke_color: 'Màu viền', stroke_width: 'Độ dày viền', background: 'Nền chữ', align: 'Căn chữ', position: 'Chỗ đặt',
+	rotation: 'Xoay', rotate: 'Xoay', scale: 'Phóng', flip_h: 'Lật ngang', flip_v: 'Lật dọc', crop: 'Cắt mép', keyframes: 'Mốc chuyển động', transition: 'Chuyển cảnh',
+	type: 'Kiểu', ease: 'Cách chạy',
 	highlight: 'Từ cần tô màu', highlight_color: 'Màu từ khoá', stagger: 'Giãn cách từng từ', line_scale: 'Cỡ từng dòng',
 	active_color: 'Màu từ đang nói', active_scale: 'Phóng từ đang nói', uppercase: 'Viết hoa hết', words: 'Chữ',
 	accent_color: 'Màu thanh nhấn', side: 'Phía của đường', fill: 'Độ phủ đường', font_scale: 'Chiều cao chữ',
@@ -19,6 +21,11 @@ export const FIELD: Record<string, string> = {
 
 export const ANIM: [string, string][] = [
 	['none', 'Không'], ['fade', 'Mờ dần'], ['slide-up', 'Trượt lên'], ['pop', 'Bật nảy'], ['zoom-in', 'Phóng chậm'],
+];
+
+export const TRANSITIONS: [string, string][] = [
+	['', 'Cắt thẳng'], ['dissolve', 'Hoà tan'], ['fade-black', 'Qua màn đen'], ['push-left', 'Đẩy sang trái'], ['push-right', 'Đẩy sang phải'],
+	['push-up', 'Đẩy lên'], ['push-down', 'Đẩy xuống'], ['wipe', 'Quét ngang'], ['zoom', 'Phóng qua'],
 ];
 
 export const BLEND: [string, string][] = [

@@ -433,7 +433,7 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 				<div className="panel">
 					{tab === 'props'
 						? <Inspector timeline={timeline} sources={doc.sources} selected={selected} manifest={manifest} editable={editable} commit={commit} onDelete={remove}
-							everyCaption={everyCaption} onEveryCaption={setEveryCaption}
+							everyCaption={everyCaption} onEveryCaption={setEveryCaption} player={player}
 							trimMain={ripple ? (i) => isMain(timeline, i) ? trimMain : null : () => null} />
 						: tab === 'add' ? <Library job={id} editable={editable} onMedia={addMedia} onText={addText} />
 						: <HistoryPanel job={id} stamp={doc.rev} onPick={(i) => { setSelected([i]); }} />}

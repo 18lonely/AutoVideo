@@ -8,6 +8,26 @@ description: Dùng chuyển cảnh và lớp phủ trong timeline VideoAuto: lig
 Tìm: `uv run va assets search "<loại>" --kind video --category video/transitions` (hoặc `video/overlays`).
 Đặt chuyển cảnh trên track `overlay` (nằm trên track `main`).
 
+## 0. Chuyển cảnh trực tiếp giữa hai clip (`transition`)
+
+Đặt ở clip **sau**, hai clip liền nhau trên cùng track. Không cần asset, không đổi thời gian của clip nào nên phụ đề và giọng
+không lệch: hình clip trước chạy tiếp sau điểm cắt (tắt tiếng), hết file thì đứng ở khung cuối.
+
+```json
+{"id": "c2", "type": "video", "src": "...", "start": 3.4, "duration": 5, "transition": {"type": "dissolve", "duration": 0.5}}
+```
+
+| `type` | Hợp với |
+|---|---|
+| `dissolve` | Đổi thời gian, cảm xúc, nối hai cảnh cùng tông |
+| `fade-black` | Hết một phần, sang ý mới |
+| `push-left` / `push-right` / `push-up` / `push-down` | Liệt kê, so sánh, nhịp nhanh (0,25–0,4 giây, kèm whoosh) |
+| `wipe` | Trước/sau |
+| `zoom` | Đi sâu vào chi tiết, năng lượng cao |
+
+- Phần chạy tiếp lấy ngay sau chỗ cắt của clip trước: nếu ở đó là câu vấp hay ekip thì dùng thời lượng ngắn (≤ 0,3 giây) hoặc cắt thẳng.
+- `transition` thay cho `animation_out` của clip trước và `animation_in` của clip sau.
+
 ## 1. Chuyển cảnh ánh sáng nền đen (cờ `dark_bg`)
 
 `video/transitions/light-leak` (26), `film-burn` (24, rất ngắn 0,6–1,2s), `light-wipe` (10, 0,7s).

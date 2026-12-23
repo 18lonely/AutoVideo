@@ -1,5 +1,6 @@
 // Dữ liệu và các phép sửa timeline (hàm thuần, không đụng giao diện).
-import type {Box, FontRef, TimelineData, TimelineItem, Track} from '../src/types';
+import {samplePose, type Pose} from '../src/motion.ts';
+import type {Box, FontRef, Keyframe, TimelineData, TimelineItem, Track} from '../src/types';
 
 export type Access = {
 	editable: boolean;
@@ -115,7 +116,8 @@ export const applyDrag = (i: TimelineItem, mode: DragMode, d: number): TimelineI
 	if (mode === 'right') return {...i, duration: r3(i.duration + d)};
 	const next: TimelineItem = {...i, start: r3(i.start + d), duration: r3(i.duration - d)};
 	if (isMedia(i)) next.trim_start = Math.max(0, r3((i.trim_start ?? 0) + d * (i.playback_rate ?? 1)));
-	// mốc từ tính từ đầu item: dời ngược lại để chữ vẫn khớp giọng
+	// mốc tính từ đầu item: dời ngược lại để chuyển động và chữ vẫn khớp hình, giọng
+	if (i.keyframes?.length) next.keyframes = i.keyframes.map((k) => ({...k, t: r3(k.t - d)}));
 	if (isCaption(i)) next.props = {...i.props, words: words(i).map((w) => ({...w, s: r3(w.s - d), e: r3(w.e - d)}))};
 	return next;
 };
@@ -213,7 +215,7 @@ export const splitAt = (t: TimelineData, ids: Set<string>, at: number): {timelin
 		created.push(id);
 		// chỗ tách phải liền mạch: chỉ giữ hiệu ứng vào ở nửa đầu, hiệu ứng ra ở nửa sau
 		const {animation_out: _o, fade_out: _f, ...left} = a;
-		const {animation_in: _i, fade_in: _g, ...right} = b;
+		const {animation_in: _i, fade_in: _g, transition: _t, ...right} = b;
 		return [left, {...right, id}];
 	};
 	return {timeline: {...t, tracks: t.tracks.map((tr) => ({...tr, items: tr.items.flatMap(halves)}))}, created};
@@ -313,7 +315,8 @@ export const pasteItems = (t: TimelineData, clips: Clip[], at: number, ripple: b
 export const setSpeed = (t: TimelineData, id: string, rate: number, ripple: boolean, src: Sources): TimelineData => {
 	const clip = allItems(t).find((i) => i.id === id)!;
 	const f = (clip.playback_rate ?? 1) / rate;
-	const speed = (i: TimelineItem) => ({...i, playback_rate: rate === 1 ? undefined : rate, duration: r3(i.duration * f)});
+	const keys = (i: TimelineItem): TimelineItem => (i.keyframes?.length ? {...i, keyframes: i.keyframes.map((k) => ({...k, t: r3(k.t * f)}))} : i);
+	const speed = (i: TimelineItem) => ({...keys(i), playback_rate: rate === 1 ? undefined : rate, duration: r3(i.duration * f)});
 	if (!ripple || !isMain(t, id)) return mapItems(t, new Set([id]), speed);
 	const a = clip.start;
 	const b = a + clip.duration;
@@ -330,7 +333,7 @@ export const setSpeed = (t: TimelineData, id: string, rate: number, ripple: bool
 		if (i.type === 'video' && i.src === clip.src && (i.playback_rate ?? 1) === (clip.playback_rate ?? 1) && Math.abs(origin(i) - origin(clip)) < 0.02) return speed(moved);
 		if (isCaption(i)) return {...moved, duration: r3(i.duration * f), props: {...i.props, words: words(i).map((w) => ({...w, s: r3(w.s * f), e: r3(w.e * f)}))}};
 		// hình và chữ hiện trong đúng đoạn cũ của clip; tiếng động giữ nguyên độ dài
-		return i.type === 'audio' ? moved : applyDrag(moved, 'right', clampDelta([moved], 'right', i.duration * (f - 1), src));
+		return i.type === 'audio' ? moved : applyDrag(keys(moved), 'right', clampDelta([moved], 'right', i.duration * (f - 1), src));
 	};
 	return {...t, tracks: t.tracks.map((tr) => ({...tr, items: tr.items.map(fit)}))};
 };
@@ -343,16 +346,48 @@ export const boxOf = (i: TimelineItem): Box => i.box ?? (i.type === 'text' ? {x:
 export const canPlace = (i: TimelineItem) => i.type !== 'audio' && i.component !== 'AlongLine';
 const within = (n: number, lo: number, hi: number) => Math.round(Math.max(lo, Math.min(hi, n)) * 10000) / 10000;
 
-export const moveBox = (b: Box, dx: number, dy: number): {box: Box; snapX: boolean; snapY: boolean} => {
+/** dx, dy trả về: độ dời thật sau khi hút vào giữa. */
+export const moveBox = (b: Box, dx: number, dy: number): {box: Box; dx: number; dy: number; snapX: boolean; snapY: boolean} => {
 	const snap = (pos: number, size: number) => Math.abs(pos + size / 2 - 0.5) < 0.012;
 	const [x, y] = [b.x + dx, b.y + dy];
 	const [snapX, snapY] = [snap(x, b.w), snap(y, b.h)];
-	return {box: {...b, x: within(snapX ? 0.5 - b.w / 2 : x, -1, 2), y: within(snapY ? 0.5 - b.h / 2 : y, -1, 2)}, snapX, snapY};
+	const to = {x: snapX ? 0.5 - b.w / 2 : x, y: snapY ? 0.5 - b.h / 2 : y};
+	return {box: {...b, x: within(to.x, -1, 2), y: within(to.y, -1, 2)}, dx: to.x - b.x, dy: to.y - b.y, snapX, snapY};
 };
 /** Phóng quanh tâm, giữ tỉ lệ. */
 export const scaleBox = (b: Box, k: number): Box => {
 	const f = Math.max(0.02 / Math.min(b.w, b.h), Math.min(3 / Math.max(b.w, b.h), k));
 	return {x: within(b.x + (b.w * (1 - f)) / 2, -1, 2), y: within(b.y + (b.h * (1 - f)) / 2, -1, 2), w: within(b.w * f, 0.001, 3), h: within(b.h * f, 0.001, 3)};
+};
+
+// ---- Mốc chuyển động
+
+/** Khung đang thấy trên hình ở giây `t` trong mục, đã tính mốc chuyển động. */
+export const shownBox = (i: TimelineItem, t: number): Box & {rotate: number} => {
+	const b = boxOf(i);
+	const p = samplePose(i.keyframes, t);
+	return {x: b.x + p.x + (b.w * (1 - p.scale)) / 2, y: b.y + p.y + (b.h * (1 - p.scale)) / 2, w: b.w * p.scale, h: b.h * p.scale, rotate: (i.rotation ?? 0) + p.rotate};
+};
+/** Phụ đề sinh hàng loạt nên không đặt mốc riêng. */
+export const canKey = (i: TimelineItem) => !isCaption(i);
+export const keyAt = (i: TimelineItem, t: number, fps: number): Keyframe | undefined => i.keyframes?.find((k) => Math.abs(k.t - t) < 0.6 / fps);
+
+/** Đặt mốc ở giây `t` (có sẵn thì sửa). Mốc ghi đủ mọi thuộc tính để dễ hiểu khi sửa: đổi một mốc không kéo theo mốc khác. */
+export const putKey = (i: TimelineItem, t: number, fps: number, patch: Partial<Keyframe> = {}): TimelineItem => {
+	const full = (k: number): Pose => {
+		const {volume, ...picture} = samplePose(i.keyframes, k);
+		return (i.type === 'audio' ? {volume} : i.type === 'video' ? {...picture, volume} : picture) as Pose;
+	};
+	const round = (k: Keyframe) => Object.fromEntries(Object.entries(k).map(([n, v]) => [n, typeof v === 'number' ? Math.round(v * 10000) / 10000 : v])) as Keyframe;
+	const here = keyAt(i, t, fps);
+	const rest = (i.keyframes ?? []).filter((k) => k !== here).map((k) => round({...full(k.t), t: k.t, ease: k.ease ?? 'smooth'}));
+	const key = round({...full(here?.t ?? t), ease: here?.ease ?? 'smooth', ...patch, t: here?.t ?? r3(t)});
+	return {...i, keyframes: [...rest, key].sort((a, b) => a.t - b.t)};
+};
+export const dropKey = (i: TimelineItem, key: Keyframe): TimelineItem => {
+	const {keyframes, ...rest} = i;
+	const left = (keyframes ?? []).filter((k) => k.t !== key.t);
+	return left.length ? {...rest, keyframes: left} : rest;
 };
 
 /** Chữ động chạy lại từ đầu ở mỗi mục, tách ra sẽ hiện hai lần. */
@@ -373,7 +408,7 @@ export const retext = (old: Word[], text: string): Word[] => {
 
 // Các trường xem trước được ngay; trường khác (LUT, tách nền, lọc ồn, font) phải chờ máy chủ chuẩn bị file.
 const LIVE = ['start', 'duration', 'text', 'volume', 'opacity', 'box', 'fit', 'blend', 'animation_in', 'animation_out',
-	'fade_in', 'fade_out', 'mask_gradient'] as const;
+	'fade_in', 'fade_out', 'mask_gradient', 'rotation', 'flip_h', 'flip_v', 'crop', 'keyframes', 'transition'] as const;
 
 /** Ghép bản đang sửa với bản máy chủ đã chuẩn bị để hình xem trước đổi ngay, không chờ lưu. */
 export const preview = (raw: TimelineData, staged: TimelineData): TimelineData => {

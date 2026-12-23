@@ -1,17 +1,21 @@
+import type {PlayerRef} from '@remotion/player';
 import {useEffect, useId, useState} from 'react';
-import type {TimelineData, TimelineItem} from '../src/types';
+import {before} from '../src/motion.ts';
+import type {Crop, Keyframe, TimelineData, TimelineItem} from '../src/types';
 import type {Commit, TrimMain} from './App';
 import {Icon} from './icons';
-import {ANIM, BLEND, FIELD, OPTIONS, itemName, kindName, trackName} from './labels';
+import {ANIM, BLEND, FIELD, OPTIONS, TRANSITIONS, itemName, kindName, trackName} from './labels';
 import {
-	accepts, addTrack, allItems, api, applyDrag, clampDelta, clock, isCaption, isMedia, mapItems, moveToTrack, retext, setPath, setSpeed, words, type Manifest, type MediaRow,
+	accepts, addTrack, allItems, api, applyDrag, canKey, clampDelta, clock, dropKey, isCaption, isMedia, keyAt, mapItems, moveToTrack, putKey, retext, setPath, setSpeed, words, type Manifest, type MediaRow,
 	type Sources,
 } from './model';
+import {useNow} from './useNow';
 
 type Props = {
 	timeline: TimelineData; sources: Sources; selected: string[]; manifest: Manifest; editable: boolean; commit: Commit; onDelete: () => void;
 	trimMain: (id: string) => TrimMain | null; // có = clip chính đang bật tự dồn
 	everyCaption: boolean; onEveryCaption: (v: boolean) => void;
+	player: PlayerRef | null;
 };
 type Put = (path: string, value: unknown) => void;
 
@@ -109,7 +113,7 @@ const Font: React.FC<{value?: string; sources: Sources; onChange: (v: string | u
 // "Cỡ chữ px, mặc định 90" → "90"
 export const fallback = (d?: string) => /mặc định (#[0-9a-f]{6}|-?[\d.]+)/i.exec(d ?? '')?.[1];
 
-export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifest, editable, commit, onDelete, trimMain, everyCaption, onEveryCaption}) => {
+export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifest, editable, commit, onDelete, trimMain, everyCaption, onEveryCaption, player}) => {
 	const items = allItems(timeline).filter((i) => selected.includes(i.id));
 	if (!items.length) {
 		return <div className="empty"><p>Chọn một mục trên timeline để xem và đổi chữ, màu, font, thời gian, âm lượng.</p>
@@ -158,6 +162,8 @@ export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifes
 				retextTo={(t) => t.trim() && put(only, (i) => setPath(i, 'props.words', retext(words(i), t)), 'words')} />}
 			{item.type === 'color' && <div className="group"><h3>Màu</h3><Color label="Màu nền" value={item.style?.color as string} onChange={(v) => v && set('style.color', v)} /></div>}
 			{isMedia(item) && <Sound item={item} set={set} />}
+			{(item.type === 'video' || item.type === 'image' || item.type === 'color') && (before(home.items, item) || item.transition) && <Cut item={item} linked={Boolean(before(home.items, item))} set={set} />}
+			{canKey(item) && <Keys item={item} fps={timeline.fps} player={player} change={(fn, key) => put(only, fn, key)} />}
 			{item.type !== 'audio' && <Picture item={item} set={set} look={look} />}
 			{(item.type === 'video' || item.type === 'image') && <Effects item={item} sources={sources} set={set} />}
 			<div className="group"><button className="danger" onClick={onDelete}><Icon name="trash" size={15} /> Xoá mục này</button></div>
@@ -228,6 +234,16 @@ const Sound: React.FC<{item: TimelineItem; set: Put}> = ({item, set}) => {
 
 const Picture: React.FC<{item: TimelineItem; set: Put; look: Put}> = ({item, set, look}) => {
 	const box = item.box;
+	const file = item.type === 'video' || item.type === 'image';
+	const c = item.crop ?? {x: 0, y: 0, w: 1, h: 1};
+	const edges = {left: c.x, right: 1 - c.x - c.w, top: c.y, bottom: 1 - c.y - c.h};
+	const trim = (side: keyof typeof edges, v: number) => {
+		const other = {left: 'right', right: 'left', top: 'bottom', bottom: 'top'}[side] as keyof typeof edges;
+		const e = {...edges, [side]: Math.min(v, 0.95 - edges[other])}; // luôn chừa lại ít nhất 5%
+		const r = (n: number) => Math.round(n * 1000) / 1000;
+		const next: Crop = {x: r(Math.max(0, e.left)), y: r(Math.max(0, e.top)), w: r(1 - Math.max(0, e.left) - Math.max(0, e.right)), h: r(1 - Math.max(0, e.top) - Math.max(0, e.bottom))};
+		set('crop', next.w === 1 && next.h === 1 ? undefined : next);
+	};
 	return (
 		<div className="group"><h3>Hình</h3>
 			<Pick label="Lúc hiện" value={item.animation_in ?? 'none'} options={ANIM} onChange={(v) => set('animation_in', v)} />
@@ -235,6 +251,14 @@ const Picture: React.FC<{item: TimelineItem; set: Put; look: Put}> = ({item, set
 			<Num label="Độ rõ" slider value={(item.opacity ?? 1) * 100} min={0} max={100} step={5} unit="%" onChange={(v) => v !== undefined && set('opacity', v / 100)} />
 			{(item.type === 'video' || item.type === 'image') && <Pick label="Lấp khung" value={item.fit ?? 'cover'} options={[['cover', 'Lấp đầy, cắt phần thừa'], ['contain', 'Vừa khung, thấy hết hình']]} onChange={(v) => set('fit', v)} />}
 			<Pick label="Hoà trộn" value={item.blend ?? 'normal'} options={BLEND} onChange={(v) => set('blend', v === 'normal' ? undefined : v)} />
+			<Num label="Xoay" slider value={item.rotation ?? 0} min={-180} max={180} step={1} unit="độ" onChange={(v) => v !== undefined && look('rotation', v || undefined)} />
+			{file && <>
+				<Check label="Lật trái – phải" value={Boolean(item.flip_h)} onChange={(v) => set('flip_h', v || undefined)} />
+				<Check label="Lật trên – dưới" value={Boolean(item.flip_v)} onChange={(v) => set('flip_v', v || undefined)} />
+				{([['left', 'Cắt mép trái'], ['right', 'Cắt mép phải'], ['top', 'Cắt mép trên'], ['bottom', 'Cắt mép dưới']] as const).map(([k, n]) => (
+					<Num key={k} label={n} slider value={Math.round(edges[k] * 1000) / 10} min={0} max={95} step={1} unit="%" onChange={(v) => v !== undefined && trim(k, v / 100)} />
+				))}
+			</>}
 			<Check label="Đặt vị trí riêng (tắt: phủ toàn khung)" value={Boolean(box)} onChange={(v) => look('box', v ? {x: 0.1, y: 0.4, w: 0.8, h: 0.2} : undefined)} />
 			{box && (['x', 'y', 'w', 'h'] as const).map((k) => (
 				<Num key={k} label={{x: 'Cách trái', y: 'Cách trên', w: 'Rộng', h: 'Cao'}[k]} slider value={box[k] * 100} min={k === 'w' || k === 'h' ? 1 : -100} max={k === 'w' || k === 'h' ? 300 : 200}
@@ -275,6 +299,55 @@ const Effects: React.FC<{item: TimelineItem; sources: Sources; set: Put}> = ({it
 				<Num label="Độ rộng màu" title="Còn sót viền phông thì tăng, mất chi tiết thì giảm" slider value={(key.similarity ?? 0.3) * 100} min={1} max={100} step={1} unit="%" onChange={(v) => v !== undefined && set('chroma_key.similarity', v / 100)} />
 				<Num label="Độ mềm viền" slider value={(key.blend ?? 0.1) * 100} min={0} max={100} step={1} unit="%" onChange={(v) => v !== undefined && set('chroma_key.blend', v / 100)} />
 			</>}
+		</div>
+	);
+};
+
+const Cut: React.FC<{item: TimelineItem; linked: boolean; set: Put}> = ({item, linked, set}) => {
+	const t = item.transition;
+	return (
+		<div className="group"><h3>Chuyển cảnh vào clip này</h3>
+			<Pick label="Kiểu" value={t?.type ?? (t ? 'dissolve' : '')} options={TRANSITIONS} onChange={(v) => set('transition', v ? {type: v, duration: t?.duration ?? 0.5} : undefined)} />
+			{t && <Num label="Thời lượng" slider value={t.duration ?? 0.5} min={0.1} max={3} step={0.1} unit="giây" onChange={(v) => v !== undefined && set('transition.duration', v)} />}
+			{t && !linked && <p className="hint">Chưa có tác dụng vì không có clip nào liền ngay trước trên cùng hàng.</p>}
+		</div>
+	);
+};
+
+// Mốc chuyển động: hai mốc khác nhau thì hình chạy dần từ mốc này sang mốc kia
+const Keys: React.FC<{item: TimelineItem; fps: number; player: PlayerRef | null; change: (fn: (i: TimelineItem) => TimelineItem, key: string) => void}> = ({item, fps, player, change}) => {
+	const {now} = useNow(player, fps);
+	const t = now - item.start;
+	const inside = t >= -0.001 && t <= item.duration + 0.001;
+	const keys = (item.keyframes ?? []).filter((k) => k.t >= -0.001 && k.t <= item.duration + 0.001);
+	const here = inside ? keyAt(item, t, fps) : undefined;
+	const gap = 0.6 / fps;
+	const prev = keys.filter((k) => k.t < t - gap).pop();
+	const next = keys.find((k) => k.t > t + gap);
+	const go = (k?: Keyframe) => { if (k) { player?.pause(); player?.seekTo(Math.round((item.start + k.t) * fps)); } };
+	const put = (patch: Partial<Keyframe>) => change((i) => putKey(i, t, fps, patch), `key:${here?.t}:${Object.keys(patch)[0]}`);
+	const num = (label: string, k: 'x' | 'y' | 'scale' | 'rotate' | 'opacity' | 'volume', base: number, min: number, max: number, step: number, unit: string, by = 100) => (
+		<Num key={k} label={label} slider value={(here?.[k] ?? base) * by} min={min} max={max} step={step} unit={unit} onChange={(v) => v !== undefined && put({[k]: v / by})} />
+	);
+	return (
+		<div className="group"><h3>{item.type === 'audio' ? 'Âm lượng theo thời gian' : 'Chuyển động'}</h3>
+			<div className="choices">
+				<button title="Mốc trước" aria-label="Mốc trước" disabled={!prev} onClick={() => go(prev)}><Icon name="prev" size={14} /></button>
+				{here
+					? <button onClick={() => change((i) => dropKey(i, here), 'keys')}>Bỏ mốc này</button>
+					: <button disabled={!inside} onClick={() => change((i) => putKey(i, t, fps), 'keys')}>Đặt mốc ở vạch</button>}
+				<button title="Mốc sau" aria-label="Mốc sau" disabled={!next} onClick={() => go(next)}><Icon name="next" size={14} /></button>
+			</div>
+			{!here && <p className="hint">{!inside ? 'Đưa vạch thời gian vào trong mục này để đặt mốc.' : keys.length ? `Có ${keys.length} mốc. ${item.type === 'audio' ? 'Bấm mũi tên để tới từng mốc.' : 'Kéo hoặc phóng trên hình sẽ đặt mốc mới ở vạch.'}` : 'Đặt ít nhất hai mốc ở hai thời điểm rồi đổi giá trị từng mốc.'}</p>}
+			{here && item.type !== 'audio' && <>
+				{num('Dời ngang', 'x', 0, -100, 100, 1, '%')}
+				{num('Dời dọc', 'y', 0, -100, 100, 1, '%')}
+				{num('Phóng', 'scale', 1, 5, 400, 5, '%')}
+				{num('Xoay thêm', 'rotate', 0, -360, 360, 1, 'độ', 1)}
+				{num('Độ rõ', 'opacity', 1, 0, 100, 5, '%')}
+			</>}
+			{here && isMedia(item) && num('Âm lượng', 'volume', 1, 0, 400, 5, '%')}
+			{here && prev && <Pick label="Chạy tới mốc" value={here.ease ?? 'smooth'} options={[['smooth', 'Êm hai đầu'], ['linear', 'Đều']]} onChange={(v) => put({ease: v as Keyframe['ease']})} />}
 		</div>
 	);
 };

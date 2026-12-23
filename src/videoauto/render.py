@@ -18,14 +18,16 @@ import shutil
 import subprocess
 import sys
 import time
+from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from filelock import FileLock  # đi kèm huggingface-hub (faster-whisper)
 
 from . import timeline as _timeline
 from .config import ROOT
 from .jobs import check_agent_id, job_dir, log_event, require_lock
-from .schemas import Timeline, TimelineItem, validate_file
+from .schemas import Timeline, TimelineItem, Track, validate_file
 from .util import VAError, slugify, write_json_atomic
 
 REMOTION_DIR = ROOT / "remotion"
@@ -70,10 +72,39 @@ def _stage_copy(src: Path, public: Path) -> str:
     return f"media/{dest.name}"
 
 
-def _apply_lut(item: TimelineItem, src: Path, lut: Path, d: Path) -> str:
+def transition_tails(track: Track) -> dict[str, float]:
+    """Số giây hình của mỗi clip phải chạy tiếp sau khi hết clip, để chuyển cảnh sang clip sau.
+    Cùng cách tính với planTransitions trong remotion/src/motion.ts."""
+    clips = [i for i in track.items if i.type in ("video", "image", "color")]
+    out: dict[str, float] = {}
+    for b in clips:
+        prev = [a for a in clips if a.start < b.start and a.start + a.duration >= b.start - 0.05] if b.transition else []
+        if prev and b.transition:
+            a = max(prev, key=lambda i: i.start)
+            out[a.id] = max(0.0, b.start + min(b.transition.duration, b.duration) - a.start - a.duration)
+    return out
+
+
+@lru_cache(maxsize=1024)
+def _measure(path: str, mtime: int, is_image: bool) -> dict[str, Any] | None:
+    if is_image:
+        from PIL import Image, ImageOps
+        with Image.open(path) as im:
+            w, h = ImageOps.exif_transpose(im).size
+        return {"width": w, "height": h, "duration": None}
+    from .media import probe
+    info = probe(path)
+    v = info["video"]
+    if not v:
+        return None
+    w, h = (v["height"], v["width"]) if v["rotation"] % 180 else (v["width"], v["height"])
+    return {"width": w, "height": h, "duration": info["duration"]}
+
+
+def _apply_lut(item: TimelineItem, src: Path, lut: Path, d: Path, tail: float = 0) -> str:
     """Áp LUT lên bản sao (chỉ đoạn video được dùng). Trả về đường dẫn trong public/."""
     is_image = item.type == "image"
-    span = item.duration * item.playback_rate + 0.5
+    span = (item.duration + tail) * item.playback_rate + 0.5
     key = _sha(f"{src}|{src.stat().st_mtime}|{lut}|{item.lut_strength}|{item.trim_start}|{span}", 12)
     media = d / "public" / "media"
     media.mkdir(parents=True, exist_ok=True)
@@ -103,12 +134,12 @@ def _apply_lut(item: TimelineItem, src: Path, lut: Path, d: Path) -> str:
     return f"media/{out.name}"
 
 
-def _apply_chroma_key(item: TimelineItem, src: Path, d: Path, max_w: int, max_h: int) -> str:
+def _apply_chroma_key(item: TimelineItem, src: Path, d: Path, max_w: int, max_h: int, tail: float = 0) -> str:
     """Tách phông xanh thành kênh alpha: video -> WebM VP9 có alpha, ảnh -> PNG. Thu nhỏ về khung timeline cho nhanh."""
     ck = item.chroma_key
     assert ck is not None
     is_image = item.type == "image"
-    span = item.duration * item.playback_rate + 0.5
+    span = (item.duration + tail) * item.playback_rate + 0.5
     key = _sha(f"{src}|{src.stat().st_mtime}|{ck.model_dump_json()}|{item.trim_start}|{span}|{max_w}x{max_h}", 12)
     media = d / "public" / "media"
     media.mkdir(parents=True, exist_ok=True)
@@ -136,12 +167,12 @@ def _apply_chroma_key(item: TimelineItem, src: Path, d: Path, max_w: int, max_h:
     return f"media/{out.name}"
 
 
-def _apply_matte(item: TimelineItem, src: Path, d: Path, tl: Timeline) -> str:
+def _apply_matte(item: TimelineItem, src: Path, d: Path, tl: Timeline, tail: float = 0) -> str:
     """Bản sao chỉ còn chủ thể (nền trong suốt). Có cache: tách lại chỉ khi nguồn/đoạn/vùng đổi."""
     from .matte import subject_matte
     assert item.matte is not None
     is_image = item.type == "image"
-    span = item.duration * item.playback_rate + 0.5
+    span = (item.duration + tail) * item.playback_rate + 0.5
     box = item.matte.box
     box_t = (box.x, box.y, box.w, box.h) if box else None
     glow = item.matte.glow.model_dump() if item.matte.glow else None
@@ -181,24 +212,32 @@ def _stage(d: Path) -> Path:
     music = [i for t in tl.tracks for i in t.items if i.duck]
     speech = [s for _, _, spans in voices(tl, d) for s in spans] if music else []
     volume_points = {i.id: duck_points(i, i.duck, speech) for i in music if i.duck}
+    sizes: dict[str, dict[str, Any]] = {}
     for track in tl.tracks:
+        tails = transition_tails(track)
         for item in track.items:
+            tail = tails.get(item.id, 0)
             try:
                 if item.src and not item.src.startswith(("http://", "https://")):
                     src = resolve_source(item.src, d)
                     if item.denoise:
                         src = denoise(src, item.denoise, public.resolve() / "media", d / "work" / "transcribe")
                     if item.chroma_key:
-                        item.src = _apply_chroma_key(item, src, d, tl.width, tl.height)
+                        item.src = _apply_chroma_key(item, src, d, tl.width, tl.height, tail)
                     elif item.matte:
                         if item.lut:  # áp LUT trước để màu chủ thể khớp clip gốc bên dưới
-                            src = public / _apply_lut(item, src, resolve_source(item.lut, d), d)
-                        item.src = _apply_matte(item, src, d, tl)
+                            src = public / _apply_lut(item, src, resolve_source(item.lut, d), d, tail)
+                        item.src = _apply_matte(item, src, d, tl, tail)
                     elif item.lut:
-                        item.src = _apply_lut(item, src, resolve_source(item.lut, d), d)
+                        item.src = _apply_lut(item, src, resolve_source(item.lut, d), d, tail)
                     else:
                         item.src = _stage_copy(src, public)
                     item.lut = None
+                    if item.type in ("video", "image"):
+                        ready = public / item.src
+                        size = _measure(str(ready), ready.stat().st_mtime_ns, item.type == "image")
+                        if size:
+                            sizes[item.id] = size
                 # font riêng: style.font_file (text) hoặc props.font_file (template) -> font_family đã nạp
                 holder = item.props if item.type == "component" else item.style
                 font_file = holder.pop("font_file", None)
@@ -214,6 +253,8 @@ def _stage(d: Path) -> Path:
     data = tl.model_dump(mode="json")
     for t in data["tracks"]:
         for i in t["items"]:
+            if i["id"] in sizes:
+                i["source"] = sizes[i["id"]]
             if volume_points.get(i["id"]):
                 i["volume_points"] = volume_points[i["id"]]
     props = d / "work" / "props.json"

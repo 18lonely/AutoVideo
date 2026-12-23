@@ -70,6 +70,10 @@ Track sau nằm **đè lên** track trước. `width/height/fps` phải trùng `
 | `blend` | `screen` cho light leak / ánh sáng nền đen, `multiply` cho texture giấy |
 | `transparent` | `true` cho video có kênh alpha (MOV ProRes 4444) |
 | `animation_in/out` | `none` · `fade` · `slide-up` · `pop` · `zoom-in` (zoom-in = Ken Burns chậm cho ảnh) |
+| `rotation`, `flip_h`, `flip_v` | Xoay (độ); lật trái–phải, trên–dưới (video, ảnh) |
+| `crop` | `{"x": 0.2, "y": 0, "w": 0.6, "h": 1}`: phần hình nguồn giữ lại (0–1), rồi mới lấp khung theo `fit` |
+| `keyframes` | Mốc chuyển động, xem mục "Chuyển động" bên dưới |
+| `transition` | `{"type": "dissolve", "duration": 0.5}` đặt ở clip **sau**: chuyển từ clip liền trước cùng track — xem skill **transitions-overlays** |
 | `lut`, `lut_strength` | LUT màu cho footage (`asset:<id>`), độ mạnh 0–1 — xem skill **color-lut** |
 | `chroma_key` | `{"color": "#00ff00", "similarity": 0.3, "blend": 0.1}` tách phông xanh — xem skill **transitions-overlays** |
 | `matte` | `{}` hoặc `{"box": {...}}`: chỉ giữ chủ thể chính của video/ảnh (chữ nằm sau chủ thể) — xem skill **text-in-scene** |
@@ -77,6 +81,20 @@ Track sau nằm **đè lên** track trước. `width/height/fps` phải trùng `
 | `style` (text) | `font_size`, `color`, `font_family`, `font_file` (`asset:<id>` font có `font_vi`), `font_weight`, `stroke_color`, `stroke_width`, `background`, `align`, `position` (`top`/`center`/`bottom`) |
 | `style` (color) | `color` |
 | `meta` | Ghi `asset_id`, `reason` (vì sao chọn asset này): dữ liệu để hệ thống học |
+
+## Chuyển động (`keyframes`)
+
+Mỗi mốc có `t` (giây từ đầu item) và các thuộc tính cần đổi: `x`, `y` (dời thêm, 0.1 = 10% khung), `scale` (1 = cỡ gốc),
+`rotate` (độ), `opacity` và `volume` (nhân với giá trị của item). Giữa hai mốc thì chạy dần; `ease`: `smooth` (mặc định) hoặc `linear`.
+
+```json
+{"id": "c3", "type": "video", "src": "...", "start": 12, "duration": 4,
+ "keyframes": [{"t": 0, "scale": 1}, {"t": 0.3, "scale": 1.2, "y": 0.04}]}
+```
+- Phóng nhấn vào mặt/sản phẩm: `scale` 1 → 1,15–1,3 trong 0,2–0,4 giây đúng lúc nói từ quan trọng. Phóng quanh tâm khung,
+  nên dời `x`, `y` để điểm cần nhìn vào giữa; giữ |x|, |y| ≤ (scale − 1) / 2 để không hở nền.
+- Item có `matte` nằm trên chữ thì phải có **cùng** `keyframes`, `rotation`, `crop` với clip gốc.
+- Sửa nhanh: `uv run va edit <job> c3 'keyframes=[{"t":0,"scale":1},{"t":0.3,"scale":1.2}]' --agent <id>`; bỏ: `keyframes=null`.
 
 ## Chọn tài nguyên
 
