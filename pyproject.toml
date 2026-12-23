@@ -12,6 +12,7 @@ dependencies = [
     "fonttools>=4.69.1",
     "rembg[cpu]>=2.0.92",
     "faster-whisper>=1.2.1",
+    "pyvi>=0.1.1",
 ]
 
 [project.scripts]

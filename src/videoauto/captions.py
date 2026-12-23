@@ -8,6 +8,7 @@ import difflib
 import json
 import math
 import re
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -63,9 +64,33 @@ def mark_sentences(words: list[dict[str, Any]], keyterms: list[str]) -> None:
             w["new"] = True
 
 
+def compounds(words: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Gom các âm tiết của cùng một từ ghép tiếng Việt (sản phẩm, doanh nghiệp) thành nhóm."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)  # pyvi viết regex kiểu cũ
+        from pyvi import ViTokenizer
+    texts = ["".join(w["t"].strip(_PUNCT).split()) for w in words]
+    glued, at = set(), 0  # vị trí ký tự (không tính khoảng trắng) có dấu nối của pyvi
+    for ch in ViTokenizer.tokenize(" ".join(texts)):
+        if ch == "_":
+            glued.add(at)
+        elif not ch.isspace():
+            at += 1
+    groups: list[list[dict[str, Any]]] = []
+    at = 0
+    for w, t in zip(words, texts):
+        if groups and at in glued:
+            groups[-1].append(w)
+        else:
+            groups.append([w])
+        at += len(t)
+    return groups
+
+
 def split_lines(words: list[dict[str, Any]], max_syllables: int = MAX_SYLLABLES,
-                gap: float = HOLD_SEC) -> list[list[dict[str, Any]]]:
-    """Ngắt ở cuối câu, dấu phẩy, chỗ nghỉ; cụm dài thì chia đều thành các dòng ≤ max_syllables âm tiết."""
+                gap: float = HOLD_SEC, vietnamese: bool = False) -> list[list[dict[str, Any]]]:
+    """Ngắt ở cuối câu, dấu phẩy, chỗ nghỉ; cụm dài thì chia đều thành các dòng ≤ max_syllables âm tiết.
+    Tiếng Việt: không ngắt giữa từ ghép."""
     phrases: list[list[dict[str, Any]]] = [[]]
     for i, w in enumerate(words):
         phrases[-1].append(w)
@@ -78,12 +103,20 @@ def split_lines(words: list[dict[str, Any]], max_syllables: int = MAX_SYLLABLES,
         n = math.ceil(left / max_syllables)
         line: list[dict[str, Any]] = []
         size = 0
-        for w in ph:
-            k = len(w["t"].split())
+        units = []
+        for u in compounds(ph) if vietnamese and n > 1 else [[w] for w in ph]:
+            if sum(len(w["t"].split()) for w in u) <= max_syllables:
+                units.append(u)
+            else:  # cụm dài hơn một dòng: tách từng cặp, vì từ ghép đa số có 2 âm tiết
+                step = min(2, max_syllables)
+                units += [u[i:i + step] for i in range(0, len(u), step)]
+        for u in units:
+            k = sum(len(w["t"].split()) for w in u)
             if line and size + k > math.ceil(left / n):
                 lines.append(line)
-                left, n, line, size = left - size, max(1, n - 1), [], 0
-            line.append(w)
+                left, line, size = left - size, [], 0
+                n = max(1, n - 1, math.ceil(left / max_syllables))
+            line += u
             size += k
         if line:
             lines.append(line)
@@ -110,7 +143,7 @@ def _clip_captions(clip: dict[str, Any], source: SourceTranscript, fixes: list[l
         if 0 <= (s + e) / 2 <= dur:  # từ nằm phần lớn trong đoạn được giữ
             words.append({"t": w.text, "s": max(0.0, s), "e": min(dur, e)})
     mark_sentences(words, [*keyterms, *(right for _, right in fixes)])
-    lines = split_lines(apply_fixes(words, fixes), max_syllables) if words else []
+    lines = split_lines(apply_fixes(words, fixes), max_syllables, vietnamese=source.language == "vi") if words else []
     items = []
     for n, line in enumerate(lines):
         start, end = line[0]["s"], line[-1]["e"]

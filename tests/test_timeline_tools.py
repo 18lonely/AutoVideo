@@ -141,6 +141,25 @@ def test_split_lines_balanced():
     assert max(len(x) for x in captions.split_lines(ws, 3)) == 3
 
 
+def _lines(text, n=captions.MAX_SYLLABLES):
+    ws = [{"t": t, "s": i / 10, "e": (i + 1) / 10} for i, t in enumerate(text.split())]
+    lines = captions.split_lines(ws, n, vietnamese=True)
+    assert [w for x in lines for w in x] == ws  # không mất, không đổi thứ tự
+    return [" ".join(w["t"] for w in x) for x in lines]
+
+
+def test_split_lines_keeps_vietnamese_compounds():
+    assert _lines("Vì họ nói về sản phẩm trước khi hỏi khách đang cần gì.") == [
+        "Vì họ nói về", "sản phẩm trước khi hỏi", "khách đang cần gì."]
+    long = "90% khách của doanh nghiệp luôn lựa chọn những sản phẩm chất lượng có thiết kế sang trọng"
+    for n in (3, 4, 5):
+        got = _lines(long, n)
+        assert max(len(x.split()) for x in got) <= n
+        for word in ("doanh nghiệp", "lựa chọn", "sản phẩm", "chất lượng", "thiết kế", "sang trọng"):
+            assert any(word in x for x in got), (n, word, got)
+    assert max(len(x.split()) for x in _lines(long, 1)) == 1
+
+
 def test_transcript_summary(talk):
     s = captions.transcript_summary(talk)
     assert s["sources"]["s1"]["utterances"] == ["s1.u1 | 0.00–4.00 | …"] and s["sources"]["s1"]["gaps"] == "0.30–1.00"
