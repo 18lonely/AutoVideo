@@ -38,6 +38,7 @@ Kết quả JSON cho biết:
 - `command`: lệnh tool cần chạy (nếu có).
 - `gate`: `user` = phải hỏi và chờ người dùng đồng ý.
 - `finish_with`: lệnh kết thúc bước.
+- `learn` (nếu có): người dùng đã tự sửa timeline. Làm skill **learn-from-edits** trước khi sửa tiếp hoặc báo xong video.
 
 Làm xong thì chạy đúng `finish_with`. Nếu lệnh báo LỖI, đọc lỗi, sửa file, chạy lại. Không sửa state.json.
 

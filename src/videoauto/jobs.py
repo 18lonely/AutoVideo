@@ -202,12 +202,16 @@ def next_step(job_id: str) -> Step | None:
 
 
 def describe_next(job_id: str, agent: str | None = None) -> dict[str, Any]:
+    from .feedback import unread
+    learn = {"learn": f"Người dùng đã tự sửa timeline ({n} lần lưu) mà chưa rút kinh nghiệm: đọc "
+                      f".agents/skills/learn-from-edits/SKILL.md rồi chạy `va feedback {job_id}`"} \
+        if (n := unread(job_id)) else {}
     state = load_state(job_id)
     step = next_step(job_id)
     d = job_dir(job_id)
     if step is None:
         return {"job": job_id, "done": True, "message": "Tất cả các bước đã xong.",
-                "outputs": [str(d / "renders" / "final.mp4")]}
+                "outputs": [str(d / "renders" / "final.mp4")], **learn}
     pipe = _pipeline_for(state)
     agent_s = agent or "<agent-id>"
     return {
@@ -227,6 +231,7 @@ def describe_next(job_id: str, agent: str | None = None) -> dict[str, Any]:
         "command": step.command.format(job=job_id, agent=agent_s) if step.command else None,
         "finish_with": (f"va step done {job_id} {step.id} --agent {agent_s}"
                         + (" --approved-by user" if step.gate == "user" else "")),
+        **learn,
     }
 
 

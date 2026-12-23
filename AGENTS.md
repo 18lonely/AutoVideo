@@ -71,6 +71,7 @@ Phỏng theo [karpathy-guidelines](https://github.com/multica-ai/andrej-karpathy
 ## Bộ nhớ
 
 - `memory/styles/`: hồ sơ phong cách học từ video mẫu. `memory/rules/`: quy tắc rút ra từ các lần người dùng sửa.
+- Người dùng tự sửa video, hoặc chê/khen cách dựng: làm skill `learn-from-edits`. Quy tắc mới chỉ ghi khi người dùng đồng ý.
 - Trước bước `script` và `timeline`, đọc `memory/rules/` và hồ sơ phong cách người dùng chỉ định (nếu có).
 
 ## Lệnh thường dùng
@@ -93,6 +94,7 @@ Phỏng theo [karpathy-guidelines](https://github.com/multica-ai/andrej-karpathy
 | Xem / sửa timeline (không đọc cả file) | `uv run va timeline <job>` · `uv run va edit <job> <item> khoá=giá_trị --agent <id>` |
 | Giọng đọc AI (VoiceStudio) | `uv run va voices` · `uv run va voice <job> --voice <giọng> --agent <id>` |
 | Học phong cách từ video mẫu | `uv run va style measure <file\|link> --name <tên>` · `uv run va style list` |
+| Rút quy tắc từ chỗ người dùng sửa | `uv run va feedback [<job>]` |
 | Sinh phụ đề từng từ | `uv run va captions <job> --agent <id>` |
 | Timeline đã đổi gì | `uv run va diff <job> [--list] [--from N]` |
 | Người dùng tự xem và sửa bằng giao diện tiếng Việt | `uv run va editor [<job>]` |

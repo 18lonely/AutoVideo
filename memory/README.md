@@ -15,5 +15,4 @@ Quy tắc ghi:
 - Quy tắc mâu thuẫn với yêu cầu mới của người dùng: hỏi lại người dùng, không tự quyết.
 
 Hồ sơ phong cách viết theo skill `style-learning` từ số đo của `va style measure`.
-
-(Sẽ thêm tool tự rút quy tắc từ chênh lệch giữa timeline agent làm và bản người dùng sửa.)
+Quy tắc và phản hồi viết theo skill `learn-from-edits` từ `va feedback`; quy tắc mới phải được người dùng đồng ý.

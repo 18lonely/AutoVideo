@@ -163,6 +163,13 @@ def voice(job: str, agent: str, voice: str | None = None, engine: str | None = N
 
 
 @tool
+def feedback(job: str | None = None, everything: bool = False) -> dict[str, Any]:
+    """Chỗ người dùng tự sửa trong editor, gộp theo kiểu sửa, để rút quy tắc. Bỏ trống job: video nào chưa học, kiểu sửa lặp lại."""
+    from . import feedback as _feedback
+    return _feedback.job_feedback(job, everything) if job else _feedback.overview()
+
+
+@tool
 def style_measure(source: str, name: str | None = None, language: str | None = None) -> dict[str, Any]:
     """Đo nhịp cắt, lời, tiếng, màu của video mẫu (file hoặc link người dùng đưa) và trích khung hình để xem."""
     from . import style

@@ -221,6 +221,16 @@ def voice_cmd(job: str, agent: Optional[str] = AgentOpt,
                    [x.strip() for x in redo.split(",") if x.strip()] if redo else None, file))
 
 
+# ---------------------------------------------------------------- học từ chỗ người dùng sửa
+
+@app.command("feedback")
+def feedback_cmd(job: str = typer.Argument(None, help="Bỏ trống = video nào có chỗ sửa chưa học, kiểu sửa nào lặp lại"),
+                 all_: bool = typer.Option(False, "--all", help="Kể cả phần đã học")) -> None:
+    """Chỗ người dùng tự sửa trong `va editor`, gộp theo kiểu sửa, để rút quy tắc."""
+    from . import feedback
+    out(feedback.job_feedback(job, all_) if job else feedback.overview())
+
+
 # ---------------------------------------------------------------- phong cách
 
 @style_app.command("measure")

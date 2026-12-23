@@ -74,6 +74,11 @@ Nói với agent: *"Học phong cách video này: <link hoặc đường dẫn f
 màu, xem khung hình rồi viết hồ sơ vào `memory/styles/` để bạn duyệt. Khi làm video mới, bạn chọn hồ sơ muốn theo.
 Đưa 2–3 video cùng phong cách thì hồ sơ chính xác hơn. Máy không nghe được nhạc hay SFX, nên bạn tả giúp phần đó.
 
+## AI học từ chỗ bạn sửa
+
+Bạn sửa trong `va editor` rồi bấm "Trả lại cho AI". Agent xem bạn đã đổi gì, đề xuất quy tắc và hỏi lại bạn; bạn đồng ý thì quy tắc
+được ghi vào `memory/rules/` và áp dụng cho các video sau. `uv run va feedback` cho biết kiểu sửa nào lặp lại ở nhiều video.
+
 ## Kho tài nguyên
 
 - Kho mới: `D:\VideoAssets` (xem `_HUONG_DAN.md` trong đó).
