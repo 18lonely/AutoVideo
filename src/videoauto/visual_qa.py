@@ -110,6 +110,7 @@ def measure_text(d: Path, probes: list[dict[str, Any]]) -> dict[str, list[tuple[
     """Khung chữ thật (trái, trên, phải, dưới; 0..1), đo trên chữ đã render: gồm cả viền, xuống dòng, xoay, phóng."""
     from PIL import Image
 
+    from .proxy import slim_public
     from .render import REMOTION_DIR, _npx, stage
     props = read_json(stage(d.name))
     work = d / "work" / "text_bounds"
@@ -117,9 +118,10 @@ def measure_text(d: Path, probes: list[dict[str, Any]]) -> dict[str, list[tuple[
         shutil.rmtree(work)
     work.mkdir(parents=True)
     write_json_atomic(work / "props.json", {**props, "probes": probes})
+    public = slim_public(d, "text_public", {f["src"]: d / "public" / f["src"] for f in props["fonts"]})  # chữ chỉ cần font
     r = subprocess.run([_npx(), "remotion", "render", "src/index.ts", "TextBounds", str(work / "frames"), "--sequence",
                         "--image-format=png", f"--frames=0-{len(probes) - 1}", f"--scale={SCALE}", f"--props={work / 'props.json'}",
-                        f"--public-dir={d / 'public'}", "--log=error"],
+                        f"--public-dir={public}", "--log=error"],
                        cwd=REMOTION_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace")
     frames = sorted((work / "frames").glob("*.png"))
     if r.returncode != 0 or len(frames) != len(probes):

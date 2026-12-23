@@ -10,7 +10,9 @@ description: Render bản xem trước/bản cuối và kiểm tra chất lượ
 ```
 uv run va render <job> --agent <id> --preview
 ```
-Ra `renders/preview.mp4` (50% độ phân giải). Lỗi render: đọc thông báo, sửa `timeline.json` (reopen bước timeline nếu
+Ra `renders/preview.mp4` (50% độ phân giải). Trước khi render, footage lớn hơn khung hoặc HEVC được chuẩn bị sẵn vào `work/proxy/`
+(tự động, có cache: chỉ sửa chữ rồi render lại thì không phải làm lại). Tham khảo: video 88 giây từ footage 3K mất khoảng 1,5 phút
+cho preview, 4 phút cho bản cuối. Lỗi render: đọc thông báo, sửa `timeline.json` (reopen bước timeline nếu
 bước đó đã xong), render lại. Xong: `va step done <job> render_preview --agent <id>`.
 
 ## qa

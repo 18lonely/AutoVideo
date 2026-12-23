@@ -268,11 +268,13 @@ def render(job_id: str, agent: str, preview: bool = False) -> Path:
     require_lock(job_id, agent)
     d = job_dir(job_id)
     _timeline.snapshot(job_id, "render")
-    props = stage(job_id)
+    from .proxy import prepare
+    tl: Timeline = validate_file("timeline", d / "timeline.json")  # type: ignore[assignment]
+    props, public = prepare(d, tl, stage(job_id), preview)
     out = d / "renders" / ("preview.mp4" if preview else "final.mp4")
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = [_npx(), "remotion", "render", "src/index.ts", COMPOSITION, str(out),
-           f"--props={props}", f"--public-dir={d / 'public'}", "--codec=h264", "--log=error"]
+           f"--props={props}", f"--public-dir={public}", "--codec=h264", "--log=error"]
     if preview:
         cmd += ["--scale=0.5", "--crf=28"]
     log_event(job_id, agent, "tool.render.start", preview=preview)
