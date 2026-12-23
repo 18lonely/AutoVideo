@@ -134,6 +134,12 @@ def probe(file: str) -> dict[str, Any]:
 
 
 @tool
+def ingest(job: str, agent: str) -> dict[str, str]:
+    """Đo mọi file trong brief.inputs, ghi ingest.json (bước ingest của pipeline footage)."""
+    return {"written": str(media.ingest(job, agent))}
+
+
+@tool
 def transcribe(job: str, agent: str, provider: str | None = None) -> dict[str, Any]:
     """Chép lời file có tiếng trong ingest.json (provider: auto|elevenlabs|whisper). Ghi transcript.json."""
     from . import transcribe as _transcribe

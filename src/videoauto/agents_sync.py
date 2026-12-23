@@ -20,7 +20,8 @@ def _cfg() -> dict[str, Any]:
 def _tree_hashes(root: Path) -> dict[str, str]:
     if not root.exists():
         return {}
-    return {p.relative_to(root).as_posix(): hashlib.sha1(p.read_bytes()).hexdigest()
+    # Bỏ qua khác biệt CRLF/LF: git trên Windows (core.autocrlf) đổi kiểu xuống dòng của bản nguồn
+    return {p.relative_to(root).as_posix(): hashlib.sha1(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             for p in sorted(root.rglob("*")) if p.is_file() and p.name != MARKER}
 
 
@@ -28,7 +29,10 @@ def _mcp_command() -> tuple[str, list[str]]:
     uv = shutil.which("uv")
     if not uv:
         raise VAError("Không tìm thấy uv trên PATH")
-    return Path(uv).as_posix(), ["run", "--project", ROOT.as_posix(), "va-mcp"]
+    # Không chạy va-mcp.exe: server giữ file .exe đó, uv không cài lại được gói và mọi lệnh `uv run va` sẽ lỗi.
+    # --no-sync: mở server không cài lại gói khi agent khác đang dùng.
+    return Path(uv).as_posix(), ["run", "--no-sync", "--project", ROOT.as_posix(),
+                                 "python", "-m", "videoauto.mcp_server"]
 
 
 def _render_mcp(fmt: str, name: str) -> str:
