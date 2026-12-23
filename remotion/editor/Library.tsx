@@ -3,7 +3,17 @@ import {Icon} from './icons';
 import {ApiError, api, clock, type MediaRow} from './model';
 
 export type AddHow = 'main' | 'over' | 'audio' | 'music';
-export type TextKind = 'text' | 'KineticTitle' | 'LowerThird';
+// Mẫu thêm được từ giao diện, kèm nội dung mẫu và chỗ đặt (y, h theo tỉ lệ khung) để người dùng sửa lại.
+export const STARTERS = {
+	KineticTitle: {name: 'Tiêu đề động', y: 0.4, h: 0.2, props: {text: 'Tiêu đề mới'}},
+	LowerThird: {name: 'Thanh tên', y: 0.6, h: 0.12, props: {title: 'Tên', subtitle: 'Giới thiệu'}},
+	CountUp: {name: 'Số đếm', y: 0.35, h: 0.25, props: {value: 100, suffix: '+', title: 'Chú thích'}},
+	ProgressRing: {name: 'Vòng phần trăm', y: 0.3, h: 0.35, props: {percent: 75, title: 'Chú thích'}},
+	BarChart: {name: 'Biểu đồ thanh', y: 0.28, h: 0.4, props: {title: 'Tiêu đề', labels: ['Mục A', 'Mục B', 'Mục C'], values: [30, 60, 90], panel_color: 'rgba(0,0,0,0.6)'}},
+	LineChart: {name: 'Biểu đồ đường', y: 0.28, h: 0.4, props: {title: 'Tiêu đề', labels: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4'], values: [10, 25, 40, 80], panel_color: 'rgba(0,0,0,0.6)'}},
+	BulletList: {name: 'Danh sách', y: 0.28, h: 0.4, props: {text: 'Ý thứ nhất\nÝ thứ hai\nÝ thứ ba'}},
+};
+export type TextKind = 'text' | keyof typeof STARTERS;
 type Props = {job: string; editable: boolean; onMedia: (m: MediaRow, how: AddHow) => void; onText: (k: TextKind) => void};
 
 const PAGE = 60;
@@ -67,11 +77,10 @@ export const Library: React.FC<Props> = ({job, editable, onMedia, onText}) => {
 	const shown = (rows ?? []).filter((m) => tab !== 'own' || !q || m.name.toLowerCase().includes(q.toLowerCase()));
 	return (
 		<div className="library">
-			<div className="group"><h3>Thêm chữ</h3>
+			<div className="group"><h3>Thêm chữ và số liệu</h3>
 				<div className="choices">
 					<button disabled={!editable} onClick={() => onText('text')}>Chữ thường</button>
-					<button disabled={!editable} onClick={() => onText('KineticTitle')}>Tiêu đề động</button>
-					<button disabled={!editable} onClick={() => onText('LowerThird')}>Thanh tên</button>
+					{(Object.keys(STARTERS) as (keyof typeof STARTERS)[]).map((k) => <button key={k} disabled={!editable} onClick={() => onText(k)}>{STARTERS[k].name}</button>)}
 				</div>
 			</div>
 			<div className="group"><h3>Thêm hình và tiếng</h3>

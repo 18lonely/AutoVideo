@@ -62,3 +62,60 @@ def test_gsap_templates_animate_in_render():
     assert start < settled * 0.3, (start, settled)  # khung đầu gần như chưa có chữ: GSAP đang chạy theo khung hình
     assert settled > 2000
     assert end < settled  # lower third đã thu về ở cuối
+
+
+def test_wrong_numbers_are_refused():
+    item(component="BarChart", props={"labels": ["A", "B"], "values": [1, 2.5]})
+    for bad, why in (({"labels": ["A"], "values": [1, 2]}, "cùng số lượng"), ({"labels": ["A"], "values": ["1"]}, "danh sách số"),
+                     ({"labels": [], "values": []}, "ít nhất 1"), ({"labels": ["A"], "values": [-1]}, "không âm")):
+        with pytest.raises(ValidationError, match=why):
+            item(component="BarChart", props=bad)
+    item(component="LineChart", props={"labels": ["A", "B"], "values": [-1, 2]})
+    with pytest.raises(ValidationError, match="phải là số"):
+        item(component="CountUp", props={"value": "1.000"})
+    with pytest.raises(ValidationError, match="0 đến 100"):
+        item(component="ProgressRing", props={"percent": 120})
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "@remotion" / "gsap").exists()),
+                    reason="cần ffmpeg + @remotion/gsap")
+def test_data_templates_draw_true_proportions():
+    from PIL import Image
+    st = jobs.create_job("motion", "Số liệu", A)
+    jid, d = st["id"], jobs.job_dir(st["id"])
+    green = {"accent_color": "#00ff00"}
+    specs = [("BarChart", {"labels": ["A", "B", "C"], "values": [25, 50, 100], **green}),
+             ("ProgressRing", {"percent": 25, "track_color": "#000000", "color": "#ffffff", **green}),
+             ("LineChart", {"labels": ["1", "2", "3"], "values": [0, 50, 100], **green}),
+             ("CountUp", {"value": 1500, "stroke_width": 0, **green}),
+             ("BulletList", {"text": "Một\nHai\nBa", "times": [0, 0.5, 1.0], "stroke_width": 0, **green})]
+    write(d, "timeline.json", {"version": 1, "width": 600, "height": 600, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [
+            {"id": f"i{n}", "type": "component", "component": c, "start": n * 2, "duration": 2, "props": p}
+            for n, (c, p) in enumerate(specs)]}]})
+    out = render.render(jid, A)
+    frames = media.extract_frames(out, d / "work" / "f", every_sec=0.1)
+
+    def greens(sec):
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        w, h = im.size
+        return [(i % w / w, i // w / h) for i, (r, g, b) in enumerate(im.get_flattened_data()) if g > 150 and r < 110 and b < 110]
+
+    for n in range(len(specs)):  # khung đầu trống, sau đó hiện dần
+        assert len(greens(n * 2)) < len(greens(n * 2 + 1.9)) * 0.5, specs[n][0]
+
+    # thanh: dài đúng tỉ lệ 25 : 50 : 100
+    wide = Image.open(frames[0]).width
+    rows = {}
+    for x, y in greens(1.9):
+        rows.setdefault(round(y, 3), []).append(x)
+    widths = {max(v) - min(v) for v in rows.values() if len(v) > 0.95 * (max(v) - min(v)) * wide > 0.15 * wide}  # hàng kín, không phải chữ
+    assert [min(widths, key=lambda w: abs(w - k)) for k in (0.25, 0.5, 1.0)] == pytest.approx([0.25, 0.5, 1.0], abs=0.02)
+    # vòng 25%: chỉ nằm ở góc phần tư trên bên phải (cộng đầu nét bo tròn)
+    ring = greens(3.9)
+    assert sum(x > 0.49 and y < 0.51 for x, y in ring) / len(ring) > 0.85
+    # đường: điểm cuối ở góc trên bên phải
+    line = greens(5.9)
+    assert max(x for x, _ in line) > 0.95
+    # danh sách: từng dòng hiện đúng giây đã đặt
+    assert len(greens(8.45)) * 2.5 < len(greens(9.9))

@@ -54,5 +54,97 @@
       "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 10"},
       "uppercase": {"type": "boolean", "description": "Viết hoa toàn bộ, mặc định false"}
     }
+  },
+  "CountUp": {
+    "description": "Số chạy từ 0 (hoặc from) đến giá trị rồi nảy nhẹ. Hợp doanh thu, lượt xem, giá, năm kinh nghiệm.",
+    "props": {
+      "value": {"type": "number", "required": true, "description": "Số cuối cùng"},
+      "from": {"type": "number", "description": "Số bắt đầu, mặc định 0"},
+      "prefix": {"type": "string", "description": "Chữ trước số, vd $"},
+      "suffix": {"type": "string", "description": "Chữ sau số, vd %, đ, +, triệu"},
+      "title": {"type": "string", "description": "Dòng chú thích dưới số"},
+      "decimals": {"type": "number", "description": "Số chữ số thập phân, mặc định theo value"},
+      "grow": {"type": "number", "description": "Số giây chạy số, mặc định 1.2 (không quá 60% item)"},
+      "number_format": {"type": "string", "description": "vi: 1.000.000 và 2,5 (mặc định) | en: 1,000,000 và 2.5"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "accent_color": {"type": "string", "description": "Màu số, mặc định #FFD60A"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 180"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 10"},
+      "panel_color": {"type": "string", "description": "Màu tấm nền phía sau (vd rgba(0,0,0,0.6)), mặc định không có"}
+    }
+  },
+  "ProgressRing": {
+    "description": "Vòng tròn chạy đến phần trăm, số ở giữa. Hợp một tỉ lệ duy nhất (90% khách hàng...).",
+    "props": {
+      "percent": {"type": "number", "required": true, "description": "0–100"},
+      "title": {"type": "string", "description": "Dòng chú thích dưới vòng"},
+      "track_color": {"type": "string", "description": "Màu vòng nền, mặc định trắng mờ"},
+      "thickness": {"type": "number", "description": "Độ dày vòng (% cỡ vòng), mặc định 12"},
+      "grow": {"type": "number", "description": "Số giây chạy số, mặc định 1.2 (không quá 60% item)"},
+      "number_format": {"type": "string", "description": "vi: 1.000.000 và 2,5 (mặc định) | en: 1,000,000 và 2.5"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "accent_color": {"type": "string", "description": "Màu vòng, mặc định #FFD60A"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 130"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 0"},
+      "panel_color": {"type": "string", "description": "Màu tấm nền phía sau (vd rgba(0,0,0,0.6)), mặc định không có"}
+    }
+  },
+  "BarChart": {
+    "description": "Biểu đồ thanh ngang, các thanh dài ra lần lượt kèm số. Hợp so sánh 2–6 mục (giá, kết quả, trước/sau).",
+    "props": {
+      "labels": {"type": "string[]", "required": true, "description": "Tên từng thanh"},
+      "values": {"type": "number[]", "required": true, "description": "Số của từng thanh (không âm), cùng số lượng với labels"},
+      "title": {"type": "string", "description": "Tiêu đề biểu đồ"},
+      "highlight": {"type": "string[]", "description": "Tên các thanh cần nổi bật; bỏ trống = mọi thanh cùng màu nhấn"},
+      "prefix": {"type": "string", "description": "Chữ trước số"},
+      "suffix": {"type": "string", "description": "Chữ sau số, vd %, triệu"},
+      "bar_color": {"type": "string", "description": "Màu thanh không nổi bật, mặc định #8D99AE"},
+      "stagger": {"type": "number", "description": "Giây giữa 2 thanh, mặc định 0.15"},
+      "grow": {"type": "number", "description": "Số giây chạy số, mặc định 0.8 (không quá 60% item)"},
+      "number_format": {"type": "string", "description": "vi: 1.000.000 và 2,5 (mặc định) | en: 1,000,000 và 2.5"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "accent_color": {"type": "string", "description": "Màu nhấn, mặc định #FFD60A"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 44"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 0"},
+      "panel_color": {"type": "string", "description": "Màu tấm nền phía sau (vd rgba(0,0,0,0.6)), mặc định không có"}
+    }
+  },
+  "LineChart": {
+    "description": "Biểu đồ đường vẽ dần từ trái sang, số chạy theo đầu nét. Hợp xu hướng theo thời gian (3–12 mốc).",
+    "props": {
+      "labels": {"type": "string[]", "required": true, "description": "Tên từng mốc (tháng, năm)"},
+      "values": {"type": "number[]", "required": true, "description": "Số ở từng mốc, cùng số lượng với labels"},
+      "title": {"type": "string", "description": "Tiêu đề biểu đồ"},
+      "prefix": {"type": "string", "description": "Chữ trước số"},
+      "suffix": {"type": "string", "description": "Chữ sau số"},
+      "line_width": {"type": "number", "description": "Độ dày nét px, mặc định 10"},
+      "grow": {"type": "number", "description": "Số giây chạy số, mặc định 1.6 (không quá 60% item)"},
+      "number_format": {"type": "string", "description": "vi: 1.000.000 và 2,5 (mặc định) | en: 1,000,000 và 2.5"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "accent_color": {"type": "string", "description": "Màu nhấn, mặc định #FFD60A"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 40"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 0"},
+      "panel_color": {"type": "string", "description": "Màu tấm nền phía sau (vd rgba(0,0,0,0.6)), mặc định không có"}
+    }
+  },
+  "BulletList": {
+    "description": "Danh sách hiện từng dòng, có số thứ tự hoặc dấu ✓ ✕. Hợp các bước, lợi ích, sai lầm (2–5 dòng ngắn).",
+    "props": {
+      "text": {"type": "string", "required": true, "description": "Mỗi dòng một ý, dùng \\n để xuống dòng"},
+      "title": {"type": "string", "description": "Tiêu đề danh sách"},
+      "marker": {"type": "string", "description": "number | check | cross | dot, mặc định number"},
+      "times": {"type": "number[]", "description": "Giây (trong item) từng dòng hiện ra, để khớp lời đọc; bỏ trống = cách đều theo stagger"},
+      "stagger": {"type": "number", "description": "Giây giữa 2 dòng khi không có times, mặc định 0.5"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "accent_color": {"type": "string", "description": "Màu dấu đầu dòng, mặc định #FFD60A"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 56"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 8"},
+      "panel_color": {"type": "string", "description": "Màu tấm nền phía sau (vd rgba(0,0,0,0.6)), mặc định không có"}
+    }
   }
 }

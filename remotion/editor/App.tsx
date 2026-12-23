@@ -7,7 +7,7 @@ import {HistoryPanel} from './HistoryPanel';
 import {Icon} from './icons';
 import {Inspector} from './Inspector';
 import {agentName, countKinds} from './labels';
-import {Library, type AddHow, type TextKind} from './Library';
+import {Library, STARTERS, type AddHow, type TextKind} from './Library';
 import {
 	ApiError, allItems, api, canSplit, clock, copyItems, endOf, insertMain, isMain, mainTrack, pasteItems, place, preview, removeItems, rippleDelete, rippleTrim,
 	splitAt, type Access, type Clip, type JobRow, type Manifest, type MediaRow, type OpenJob, type Safe, type Sources, type Staged,
@@ -329,14 +329,15 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 		if (!editable || !t) return;
 		const {left, right} = doc?.safe ?? {left: 0.05, right: 0.05};
 		const at = {id: kind === 'text' ? 'text' : 'title', ...slot(t, 3)};
-		const box = {x: left, y: kind === 'LowerThird' ? 0.6 : 0.4, w: Math.round((1 - left - right) * 1000) / 1000, h: kind === 'LowerThird' ? 0.12 : 0.2};
+		const {y, h, props} = kind === 'text' ? {y: 0.4, h: 0.2, props: {}} : STARTERS[kind];
+		const box = {x: left, y, w: Math.round((1 - left - right) * 1000) / 1000, h};
 		const r = place(t, kind === 'text'
 			? {...at, type: 'text', text: 'Chữ mới', box, style: {font_size: Math.round(t.height * 0.045), stroke_width: 8}}
-			: {...at, type: 'component', component: kind, box, props: kind === 'LowerThird' ? {title: 'Tên', subtitle: 'Giới thiệu'} : {text: 'Tiêu đề mới'}}, 'text', kind === 'text' ? 'text' : 'titles');
+			: {...at, type: 'component', component: kind, box, props: structuredClone(props) as Record<string, unknown>}, 'text', kind === 'text' ? 'text' : 'titles');
 		commit(r.timeline);
 		setSelected([r.id]);
 		setTab('props'); // để gõ chữ ngay
-		if (kind !== 'text') player?.seekTo(Math.round((at.start + Math.min(1, at.duration / 2)) * t.fps)); // khung đầu của chữ động còn trống
+		if (kind !== 'text') player?.seekTo(Math.round((at.start + Math.min(kind in {KineticTitle: 1, LowerThird: 1} ? 1 : 2.2, at.duration * 0.8)) * t.fps)); // khung đầu của chữ động còn trống
 	};
 
 	useEffect(() => {

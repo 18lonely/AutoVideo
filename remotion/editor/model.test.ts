@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {TimelineData, TimelineItem} from '../src/types.ts';
 import {
-	accepts, allItems, boxOf, clampDelta, dropKey, keyAt, copyItems, insertMain, moveBox, moveToTrack, pasteItems, place, preview, putKey, retext, rippleDelete, rippleTrim, scaleBox,
+	accepts, allItems, dataText, parseData, boxOf, clampDelta, dropKey, keyAt, copyItems, insertMain, moveBox, moveToTrack, pasteItems, place, preview, putKey, retext, rippleDelete, rippleTrim, scaleBox,
 	setSpeed, shownBox, splitAt,
 } from './model.ts';
 import {gradeMatrix} from '../src/grade.ts';
@@ -242,4 +242,12 @@ test('chỉnh màu: xám giữ sáng khi đổi ấm lạnh, tương phản quan
 	const warm = use({temperature: 1}, [0.5, 0.5, 0.5]);
 	assert.ok(warm[0] > 0.55 && warm[2] < 0.42);
 	assert.ok(Math.abs(warm[0] * 0.2126 + warm[1] * 0.7152 + warm[2] * 0.0722 - 0.5) < 0.001);
+});
+
+test('số liệu biểu đồ: gõ kiểu Việt, dòng dở dang thì chưa lưu', () => {
+	const d = {labels: ['Tháng 1: đầu', 'Giá'], values: [1.125, 1500000]};
+	assert.equal(dataText(d.labels, d.values), 'Tháng 1: đầu: 1,125\nGiá: 1500000');
+	assert.deepEqual(parseData(dataText(d.labels, d.values)), d);
+	assert.deepEqual(parseData('A: 1.500\n\nB: 2,5\nC: 12.5\nD: 1.234.567,8'), {labels: ['A', 'B', 'C', 'D'], values: [1500, 2.5, 12.5, 1234567.8]});
+	for (const bad of ['A: 1\nB', 'A:', 'A: 1,2,3', '']) assert.equal(parseData(bad), null);
 });

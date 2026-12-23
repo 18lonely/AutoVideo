@@ -14,9 +14,12 @@ export const FIELD: Record<string, string> = {
 	rotation: 'Xoay', rotate: 'Xoay', scale: 'Phóng', flip_h: 'Lật ngang', flip_v: 'Lật dọc', crop: 'Cắt mép', keyframes: 'Mốc chuyển động', transition: 'Chuyển cảnh',
 	type: 'Kiểu', ease: 'Cách chạy',
 	grade: 'Chỉnh màu', brightness: 'Sáng', contrast: 'Tương phản', saturation: 'Bão hoà', temperature: 'Ấm – lạnh', tint: 'Hồng – xanh lá',
-	highlight: 'Từ cần tô màu', highlight_color: 'Màu từ khoá', stagger: 'Giãn cách từng từ', line_scale: 'Cỡ từng dòng',
+	highlight: 'Phần cần tô màu', highlight_color: 'Màu từ khoá', stagger: 'Giãn cách lần lượt', line_scale: 'Cỡ từng dòng',
 	active_color: 'Màu từ đang nói', active_scale: 'Phóng từ đang nói', uppercase: 'Viết hoa hết', words: 'Chữ',
-	accent_color: 'Màu thanh nhấn', side: 'Phía của đường', fill: 'Độ phủ đường', font_scale: 'Chiều cao chữ',
+	accent_color: 'Màu nhấn', side: 'Phía của đường', fill: 'Độ phủ đường', font_scale: 'Chiều cao chữ',
+	value: 'Số cuối', from: 'Số bắt đầu', prefix: 'Chữ trước số', suffix: 'Chữ sau số', decimals: 'Số chữ số thập phân', grow: 'Số giây chạy số',
+	number_format: 'Cách viết số', panel_color: 'Màu tấm nền', percent: 'Phần trăm', track_color: 'Màu vòng nền', thickness: 'Độ dày vòng',
+	labels: 'Tên mục', values: 'Số liệu', bar_color: 'Màu thanh thường', line_width: 'Độ dày nét', marker: 'Dấu đầu dòng', times: 'Giây hiện từng dòng',
 	taper: 'To dần về cuối', skew: 'Độ nghiêng', track: 'Hàng', width: 'Rộng khung', height: 'Cao khung', fps: 'Khung/giây',
 };
 
@@ -35,6 +38,8 @@ export const BLEND: [string, string][] = [
 
 export const OPTIONS: Record<string, [string, string][]> = {
 	'KineticTitle.style': [['pop', 'Bật nảy'], ['rise', 'Trồi lên'], ['blur', 'Nhoè rồi rõ']],
+	'BulletList.marker': [['number', 'Số thứ tự'], ['check', 'Dấu ✓'], ['cross', 'Dấu ✕'], ['dot', 'Dấu chấm']],
+	...Object.fromEntries(['CountUp', 'ProgressRing', 'BarChart', 'LineChart'].map((c) => [`${c}.number_format`, [['vi', '1.000.000 và 2,5'], ['en', '1,000,000 và 2.5']]])),
 	'AlongLine.side': [['below', 'Dưới đường'], ['above', 'Trên đường']],
 };
 
@@ -49,8 +54,11 @@ export const trackName = (id: string) => {
 
 export const KIND: Record<string, string> = {video: 'Video', image: 'Ảnh', audio: 'Âm thanh', text: 'Chữ', color: 'Màu nền', component: 'Chữ động'};
 
-export const kindName = (i: TimelineItem) =>
-	isCaption(i) ? 'Phụ đề' : i.component === 'LowerThird' ? 'Thanh tên' : i.component === 'AlongLine' ? 'Chữ theo đường' : KIND[i.type];
+const TEMPLATE: Record<string, string> = {
+	LowerThird: 'Thanh tên', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
+	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách',
+};
+export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 
 export const itemName = (i: TimelineItem, src: Sources): string => {
 	if (isCaption(i)) return words(i).map((w) => w.t).join(' ');

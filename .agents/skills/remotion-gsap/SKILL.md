@@ -1,6 +1,6 @@
 ---
 name: remotion-gsap
-description: Làm chuyển động bằng GSAP trong video VideoAuto (Remotion): dùng template có sẵn (KineticTitle, LowerThird) qua item type=component, hoặc viết template GSAP mới chạy đúng theo khung hình. Dùng khi cần chữ động, motion graphics, lower third, hiệu ứng xuất hiện tuần tự, hoặc khi đọc các skill gsap-* để làm video.
+description: Làm chuyển động bằng GSAP trong video VideoAuto (Remotion): dùng template có sẵn (chữ động, số đếm, biểu đồ, vòng phần trăm, danh sách) qua item type=component, hoặc viết template GSAP mới chạy đúng theo khung hình. Dùng khi cần chữ động, số liệu, biểu đồ, danh sách các bước, motion graphics, lower third, hiệu ứng xuất hiện tuần tự, hoặc khi đọc các skill gsap-* để làm video.
 ---
 
 # GSAP trong Remotion
@@ -30,6 +30,19 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 | `KineticTitle` | Hook, câu chốt: từng từ bật lên (`style`: pop / rise / blur), tô màu từ khoá, `line_scale` phân cấp cỡ chữ từng dòng (vd `[0.6, 1.75, 1.05]`: dòng dẫn nhỏ, cụm chính thật to) |
 | `LowerThird` | Tên người nói, nguồn, mốc thời gian; tự thu về 0,5 giây trước khi hết item |
 | `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json` |
+| `CountUp` | Một con số lớn chạy lên: `value`, `prefix`/`suffix` ("$", "+", " triệu"), `title` chú thích |
+| `ProgressRing` | Một tỉ lệ phần trăm: `percent`, `title`. Đặt trong `box` gần vuông |
+| `BarChart` | So sánh 2–6 mục: `labels`, `values`, `highlight` tô nổi mục chính |
+| `LineChart` | Xu hướng 3–12 mốc thời gian: `labels`, `values` |
+| `BulletList` | 2–5 bước/lợi ích/sai lầm: `text` mỗi dòng một ý, `marker` (number, check, cross, dot), `times` = giây từng dòng hiện |
+
+Số liệu trên màn hình:
+- Chỉ dùng số có trong kịch bản hoặc người dùng đưa. **Không bịa số** cho đủ biểu đồ; thiếu thì hỏi.
+- Một ý một hình: một con số thì `CountUp`/`ProgressRing`, đừng vẽ biểu đồ.
+- Trên footage thì thêm `panel_color: "rgba(0,0,0,0.6)"` để đọc được. Nền trắng (video vẽ tay) thì `color: "#1a1a1a"`, `stroke_width: 0`.
+- Có giọng đọc: `start` của item trùng lúc đọc tới số đó; `times` của `BulletList` = mốc từng ý trong `voice.json`/`transcript.json` trừ `start`.
+- Số chạy tối đa 60% thời lượng item, nên để item dài ít nhất 2,5 giây cho người xem kịp đọc.
+- Tiếng Việt viết 1.000.000 và 2,5. Video tiếng Anh đặt `number_format: "en"`.
 
 Chỉ viết template mới khi template có sẵn thật sự không làm được (nguyên tắc **Đơn giản trước** trong AGENTS.md).
 

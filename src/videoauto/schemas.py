@@ -337,9 +337,30 @@ class TimelineItem(_Base):
             missing = [k for k, v in allowed.items() if v.get("required") and k not in self.props]
             if unknown or missing:
                 raise ValueError(f"item {self.id}: props sai cho {self.component} — thiếu {missing}, lạ {unknown}")
+            self._check_numbers(allowed)
         elif self.component or self.props:
             raise ValueError(f"item {self.id}: component/props chỉ dùng cho type=component")
         return self
+
+    def _check_numbers(self, allowed: dict[str, Any]) -> None:
+        """Số liệu sai kiểu vẫn render được nhưng ra hình sai, nên chặn từ đây."""
+        def number(v: Any) -> bool:
+            return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+        for k, v in self.props.items():
+            kind = allowed[k].get("type")
+            if kind == "number" and v is not None and not number(v):
+                raise ValueError(f"item {self.id}: {k} phải là số")
+            if kind == "number[]" and not (isinstance(v, list) and all(number(x) for x in v)):
+                raise ValueError(f"item {self.id}: {k} phải là danh sách số, ví dụ [10, 25.5]")
+        if "values" in allowed:
+            labels, values = self.props["labels"], self.props["values"]
+            if not isinstance(labels, list) or not values or len(labels) != len(values):
+                raise ValueError(f"item {self.id}: labels và values phải có cùng số lượng, ít nhất 1")
+            if self.component == "BarChart" and min(values) < 0:
+                raise ValueError(f"item {self.id}: BarChart chỉ nhận số không âm")
+        if self.component == "ProgressRing" and not 0 <= self.props["percent"] <= 100:
+            raise ValueError(f"item {self.id}: percent phải từ 0 đến 100")
 
 
 class Track(_Base):

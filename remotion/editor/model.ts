@@ -31,7 +31,7 @@ export type MediaRow = {
 export type JobRow = {id: string; title: string; pipeline: string; step: string; holder: string | null; has_timeline: boolean};
 export type HistoryRow = {version: number; at: string; agent: string; label: string; changes: string[]};
 export type Word = {t: string; s: number; e: number};
-export type Manifest = Record<string, {props: Record<string, {type: string; description?: string}>}>;
+export type Manifest = Record<string, {props: Record<string, {type: string; description?: string; required?: boolean}>}>;
 
 export const MIN_SEC = 0.1;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -404,6 +404,26 @@ export const retext = (old: Word[], text: string): Word[] => {
 	const from = old[0]?.s ?? 0;
 	const step = ((old[old.length - 1]?.e ?? 1) - from) / parts.length;
 	return parts.map((t, i) => ({t, s: r3(from + i * step), e: r3(from + (i + 1) * step)}));
+};
+
+// ---- số liệu của biểu đồ: mỗi dòng "Tên: số", viết số kiểu Việt (1.000.000 và 2,5)
+
+export const dataText = (labels: string[], values: number[]) => labels.map((l, i) => `${l}: ${String(values[i] ?? 0).replace('.', ',')}`).join('\n');
+
+/** null = có dòng chưa gõ xong hoặc số sai, chưa nên lưu. */
+export const parseData = (text: string): {labels: string[]; values: number[]} | null => {
+	const labels: string[] = [];
+	const values: number[] = [];
+	for (const row of text.split('\n').filter((r) => r.trim())) {
+		const m = /^(.*\S)\s*:\s*(-?[\d.,]+)\s*$/.exec(row);
+		if (!m) return null;
+		const vi = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(m[2]) ? m[2].replace(/\./g, '') : m[2]; // dấu chấm ngăn hàng nghìn
+		const v = Number(vi.replace(',', '.'));
+		if (!Number.isFinite(v)) return null;
+		labels.push(m[1].trim());
+		values.push(v);
+	}
+	return labels.length ? {labels, values} : null;
 };
 
 // Các trường xem trước được ngay; trường khác (LUT, tách nền, lọc ồn, font) phải chờ máy chủ chuẩn bị file.

@@ -5,6 +5,7 @@ import type {Crop, Keyframe, TimelineData, TimelineItem} from '../src/types';
 import type {Commit, TrimMain} from './App';
 import {Icon} from './icons';
 import {ANIM, BLEND, FIELD, OPTIONS, TRANSITIONS, itemName, kindName, trackName} from './labels';
+import {dataText, parseData} from './model';
 import {
 	accepts, addTrack, allItems, api, applyDrag, canKey, clampDelta, clock, dropKey, isCaption, isMedia, keyAt, mapItems, moveToTrack, putKey, retext, setPath, setSpeed, words, type Manifest, type MediaRow,
 	type Sources,
@@ -159,6 +160,7 @@ export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifes
 			</div>
 			{(item.type === 'text' || item.type === 'component') && <Words item={item} manifest={manifest} sources={sources} set={set} look={look}
 				caption={caption && <Check label={`Áp kiểu chữ cho cả ${captions.size} phụ đề`} value={everyCaption} onChange={onEveryCaption} />}
+				dataTo={(d) => put(only, (i) => setPath(setPath(i, 'props.labels', d.labels), 'props.values', d.values), 'data')}
 				retextTo={(t) => t.trim() && put(only, (i) => setPath(i, 'props.words', retext(words(i), t)), 'words')} />}
 			{item.type === 'color' && <div className="group"><h3>Màu</h3><Color label="Màu nền" value={item.style?.color as string} onChange={(v) => v && set('style.color', v)} /></div>}
 			{isMedia(item) && <Sound item={item} set={set} />}
@@ -172,8 +174,8 @@ export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifes
 	);
 };
 
-const Words: React.FC<{item: TimelineItem; manifest: Manifest; sources: Sources; set: Put; look: Put; caption: React.ReactNode; retextTo: (t: string) => void}> = ({
-	item, manifest, sources, set, look, caption, retextTo}) => {
+const Words: React.FC<{item: TimelineItem; manifest: Manifest; sources: Sources; set: Put; look: Put; caption: React.ReactNode; retextTo: (t: string) => void;
+	dataTo: (d: {labels: string[]; values: number[]}) => void}> = ({item, manifest, sources, set, look, caption, retextTo, dataTo}) => {
 	if (item.type === 'text') {
 		const st = item.style ?? {};
 		return (
@@ -200,12 +202,15 @@ const Words: React.FC<{item: TimelineItem; manifest: Manifest; sources: Sources;
 				const label = k === 'style' ? 'Kiểu xuất hiện' : FIELD[k] ?? k;
 				const options = OPTIONS[`${item.component}.${k}`];
 				const v = props[k];
+				if (k === 'labels') return <Text key={k} label="Số liệu (mỗi dòng: Tên: số)" title="Ví dụ: Tháng 1: 1.500 hoặc Giá: 2,5" long
+					value={dataText((v as string[]) ?? [], (props.values as number[]) ?? [])} onChange={(x) => { const d = parseData(x); if (d) dataTo(d); }} />;
+				if (k === 'values') return null; // sửa chung với tên ở ô trên
 				if (k === 'font_file') return <Font key={k} value={v as string} sources={sources} onChange={(x) => look(path, x)} />;
 				if (options) return <Pick key={k} label={label} value={(v as string) ?? options[0][0]} options={options} onChange={(x) => look(path, x)} />;
 				if (k.endsWith('color')) return <Color key={k} label={label} value={v as string} hint={fallback(spec.description)} onChange={(x) => look(path, x)} />;
 				if (spec.type === 'number') return <Num key={k} label={label} title={spec.description} value={v as number} hint={fallback(spec.description) ?? 'tự động'} step={/scale|stagger|fill|taper/.test(k) ? 0.05 : 1} onChange={(x) => look(path, x)} />;
 				if (spec.type === 'boolean') return <Check key={k} label={label} value={Boolean(v)} onChange={(x) => look(path, x)} />;
-				if (spec.type === 'string') return <Text key={k} label={label} title={spec.description} long={k === 'text'} value={(v as string) ?? ''} onChange={(x) => set(path, x || (k === 'subtitle' ? undefined : x))} />;
+				if (spec.type === 'string') return <Text key={k} label={label} title={spec.description} long={k === 'text'} value={(v as string) ?? ''} onChange={(x) => set(path, x || (spec.required ? x : undefined))} />;
 				if (spec.type === 'string[]') return <Text key={k} label={`${label} (cách nhau dấu phẩy)`} value={((v as string[]) ?? []).join(', ')} onChange={(x) => { const l = x.split(',').map((s) => s.trim()).filter(Boolean); set(path, l.length ? l : undefined); }} />;
 				if (spec.type === 'number[]') return <Text key={k} label={`${label} (cách nhau dấu phẩy)`} title={spec.description} value={((v as number[]) ?? []).join(', ')} onChange={(x) => {
 					const l = x.split(',').map((s) => s.trim()).filter(Boolean).map(Number);
