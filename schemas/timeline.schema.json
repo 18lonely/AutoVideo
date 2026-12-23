@@ -835,7 +835,11 @@
             "push-down",
             "wipe",
             "zoom",
-            "close"
+            "close",
+            "cube-left",
+            "cube-up",
+            "flip",
+            "circle"
           ],
           "title": "Type",
           "type": "string"

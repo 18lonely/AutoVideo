@@ -164,7 +164,7 @@ export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifes
 				retextTo={(t) => t.trim() && put(only, (i) => setPath(i, 'props.words', retext(words(i), t)), 'words')} />}
 			{item.type === 'color' && <div className="group"><h3>Màu</h3><Color label="Màu nền" value={item.style?.color as string} onChange={(v) => v && set('style.color', v)} /></div>}
 			{isMedia(item) && <Sound item={item} set={set} />}
-			{(item.type === 'video' || item.type === 'image' || item.type === 'color') && (before(home.items, item) || item.transition) && <Cut item={item} linked={Boolean(before(home.items, item))} set={set} />}
+			{(item.type === 'video' || item.type === 'image' || item.type === 'color' || item.type === 'component') && (before(home.items, item) || item.transition) && <Cut item={item} linked={Boolean(before(home.items, item))} set={set} />}
 			{canKey(item) && <Keys item={item} fps={timeline.fps} player={player} change={(fn, key) => put(only, fn, key)} />}
 			{item.type !== 'audio' && <Picture item={item} set={set} look={look} />}
 			{(item.type === 'video' || item.type === 'image') && <Colors item={item} set={set} />}

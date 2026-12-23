@@ -7,6 +7,7 @@ export type AddHow = 'main' | 'over' | 'audio' | 'music';
 export const STARTERS = {
 	KineticTitle: {name: 'Tiêu đề động', y: 0.4, h: 0.2, props: {text: 'Tiêu đề mới'}},
 	PhraseText: {name: 'Cụm chữ', y: 0.65, h: 0.08, props: {text: 'Từ khoá', shadow: true}},
+	SloganText: {name: 'Khẩu hiệu', y: 0.1, h: 0.2, props: {text: 'KHẨU HIỆU', sub: 'DÒNG PHỤ', shape: 'bend'}},
 	LowerThird: {name: 'Thanh tên', y: 0.6, h: 0.12, props: {title: 'Tên', subtitle: 'Giới thiệu'}},
 	CountUp: {name: 'Số đếm', y: 0.35, h: 0.25, props: {value: 100, suffix: '+', title: 'Chú thích'}},
 	ProgressRing: {name: 'Vòng phần trăm', y: 0.3, h: 0.35, props: {percent: 75, title: 'Chú thích'}},

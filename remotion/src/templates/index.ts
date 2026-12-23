@@ -6,10 +6,13 @@ import {BarChart} from './BarChart';
 import {BulletList} from './BulletList';
 import {CountUp} from './CountUp';
 import {KineticTitle} from './KineticTitle';
+import {KineticWord} from './KineticWord';
 import {LineChart} from './LineChart';
 import {LowerThird} from './LowerThird';
 import {PhraseText} from './PhraseText';
 import {ProgressRing} from './ProgressRing';
+import {SloganText} from './SloganText';
+import {SystemDiagram} from './SystemDiagram';
 import {WordCaption} from './WordCaption';
 import type {TemplateProps} from './types';
 
@@ -20,9 +23,12 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	BulletList,
 	CountUp,
 	KineticTitle,
+	KineticWord,
 	LineChart,
 	LowerThird,
 	PhraseText,
 	ProgressRing,
+	SloganText,
+	SystemDiagram,
 	WordCaption,
 };

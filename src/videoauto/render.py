@@ -75,7 +75,7 @@ def _stage_copy(src: Path, public: Path) -> str:
 def transition_tails(track: Track) -> dict[str, float]:
     """Số giây hình của mỗi clip phải chạy tiếp sau khi hết clip, để chuyển cảnh sang clip sau.
     Cùng cách tính với planTransitions trong remotion/src/motion.ts."""
-    clips = [i for i in track.items if i.type in ("video", "image", "color")]
+    clips = [i for i in track.items if i.type in ("video", "image", "color", "component")]
     out: dict[str, float] = {}
     for b in clips:
         prev = [a for a in clips if a.start < b.start and a.start + a.duration >= b.start - 0.05] if b.transition else []
@@ -240,12 +240,13 @@ def _stage(d: Path) -> Path:
                             sizes[item.id] = size
                 # font riêng: style.font_file (text) hoặc props.font_file (template) -> font_family đã nạp
                 holder = item.props if item.type == "component" else item.style
-                font_file = holder.pop("font_file", None)
-                if font_file:
-                    fp = resolve_source(str(font_file), d)
-                    family = f"va-{_sha(str(fp), 8)}"
-                    fonts[family] = _stage_copy(fp, public)
-                    holder["font_family"] = f'"{family}", "Segoe UI", Arial, sans-serif'
+                for key, to in (("font_file", "font_family"), ("word_font", "word_font")):
+                    font_file = holder.pop(key, None)
+                    if font_file:
+                        fp = resolve_source(str(font_file), d)
+                        family = f"va-{_sha(str(fp), 8)}"
+                        fonts[family] = _stage_copy(fp, public)
+                        holder[to] = f'"{family}", "Segoe UI", Arial, sans-serif'
             except VAError as e:
                 errors.append(f"{item.id}: {e}")
     if errors:

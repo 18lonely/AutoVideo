@@ -152,3 +152,88 @@ def test_phrase_text_and_phrase_captions():
     low = greens(1.8)  # đang rơi: thấp hơn chỗ đứng
     assert low and sum(low) / len(low) > sum(greens(1)) / full + 0.03
     assert not greens(8.6) and len(greens(9)) > 500  # "bấm" nói ở giây 0,8 của dòng
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_system_diagram_follows_its_times():
+    """Khối hiện đúng giây, dời đúng chỗ, đỏ khi quá tải; gói dữ liệu chạy từ khối này sang khối kia."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Sơ đồ", A)["id"]
+    d = jobs.job_dir(jid)
+    props = {"nodes": [{"id": "a", "x": 0.2, "y": 0.5, "color": "#0000ff", "states": [{"t": 2, "state": "hot"}]},
+                       {"id": "b", "x": 0.8, "y": 0.5, "color": "#0000ff", "at": 0.5,
+                        "moves": [{"t": 2, "y": 0.8}]}],
+             "links": [{"from": "a", "to": "b"}],
+             "flows": [{"path": ["a", "b"], "start": 1, "end": 1, "hop": 1, "color": "#00ff00"}]}
+    write(d, "timeline.json", {"version": 1, "width": 1200, "height": 600, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [
+            {"id": "s", "type": "component", "component": "SystemDiagram", "start": 0, "duration": 3, "props": props}]}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+
+    def centre(sec, want, left=0.0, right=1.0):
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        pts = [(i % im.width / im.width, i // im.width / im.height) for i, px in enumerate(im.get_flattened_data()) if want(*px)]
+        pts = [p for p in pts if left <= p[0] < right]
+        return [sorted(v)[len(v) // 2] for v in zip(*pts)] if len(pts) > 30 else None  # trung vị: bỏ qua vài điểm của emoji
+
+    def blue(r, g, b):
+        return b > 150 and r < 90 and g < 90
+
+    def red(r, g, b):
+        return r > 200 and g < 120 and b < 140
+
+    def green(r, g, b):
+        return g > 180 and r < 90 and b < 90
+
+    assert centre(0.3, blue, 0.5) is None and centre(1.8, blue, 0.5) == pytest.approx([0.8, 0.5], abs=0.03)
+    assert centre(2.8, blue, 0.5) == pytest.approx([0.8, 0.8], abs=0.03)
+    assert centre(1.8, red) is None and centre(2.8, red) == pytest.approx([0.2, 0.5], abs=0.03)
+    x1, x2 = centre(1.35, green)[0], centre(1.65, green)[0]
+    assert 0.3 < x1 < x2 < 0.7
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_slogan_text_perspective_and_gradient():
+    """Khẩu hiệu: đầu item chưa đủ chữ, chữ V to ở hai đầu, slant to dần về phải (tilt âm thì ngược lại), màu chuyển từ trên xuống."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Khẩu hiệu", A)["id"]
+    d = jobs.job_dir(jid)
+    shapes = [{"shape": "flat"}, {"shape": "bend"}, {"shape": "slant"}, {"shape": "slant", "tilt": -0.5}]
+    items = [{"id": f"s{n}", "type": "component", "component": "SloganText", "start": n, "duration": 1,
+              "props": {"text": "HHH HHH", "font_size": 110, "top_color": "#ffff00", "bottom_color": "#ff0000",
+                        "edge_color": "#0000ff", **p}} for n, p in enumerate(shapes)]
+    write(d, "timeline.json", {"version": 1, "width": 800, "height": 400, "fps": 30, "background": "#000000",
+                               "tracks": [{"id": "fx", "kind": "overlay", "items": items}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+
+    def letters(sec):
+        """Cột → (hàng, độ xanh lá) của các điểm thuộc mặt chữ."""
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        cols = {}
+        for i, (r, g, b) in enumerate(im.get_flattened_data()):
+            if r > 200 and b < 60:
+                cols.setdefault(i % im.width, []).append((i // im.width, g))
+        return cols
+
+    def heights(n):
+        """Chiều cao nét đứng ở đầu trái, giữa, đầu phải."""
+        cols = letters(n + 0.8)
+        x0, x1 = min(cols), max(cols)
+        tall = lambda a, b: max(len(v) for x, v in cols.items() if a <= (x - x0) / (x1 - x0) <= b)
+        return tall(0, 0.15), tall(0.38, 0.62), tall(0.85, 1)
+
+    for n in range(4):
+        begin, full = (sum(map(len, letters(n + at).values())) for at in (0, 0.8))
+        assert begin < full * 0.5  # đang lao vào, còn nhoè và ở ngoài khung
+    a, m, b = heights(0)
+    assert a == pytest.approx(m, abs=3) and b == pytest.approx(m, abs=3)
+    a, m, b = heights(1)
+    assert a > m * 1.2 and b > m * 1.2 and a == pytest.approx(b, rel=0.08)
+    a, m, b = heights(2)
+    assert a < m < b
+    a, m, b = heights(3)
+    assert a > m > b
+    stem = max(letters(0.8).values(), key=len)
+    assert stem[0][1] > 150 > 100 > stem[-1][1]

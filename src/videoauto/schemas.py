@@ -250,7 +250,7 @@ class Transition(_Base):
     """Chuyển cảnh từ clip liền trước trên cùng track sang item này, bắt đầu đúng điểm cắt. Không đổi thời gian của
     clip nào: hình clip trước chạy tiếp (tắt tiếng), hết file thì đứng ở khung cuối."""
     type: Literal["dissolve", "fade-black", "push-left", "push-right", "push-up", "push-down", "wipe", "zoom",
-                  "close"] = "dissolve"
+                  "close", "cube-left", "cube-up", "flip", "circle"] = "dissolve"
     duration: float = Field(default=0.5, ge=0.1, le=3)
 
 
@@ -321,8 +321,8 @@ class TimelineItem(_Base):
             raise ValueError(f"item {self.id}: grade chỉ dùng cho video/image")
         if self.rotation and self.type == "audio":
             raise ValueError(f"item {self.id}: rotation không dùng cho audio")
-        if self.transition and self.type not in ("video", "image", "color"):
-            raise ValueError(f"item {self.id}: transition chỉ dùng cho video/image/color")
+        if self.transition and self.type not in ("video", "image", "color", "component"):
+            raise ValueError(f"item {self.id}: transition chỉ dùng cho video/image/color/component")
         if len({k.t for k in self.keyframes}) != len(self.keyframes):
             raise ValueError(f"item {self.id}: hai keyframe trùng giây t")
         if self.duck and self.type != "audio":

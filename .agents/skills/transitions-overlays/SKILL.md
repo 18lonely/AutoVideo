@@ -25,7 +25,11 @@ không lệch: hình clip trước chạy tiếp sau điểm cắt (tắt tiến
 | `wipe` | Trước/sau |
 | `zoom` | Đi sâu vào chi tiết, năng lượng cao |
 | `close` | Cảnh mới khép từ mép trên và dưới vào giữa (0,3–0,4 giây): hết một đoạn cắt nhanh, sang cảnh khác hẳn. Không dùng giữa hai cảnh cùng một khuôn mặt, vệt khép cắt ngang mặt |
+| `cube-left` / `cube-up` | Xoay khối 3D: sang ý mới cùng chủ đề (0,6 giây, kèm whoosh) |
+| `flip` | Lật mặt sau 3D: điều bất ngờ, mặt trái của vấn đề |
+| `circle` | Vòng tròn mở từ giữa: mở ra câu trả lời |
 
+- Dùng được cho cả item `component` phủ khung có nền (`SystemDiagram` có `background`).
 - Phần chạy tiếp lấy ngay sau chỗ cắt của clip trước: nếu ở đó là câu vấp hay ekip thì dùng thời lượng ngắn (≤ 0,3 giây) hoặc cắt thẳng.
 - `transition` thay cho `animation_out` của clip trước và `animation_in` của clip sau.
 

@@ -99,3 +99,32 @@ def test_render_motion(tmp_path):
     near(f(0.1, 0.5), (0, 0, 0))
     near(at(6.8)(0.1, 0.5), (255, 255, 255))
     assert media.loudness_lufs(out, 1.1, 0.8) in (None, -70.0)  # tiếng clip trước không lọt qua điểm cắt
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_3d_and_circle_transitions():
+    """Giữa chuyển cảnh thấy đúng cảnh cũ và mới ở đúng phía; xong thì cảnh mới phủ kín khung. Dùng được cho component."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Chuyển cảnh 3D", A)["id"]
+    d = jobs.job_dir(jid)
+    kinds = ["cube-left", "cube-up", "flip", "circle"]
+    red, blue = "#ff0000", "#0000ff"
+    items = [{"id": f"s{n}", "type": "component", "component": "SystemDiagram", "start": n, "duration": 1,
+              "props": {"nodes": [], "background": blue if n % 2 else red},
+              **({"transition": {"type": kinds[n - 1], "duration": 0.6}} if n else {})} for n in range(5)]
+    write(d, "timeline.json", {"version": 1, "width": 400, "height": 400, "fps": 30, "tracks": [
+        {"id": "main", "kind": "video", "items": items}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+
+    def side(sec, x, y):
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        r, _, b = im.getpixel((int(x * (im.width - 1)), int(y * (im.height - 1))))
+        return "red" if r > 150 and b < 100 else "blue" if b > 150 and r < 100 else "none"
+
+    assert (side(1.3, 0.3, 0.5), side(1.3, 0.7, 0.5)) == ("red", "blue")
+    assert (side(2.3, 0.5, 0.3), side(2.3, 0.5, 0.7)) == ("blue", "red")
+    assert side(3.1, 0.5, 0.5) == "red" and side(3.5, 0.5, 0.5) == "blue" and side(3.3, 0.05, 0.5) == "none"
+    assert (side(4.3, 0.5, 0.5), side(4.3, 0.03, 0.03)) == ("red", "blue")
+    for n, new in enumerate(["blue", "red", "blue", "red"], 1):
+        assert {side(n + 0.8, x, y) for x in (0.02, 0.98) for y in (0.02, 0.98)} == {new}, kinds[n - 1]

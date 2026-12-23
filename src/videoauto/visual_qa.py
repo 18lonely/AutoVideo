@@ -82,7 +82,7 @@ def main_gaps(tl: Timeline) -> list[tuple[float, float]]:
         return []
     start = min(i.start for i in main.items)
     stop = max(i.start + i.duration for i in main.items)
-    pictures = [i for i in _visible(tl) if i.type in ("video", "image", "color") and i.box is None]
+    pictures = [i for i in _visible(tl) if i.box is None and (i.type in ("video", "image", "color") or i.props.get("background"))]
     out, at = [], start
     for i in sorted(pictures, key=lambda i: i.start):
         if i.start > at + 0.6 / tl.fps and i.start <= stop and at < stop:

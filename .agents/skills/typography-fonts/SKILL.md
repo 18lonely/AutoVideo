@@ -61,4 +61,17 @@ Dùng khi muốn ít chữ mà nhấn mạnh, hoặc hồ sơ `vlog-chu-do` / `n
 ```
 `dim` nằm ở track dưới track chữ, vào trước chữ khoảng 0,15 giây.
 
+## Khẩu hiệu hai dòng (`SloganText`)
+
+Dùng cho quảng cáo, du lịch, thể thao, hoặc hồ sơ `quang-cao-chu-cam`. Dòng 1 giữ nguyên cả video, chỉ đổi `sub` và `shape` theo cảnh.
+
+```json
+{"id": "s1", "type": "component", "component": "SloganText", "start": 0.2, "duration": 2.2,
+ "box": {"x": 0.04, "y": 0.12, "w": 0.92, "h": 0.24},
+ "props": {"text": "BỨT PHÁ", "sub": "MỌI GIỚI HẠN", "shape": "bend", "horizon": 1.6, "font_file": "asset:81f6cf4a814f", "font_size": 285}}
+```
+- `bend` cần dòng chính từ 2 từ. `slant` dùng font nghiêng `asset:e7c878ba23c9`, `tilt` 0,42, `horizon` 0,25; chữ lệch về phía to nên dời `box.x` khoảng -0,05.
+- Chữ không tự co: chỉnh `font_size` để dòng chính rộng khoảng 80% khung; dòng phụ trên 12 ký tự thì giảm `sub_scale` còn khoảng 0,38.
+- Nền sáng: `sub_color` `#2B2B2B`. Để chủ thể che chữ: đặt bản `matte` ở track trên (skill **text-in-scene**).
+
 Sau render, xem khung hình: thấy ô vuông/thiếu dấu → font không đủ tiếng Việt, đổi font có `font_vi`.

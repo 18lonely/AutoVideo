@@ -29,12 +29,15 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 | `AlongLine` | Chữ chạy xiên theo đường nét trong cảnh (chân xe…), có keyframe bám camera — xem skill **text-in-scene** |
 | `KineticTitle` | Hook, câu chốt: từng từ bật lên (`style`: pop / rise / blur), tô màu từ khoá, `line_scale` phân cấp cỡ chữ từng dòng (vd `[0.6, 1.75, 1.05]`: dòng dẫn nhỏ, cụm chính thật to) |
 | `PhraseText` | Một cụm chữ vào/ra theo lời nói, bóng mềm, không viền. `enter`: cut / letters / words / blur; `exit`: none / fade / slide / drop (0,35 giây cuối item). Xếp chồng câu dẫn nhỏ + từ khoá to = nhiều item, mỗi item một `box`, font, `start` — xem skill **typography-fonts** |
+| `SloganText` | Khẩu hiệu quảng cáo 2 dòng: dòng chính chuyển màu có cạnh nổi, `shape`: flat / bend (chữ V, chủ thể ở giữa) / slant (cảnh có đường chéo), lao ngang vào có nhoè — xem skill **typography-fonts** |
 | `LowerThird` | Tên người nói, nguồn, mốc thời gian; tự thu về 0,5 giây trước khi hết item |
 | `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json`. `mode: "phrase"` + `highlight`: dòng đứng yên, chỉ cụm quan trọng đổi màu khi nói tới |
 | `CountUp` | Một con số lớn chạy lên: `value`, `prefix`/`suffix` ("$", "+", " triệu"), `title` chú thích |
 | `ProgressRing` | Một tỉ lệ phần trăm: `percent`, `title`. Đặt trong `box` gần vuông |
 | `BarChart` | So sánh 2–6 mục: `labels`, `values`, `highlight` tô nổi mục chính |
 | `LineChart` | Xu hướng 3–12 mốc thời gian: `labels`, `values` |
+| `SystemDiagram` | Cảnh sơ đồ 3D: khối emoji có bề dày, dây, gói dữ liệu, máy quay (`camera`), chữ lớn (`words`). Mỗi ý một item có `background`, đặt liền nhau trên track main rồi nối bằng `transition`; mốc giây theo lời đọc. Khối 250x230px: chừa trên y < 0.27 cho chữ lớn, dưới y > 0.84 cho phụ đề |
+| `KineticWord` | Một từ lớn diễn đúng nghĩa (`act`: tall, wide, balance, stretch, split, turn, slam; `fall` = rơi). Chọn `act` theo nghĩa của từ, không chọn ngẫu nhiên |
 | `BulletList` | 2–5 bước/lợi ích/sai lầm: `text` mỗi dòng một ý, `marker` (number, check, cross, dot), `times` = giây từng dòng hiện |
 
 Số liệu trên màn hình:

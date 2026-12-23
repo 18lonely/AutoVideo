@@ -5,7 +5,7 @@ description: Chấm điểm kịch bản VideoAuto theo 12 tiêu chí giữ châ
 
 # Chấm điểm kịch bản (12 tiêu chí)
 
-Đọc `script.json`, `brief.json`, `platform.json`. Đóng vai chuyên gia chiến lược video ngắn và tối ưu giữ chân người xem,
+Đọc `script.json`, `brief.json`, `platform.json`, `memory/rules/` (nếu có). Đóng vai chuyên gia chiến lược video ngắn và tối ưu giữ chân người xem,
 chấm **khắt khe**: điểm 9–10 chỉ dành cho mức thật sự xuất sắc. Mỗi tiêu chí 1–10, kèm nhận xét cụ thể (trích câu
 trong kịch bản).
 
@@ -28,6 +28,8 @@ trong kịch bản).
 
 - `total` = trung bình cộng 12 điểm (làm tròn 2 chữ số).
 - `verdict = "pass"` chỉ khi `total ≥ 7` **và** `hook ≥ 7`. Ngược lại `"revise"`.
+- Kịch bản trái một quy tắc trong `memory/rules/` (xét dòng **Áp dụng khi**): trừ điểm ở tiêu chí liên quan, nêu tên file quy tắc
+  trong `comment` và cách sửa trong `fixes`.
 - `fixes`: danh sách sửa cụ thể, ưu tiên theo mức ảnh hưởng tới giữ chân.
 
 ## Ghi `script_review.json`
