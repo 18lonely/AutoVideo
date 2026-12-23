@@ -57,6 +57,17 @@ uv run pytest
 - `va agents check`: kiểm tra 4 agent đang dùng cùng bản hướng dẫn mới nhất.
 - `pytest`: chạy kiểm thử.
 
+## Giọng đọc AI
+
+Dùng [VoiceStudio](https://github.com/debpalash/VoiceStudio), chạy trên máy, miễn phí. Bạn tự cài một lần:
+
+1. Tải bộ cài Windows ở [trang phát hành](https://github.com/debpalash/VoiceStudio/releases/latest), cài rồi mở ứng dụng.
+2. Trong Settings → Models, tải một engine. Máy có GPU AMD/Intel: thử "OmniVoice (GGUF)" chạy bằng Vulkan.
+3. Tạo giọng của bạn trong ứng dụng (file mẫu 10–15 giây, phòng yên, kèm đúng lời đã đọc), hoặc dùng giọng có sẵn.
+
+Khi làm video, để ứng dụng mở; agent sẽ đưa danh sách giọng cho bạn chọn. Có file tự thu thì đưa đường dẫn cho agent, không
+cần VoiceStudio. Model OmniVoice có giấy phép phi thương mại (CC-BY-NC): chỉ dùng cho video cá nhân.
+
 ## Kho tài nguyên
 
 - Kho mới: `D:\VideoAssets` (xem `_HUONG_DAN.md` trong đó).

@@ -477,6 +477,31 @@ class EditPlan(_Base):
         return sum(c.length for c in self.clips)
 
 
+# ---------------------------------------------------------------- voice (pipeline motion, whiteboard)
+
+class VoiceSegment(_Base):
+    id: str = Field(description="id của segment trong script.json")
+    text: str
+    start: float = Field(ge=0, description="Giây trong audio/voice.wav")
+    end: float = Field(ge=0)
+    match: float = Field(ge=0, le=1, description="Tỉ lệ từ mà máy nghe lại đúng như kịch bản; thấp = nên nghe kiểm tra")
+    heard: str = Field(default="", description="Lời máy nghe được")
+    seed: int | None = Field(default=None, description="Có khi đã đọc lại bằng --redo")
+
+
+class Voice(_Base):
+    """Do `va voice` sinh ra, không viết tay."""
+    version: Literal[1] = 1
+    source: Literal["voicestudio", "file"]
+    voice: str | None = None
+    engine: str | None = None
+    speed: float = 1.0
+    pause_sec: float = Field(default=0, ge=0, description="Khoảng nghỉ giữa hai segment")
+    audio: str
+    duration: float = Field(gt=0)
+    segments: list[VoiceSegment] = Field(min_length=1)
+
+
 # ---------------------------------------------------------------- qa
 
 class QACheck(_Base):
@@ -502,6 +527,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "timeline": Timeline,
     "transcript": Transcript,
     "edit_plan": EditPlan,
+    "voice": Voice,
     "qa": QAReport,
 }
 

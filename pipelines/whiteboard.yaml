@@ -1,6 +1,6 @@
 id: whiteboard
 name: Video vẽ tay (whiteboard)
-version: 1
+version: 2
 description: >
   Mỗi đoạn kịch bản là một hình minh hoạ được "vẽ tay" (whiteboard-animation-vi), ghép với giọng đọc.
 
@@ -39,10 +39,14 @@ steps:
 
   - id: voice
     title: Tạo giọng đọc
-    implemented: false
+    skill: voice-over
     optional: true
-    produces: [audio/voice.wav, voice.json]
-    instructions: CHƯA CÓ TOOL (giai đoạn 2). Bỏ qua bằng `va step skip` nếu chưa có giọng đọc.
+    produces: [voice.json, audio/voice.wav, transcript.json]
+    schema: voice
+    command: va voice {job} --voice <giọng người dùng chọn> --agent {agent}
+    instructions: >
+      Chạy `va voices`, đưa danh sách cho người dùng chọn giọng, rồi chạy `va voice`. Người dùng có file tự thu thì
+      dùng `--file <đường dẫn>`. VoiceStudio chưa chạy thì nhờ người dùng mở; họ không muốn giọng đọc thì `va step skip`.
 
   - id: scene_images
     title: Chuẩn bị hình minh hoạ cho từng đoạn

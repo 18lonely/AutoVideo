@@ -1,6 +1,6 @@
 id: motion
 name: Video motion graphics (Remotion)
-version: 1
+version: 2
 description: >
   Video không có footage quay: chữ động, minh hoạ, 3D, giọng đọc TTS. Dựng bằng Remotion.
 
@@ -45,12 +45,14 @@ steps:
 
   - id: voice
     title: Tạo giọng đọc
-    implemented: false
+    skill: voice-over
     optional: true
-    produces: [audio/voice.wav, voice.json]
+    produces: [voice.json, audio/voice.wav, transcript.json]
+    schema: voice
+    command: va voice {job} --voice <giọng người dùng chọn> --agent {agent}
     instructions: >
-      CHƯA CÓ TOOL (giai đoạn 2: VoiceStudio). Hiện tại: nếu người dùng có sẵn file giọng đọc thì
-      chép vào audio/voice.wav và ghi voice.json; nếu không, bỏ qua bằng `va step skip`.
+      Chạy `va voices`, đưa danh sách cho người dùng chọn giọng, rồi chạy `va voice`. Người dùng có file tự thu thì
+      dùng `--file <đường dẫn>`. VoiceStudio chưa chạy thì nhờ người dùng mở; họ không muốn giọng đọc thì `va step skip`.
 
   - id: timeline
     title: Dựng timeline

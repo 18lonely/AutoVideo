@@ -198,6 +198,27 @@ def transcript_cmd(job: str, words: Optional[str] = typer.Option(None, help="ID 
     out(captions.transcript_summary(job, words))
 
 
+@app.command("voices")
+def voices_cmd() -> None:
+    """Giọng đọc có trong VoiceStudio để đưa người dùng chọn."""
+    from . import voice
+    out(voice.list_voices())
+
+
+@app.command("voice")
+def voice_cmd(job: str, agent: Optional[str] = AgentOpt,
+              voice_: Optional[str] = typer.Option(None, "--voice", help="Giọng người dùng chọn từ `va voices`"),
+              engine: Optional[str] = typer.Option(None, help="Engine từ `va voices` (mặc định: engine đang bật)"),
+              speed: Optional[float] = typer.Option(None, help="Tốc độ đọc, 1 = bình thường"),
+              pause: Optional[float] = typer.Option(None, help="Giây nghỉ giữa hai segment"),
+              redo: Optional[str] = typer.Option(None, help="Đọc lại các segment này, vd s2,s5"),
+              file: Optional[str] = typer.Option(None, help="Dùng file người dùng tự thu thay cho VoiceStudio")) -> None:
+    """Tạo giọng đọc cho script.json kèm mốc từng từ. Ghi audio/voice.wav, voice.json, transcript.json."""
+    from . import voice
+    out(voice.make(job, jobs.check_agent_id(agent), voice_, engine, speed, pause,
+                   [x.strip() for x in redo.split(",") if x.strip()] if redo else None, file))
+
+
 # ---------------------------------------------------------------- timeline
 
 @app.command("timeline")

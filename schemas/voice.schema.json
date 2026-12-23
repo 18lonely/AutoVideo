@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "VoiceSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "id của segment trong script.json",
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "start": {
+          "description": "Giây trong audio/voice.wav",
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "match": {
+          "description": "Tỉ lệ từ mà máy nghe lại đúng như kịch bản; thấp = nên nghe kiểm tra",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Match",
+          "type": "number"
+        },
+        "heard": {
+          "default": "",
+          "description": "Lời máy nghe được",
+          "title": "Heard",
+          "type": "string"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Có khi đã đọc lại bằng --redo",
+          "title": "Seed"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "start",
+        "end",
+        "match"
+      ],
+      "title": "VoiceSegment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Do `va voice` sinh ra, không viết tay.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "source": {
+      "enum": [
+        "voicestudio",
+        "file"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "voice": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Voice"
+    },
+    "engine": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Engine"
+    },
+    "speed": {
+      "default": 1.0,
+      "title": "Speed",
+      "type": "number"
+    },
+    "pause_sec": {
+      "default": 0,
+      "description": "Khoảng nghỉ giữa hai segment",
+      "minimum": 0,
+      "title": "Pause Sec",
+      "type": "number"
+    },
+    "audio": {
+      "title": "Audio",
+      "type": "string"
+    },
+    "duration": {
+      "exclusiveMinimum": 0,
+      "title": "Duration",
+      "type": "number"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/VoiceSegment"
+      },
+      "minItems": 1,
+      "title": "Segments",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source",
+    "audio",
+    "duration",
+    "segments"
+  ],
+  "title": "Voice",
+  "type": "object"
+}

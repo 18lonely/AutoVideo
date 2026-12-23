@@ -31,6 +31,14 @@ gap_threshold_sec = 0.6
 # Ngắt nghỉ dài từ mức này thì tách câu (utterance)
 split_pause_sec = 0.3
 
+[voice]
+# VoiceStudio chạy trên máy (giọng đọc AI)
+url = "http://127.0.0.1:3900"
+# tts-1 = engine đang bật trong VoiceStudio; hoặc ghi id engine trong `va voices`
+engine = "tts-1"
+# Khoảng nghỉ giữa hai segment của kịch bản
+pause_sec = 0.25
+
 [render]
 # Chuẩn hoá độ lớn tiếng sau khi render (LUFS). -14 hợp TikTok/Reels/YouTube. Đặt 0 để tắt.
 loudness_target = -14

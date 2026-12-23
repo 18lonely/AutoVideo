@@ -147,6 +147,22 @@ def transcribe(job: str, agent: str, provider: str | None = None) -> dict[str, A
 
 
 @tool
+def voices() -> dict[str, Any]:
+    """Giọng đọc có trong VoiceStudio để đưa người dùng chọn."""
+    from . import voice as _voice
+    return _voice.list_voices()
+
+
+@tool
+def voice(job: str, agent: str, voice: str | None = None, engine: str | None = None, speed: float | None = None,
+          pause: float | None = None, redo: list[str] | None = None, file: str | None = None) -> dict[str, Any]:
+    """Tạo giọng đọc cho script.json bằng VoiceStudio, hoặc từ file người dùng tự thu (file). redo: đọc lại các segment.
+    Ghi audio/voice.wav, voice.json, transcript.json."""
+    from . import voice as _voice
+    return _voice.make(job, agent, voice, engine, speed, pause, redo, file)
+
+
+@tool
 def transcript_show(job: str, words: str | None = None) -> dict[str, Any]:
     """Transcript rút gọn, mỗi câu một dòng. words='s2.u3,s2.u4': mốc từng từ của các câu đó."""
     return _captions.transcript_summary(job, words)

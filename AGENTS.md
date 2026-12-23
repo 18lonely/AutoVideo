@@ -91,6 +91,7 @@ Phỏng theo [karpathy-guidelines](https://github.com/multica-ai/andrej-karpathy
 | Đo vị trí trong cảnh (lưới toạ độ) | `uv run va frames asset:<id> --grid 0,2,4` |
 | Template chuyển động | `uv run va templates` |
 | Xem / sửa timeline (không đọc cả file) | `uv run va timeline <job>` · `uv run va edit <job> <item> khoá=giá_trị --agent <id>` |
+| Giọng đọc AI (VoiceStudio) | `uv run va voices` · `uv run va voice <job> --voice <giọng> --agent <id>` |
 | Sinh phụ đề từng từ | `uv run va captions <job> --agent <id>` |
 | Timeline đã đổi gì | `uv run va diff <job> [--list] [--from N]` |
 | Người dùng tự xem và sửa bằng giao diện tiếng Việt | `uv run va editor [<job>]` |

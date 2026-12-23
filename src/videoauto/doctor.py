@@ -81,7 +81,9 @@ def run_doctor(save: bool = True) -> dict[str, Any]:
         "git": _version(["git", "--version"]),
         "remotion_installed": (ROOT / "remotion" / "node_modules" / "remotion").exists(),
     }
+    from . import voice
     nvidia = _nvidia()
+    voicestudio = voice.running()
     encoders = _hw_encoders()
     report: dict[str, Any] = {
         "checked_at": now_iso(),
@@ -89,6 +91,7 @@ def run_doctor(save: bool = True) -> dict[str, Any]:
         "gpus": _gpus(),
         "nvidia_cuda": nvidia,
         "hw_encoders": encoders,
+        "voicestudio": {"url": voice.options()["url"], "running": voicestudio},
         "recommended_encoder": next((e for e in ("h264_nvenc", "h264_amf", "h264_qsv") if encoders.get(e)), "libx264"),
         "paths": {
             "asset_root": {"path": str(s.asset_root), "exists": s.asset_root.exists(),
@@ -106,7 +109,9 @@ def run_doctor(save: bool = True) -> dict[str, Any]:
     if not s.asset_root.exists():
         problems.append(f"Không thấy kho asset {s.asset_root}")
     if not nvidia["usable"]:
-        problems.append("Không dùng được GPU NVIDIA/CUDA: VoiceStudio và vẽ tay sẽ chạy CPU (chậm)")
+        problems.append("Không dùng được GPU NVIDIA/CUDA: vẽ tay sẽ chạy CPU (chậm)")
+    if not voicestudio:
+        problems.append("VoiceStudio chưa chạy: chưa tạo được giọng đọc AI (mở ứng dụng, hoặc cài theo README)")
     report["problems"] = problems
     if save:
         write_json_atomic(ROOT / "config" / "machine.json", report)
