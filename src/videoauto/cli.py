@@ -33,6 +33,8 @@ app.add_typer(schema_app, name="schema")
 app.add_typer(agents_app, name="agents")
 assets_app = typer.Typer(no_args_is_help=True, help="Catalog tài nguyên: quét (chỉ đọc), tìm kiếm, gắn nhãn.")
 app.add_typer(assets_app, name="assets")
+eval_app = typer.Typer(no_args_is_help=True, help="Chấm chất lượng: so với bản người dùng dựng, kiểm tra quy trình.")
+app.add_typer(eval_app, name="eval")
 whiteboard_app = typer.Typer(no_args_is_help=True, help="Video vẽ tay.")
 app.add_typer(whiteboard_app, name="whiteboard")
 style_app = typer.Typer(no_args_is_help=True, help="Học phong cách từ video mẫu.")
@@ -221,6 +223,44 @@ def voice_cmd(job: str, agent: Optional[str] = AgentOpt,
     from . import voice
     out(voice.make(job, jobs.check_agent_id(agent), voice_, engine, speed, pause,
                    [x.strip() for x in redo.split(",") if x.strip()] if redo else None, file))
+
+
+# ---------------------------------------------------------------- chấm chất lượng
+
+@eval_app.command("cases")
+def eval_cases() -> None:
+    """Các bài kiểm tra, và cặp raw/final trong kho chưa viết thành bài."""
+    from . import evals
+    out(evals.cases())
+
+
+@eval_app.command("start")
+def eval_start(case: str, agent: Optional[str] = AgentOpt) -> None:
+    """Tạo job để làm một bài kiểm tra."""
+    from . import evals
+    out(evals.start(case, jobs.check_agent_id(agent)))
+
+
+@eval_app.command("score")
+def eval_score(job: str, agent: Optional[str] = AgentOpt,
+               note: str = typer.Option("", help="Vì sao chấm lần này, vd 'sau khi sửa skill footage-editing'")) -> None:
+    """So bản render với bản người dùng dựng, ghi điểm vào evals/results.jsonl."""
+    from . import evals
+    out(evals.score(job, jobs.check_agent_id(agent), note))
+
+
+@eval_app.command("report")
+def eval_report() -> None:
+    """Điểm qua các lần chấm: tăng hay giảm, theo skill và agent."""
+    from . import evals
+    out(evals.report())
+
+
+@eval_app.command("process")
+def eval_process(job: str = typer.Argument(None, help="Bỏ trống = mọi job")) -> None:
+    """Tìm chỗ agent làm sai quy trình (tự duyệt, bỏ qua QA...) trong nhật ký job."""
+    from . import evals
+    out(evals.process(job) if job else evals.process_all())
 
 
 # ---------------------------------------------------------------- vẽ tay

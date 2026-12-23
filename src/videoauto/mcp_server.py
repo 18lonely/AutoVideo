@@ -163,6 +163,41 @@ def voice(job: str, agent: str, voice: str | None = None, engine: str | None = N
 
 
 @tool
+def eval_cases() -> list[dict[str, Any]]:
+    """Các bài kiểm tra chất lượng, và cặp raw/final trong kho chưa viết thành bài."""
+    from . import evals
+    return evals.cases()
+
+
+@tool
+def eval_start(case: str, agent: str) -> dict[str, Any]:
+    """Tạo job để làm một bài kiểm tra chất lượng."""
+    from . import evals
+    return evals.start(case, agent)
+
+
+@tool
+def eval_score(job: str, agent: str, note: str = "") -> dict[str, Any]:
+    """So bản render với bản người dùng dựng, ghi điểm vào evals/results.jsonl."""
+    from . import evals
+    return evals.score(job, agent, note)
+
+
+@tool
+def eval_report() -> dict[str, Any]:
+    """Điểm qua các lần chấm: tăng hay giảm, theo skill và agent."""
+    from . import evals
+    return evals.report()
+
+
+@tool
+def eval_process(job: str | None = None) -> dict[str, Any]:
+    """Tìm chỗ agent làm sai quy trình trong nhật ký job. Bỏ trống job: mọi job."""
+    from . import evals
+    return evals.process(job) if job else evals.process_all()
+
+
+@tool
 def feedback(job: str | None = None, everything: bool = False) -> dict[str, Any]:
     """Chỗ người dùng tự sửa trong editor, gộp theo kiểu sửa, để rút quy tắc. Bỏ trống job: video nào chưa học, kiểu sửa lặp lại."""
     from . import feedback as _feedback

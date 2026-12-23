@@ -92,6 +92,16 @@ màu, xem khung hình rồi viết hồ sơ vào `memory/styles/` để bạn du
 Bạn sửa trong `va editor` rồi bấm "Trả lại cho AI". Agent xem bạn đã đổi gì, đề xuất quy tắc và hỏi lại bạn; bạn đồng ý thì quy tắc
 được ghi vào `memory/rules/` và áp dụng cho các video sau. `uv run va feedback` cho biết kiểu sửa nào lặp lại ở nhiều video.
 
+## Chấm chất lượng
+
+Để đo agent dựng có tốt lên hay không, đưa vài cặp video bạn đã dựng ưng ý:
+`D:\VideoAssets\eval\<tên>\raw\` (footage gốc) và `D:\VideoAssets\eval\<tên>\final\` (một video bản dựng). Rồi nói *"Viết bài kiểm tra cho
+<tên>"*. Từ đó, mỗi lần sửa skill, agent dựng lại từ footage gốc và máy so với bản của bạn: giữ câu nào, thứ tự, độ dài, nhịp cắt, màu.
+Điểm chỉ cho biết giống bản của bạn đến đâu; đẹp hay không vẫn cần bạn xem.
+
+- `uv run va eval report`: điểm qua các lần, tăng hay giảm.
+- `uv run va eval process`: job nào có dấu hiệu agent tự duyệt hay bỏ qua QA.
+
 ## Kho tài nguyên
 
 - Kho mới: `D:\VideoAssets` (xem `_HUONG_DAN.md` trong đó).

@@ -95,6 +95,7 @@ Phỏng theo [karpathy-guidelines](https://github.com/multica-ai/andrej-karpathy
 | Giọng đọc AI (VoiceStudio) | `uv run va voices` · `uv run va voice <job> --voice <giọng> --agent <id>` |
 | Video vẽ tay | `uv run va scenes <job> --agent <id>` · `uv run va whiteboard draw <job> --agent <id>` |
 | Học phong cách từ video mẫu | `uv run va style measure <file\|link> --name <tên>` · `uv run va style list` |
+| Chấm chất lượng | `uv run va eval cases` · `va eval start <bài>` · `va eval score <job>` · `va eval report` · `va eval process` |
 | Rút quy tắc từ chỗ người dùng sửa | `uv run va feedback [<job>]` |
 | Sinh phụ đề từng từ | `uv run va captions <job> --agent <id>` |
 | Timeline đã đổi gì | `uv run va diff <job> [--list] [--from N]` |

@@ -576,6 +576,16 @@ class QAReport(_Base):
     passed: bool
 
 
+# ---------------------------------------------------------------- bài kiểm tra chất lượng (evals/cases/<tên>.json)
+
+class EvalCase(_Base):
+    raw: str = Field(min_length=1, description="Thư mục hoặc file footage gốc")
+    final: str = Field(min_length=1, description="Bản người dùng đã dựng: file video, hoặc thư mục chỉ có một video")
+    platform: PlatformChoice
+    brief: Brief = Field(description="Brief người dùng đã duyệt; inputs để trống, tự lấy từ raw")
+    notes: str = ""
+
+
 # ---------------------------------------------------------------- registry
 
 SCHEMAS: dict[str, type[BaseModel]] = {
@@ -590,6 +600,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "scenes": Scenes,
     "whiteboard": Whiteboard,
     "qa": QAReport,
+    "eval_case": EvalCase,
 }
 
 

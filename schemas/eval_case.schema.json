@@ -1,0 +1,207 @@
+{
+  "$defs": {
+    "Brief": {
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "minLength": 1,
+          "title": "Topic",
+          "type": "string"
+        },
+        "audience": {
+          "title": "Audience",
+          "type": "string"
+        },
+        "goal": {
+          "enum": [
+            "views",
+            "followers",
+            "engagement",
+            "leads",
+            "sales",
+            "brand"
+          ],
+          "title": "Goal",
+          "type": "string"
+        },
+        "style": {
+          "enum": [
+            "education",
+            "storytelling",
+            "entertainment",
+            "commentary",
+            "tutorial",
+            "ads"
+          ],
+          "title": "Style",
+          "type": "string"
+        },
+        "duration_target_sec": {
+          "exclusiveMinimum": 0,
+          "title": "Duration Target Sec",
+          "type": "number"
+        },
+        "unique_angle": {
+          "default": "",
+          "title": "Unique Angle",
+          "type": "string"
+        },
+        "avoid": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Avoid",
+          "type": "array"
+        },
+        "inputs": {
+          "default": [],
+          "description": "Đường dẫn tuyệt đối tới footage/kịch bản/audio người dùng đưa",
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "keyterms": {
+          "default": [],
+          "description": "Tên riêng/thuật ngữ trong lời nói (thương hiệu, sản phẩm) để chép lời đúng chính tả",
+          "items": {
+            "type": "string"
+          },
+          "title": "Keyterms",
+          "type": "array"
+        },
+        "style_profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hồ sơ phong cách người dùng chọn (tên trong `va style list`)",
+          "title": "Style Profile"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "topic",
+        "audience",
+        "goal",
+        "style",
+        "duration_target_sec"
+      ],
+      "title": "Brief",
+      "type": "object"
+    },
+    "PlatformChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "platform_id": {
+          "description": "Khoá trong config/platforms.yaml, ví dụ tiktok",
+          "title": "Platform Id",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "vi",
+            "en"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "aspect": {
+          "title": "Aspect",
+          "type": "string"
+        },
+        "target_duration_sec": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Duration Sec"
+        },
+        "approved_by_user": {
+          "description": "Người dùng đã tự chọn (true), không phải agent tự chọn",
+          "title": "Approved By User",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "platform_id",
+        "language",
+        "width",
+        "height",
+        "fps",
+        "aspect",
+        "approved_by_user"
+      ],
+      "title": "PlatformChoice",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "raw": {
+      "description": "Thư mục hoặc file footage gốc",
+      "minLength": 1,
+      "title": "Raw",
+      "type": "string"
+    },
+    "final": {
+      "description": "Bản người dùng đã dựng: file video, hoặc thư mục chỉ có một video",
+      "minLength": 1,
+      "title": "Final",
+      "type": "string"
+    },
+    "platform": {
+      "$ref": "#/$defs/PlatformChoice"
+    },
+    "brief": {
+      "$ref": "#/$defs/Brief",
+      "description": "Brief người dùng đã duyệt; inputs để trống, tự lấy từ raw"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "raw",
+    "final",
+    "platform",
+    "brief"
+  ],
+  "title": "EvalCase",
+  "type": "object"
+}
