@@ -19,3 +19,18 @@ stale_minutes = 30
 # Phần mở rộng bị bỏ qua (file DaVinci Resolve không dùng trong dự án)
 ignore_extensions = [".drfx", ".setting", ".drp", ".dra", ".ds_store"]
 ignore_dirs = ["__MACOSX"]
+
+[transcribe]
+# auto: dùng ElevenLabs khi có biến môi trường ELEVENLABS_API_KEY (lỗi mạng thì chuyển whisper); elevenlabs | whisper
+provider = "auto"
+elevenlabs_model = "scribe_v2"
+# faster-whisper chạy CPU trên máy (dự phòng). Lần đầu tự tải model về ~/.cache/huggingface
+whisper_model = "large-v3-turbo"
+# Khoảng không có lời dài từ mức này trở lên được tính là khoảng lặng / ngắt câu
+gap_threshold_sec = 0.6
+# Ngắt nghỉ dài từ mức này thì tách câu (utterance)
+split_pause_sec = 0.3
+
+[render]
+# Chuẩn hoá độ lớn tiếng sau khi render (LUFS). -14 hợp TikTok/Reels/YouTube. Đặt 0 để tắt.
+loudness_target = -14

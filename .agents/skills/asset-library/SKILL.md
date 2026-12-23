@@ -14,13 +14,13 @@ Mọi tra cứu đi qua catalog `D:\VideoAssets\_catalog\catalog.sqlite` bằng 
 ```
 uv run va assets search "<từ khoá>" [--kind image|video|audio|font|lut] [--category <tiền tố>]
     [--min-dur N] [--max-dur N] [--orientation vertical|horizontal|square]
-    [--alpha] [--dark-bg] [--greenscreen] [--font-vi] [--limit 20]
+    [--alpha] [--dark-bg] [--greenscreen] [--font-vi] [--limit 8] [--full]
 ```
 - Từ khoá có dấu hay không dấu đều được ("khói" = "khoi"). Tìm theo tên file, thư mục, nhãn, mô tả.
 - Kết quả có `src` dạng **`asset:<id>`**: dùng thẳng làm `src`/`lut`/`style.font_file` trong `timeline.json`
   (khi render, file được chép sang job, file gốc không bị đụng).
 - Xem kỹ một asset: `uv run va assets show <id>` (đường dẫn, thông số, `use_cases`, `avoid`, thumbnail).
-- Muốn **nhìn** trước khi chọn: mở `thumb` của vài kết quả (ảnh JPG), hoặc tạo bảng ảnh cả thư mục:
+- Muốn **nhìn** trước khi chọn: mở `thumb` (có trong `assets show` hoặc `search --full`, ảnh JPG), hoặc tạo bảng ảnh cả thư mục:
   `uv run va assets sheet <root> "<folder>"`.
 
 ## Ý nghĩa các cờ (`flags`)

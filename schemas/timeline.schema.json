@@ -68,6 +68,230 @@
       "title": "ChromaKey",
       "type": "object"
     },
+    "Crop": {
+      "additionalProperties": false,
+      "description": "Phần hình nguồn được giữ lại (tỉ lệ 0..1 của file nguồn), sau đó mới lấp khung theo `fit`.",
+      "properties": {
+        "x": {
+          "default": 0,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0,
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "title": "Crop",
+      "type": "object"
+    },
+    "Duck": {
+      "additionalProperties": false,
+      "description": "Nhạc tự nhỏ khi có giọng nói (của video hoặc file audio khác trên timeline), tự to lại khi hết giọng.",
+      "properties": {
+        "level": {
+          "default": 0.35,
+          "description": "Còn lại bao nhiêu phần âm lượng khi có giọng",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Level",
+          "type": "number"
+        },
+        "fade": {
+          "default": 0.4,
+          "description": "Số giây để nhỏ xuống / to lên",
+          "maximum": 2,
+          "minimum": 0.05,
+          "title": "Fade",
+          "type": "number"
+        }
+      },
+      "title": "Duck",
+      "type": "object"
+    },
+    "Grade": {
+      "additionalProperties": false,
+      "description": "Chỉnh màu cơ bản, áp sau LUT. Mọi thanh từ -1 đến 1, 0 = giữ nguyên.",
+      "properties": {
+        "brightness": {
+          "default": 0,
+          "description": "Sáng: 1 = sáng gấp đôi, -1 = còn một nửa",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Brightness",
+          "type": "number"
+        },
+        "contrast": {
+          "default": 0,
+          "description": "Tương phản",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Contrast",
+          "type": "number"
+        },
+        "saturation": {
+          "default": 0,
+          "description": "Bão hoà: -1 = đen trắng",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Saturation",
+          "type": "number"
+        },
+        "temperature": {
+          "default": 0,
+          "description": "Cân bằng trắng: dương = ấm (vàng), âm = lạnh (xanh)",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "tint": {
+          "default": 0,
+          "description": "Cân bằng trắng: dương = hồng, âm = xanh lá",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Tint",
+          "type": "number"
+        }
+      },
+      "title": "Grade",
+      "type": "object"
+    },
+    "Keyframe": {
+      "additionalProperties": false,
+      "description": "Một mốc chuyển động. Giá trị cộng/nhân thêm vào vị trí gốc của item; giữa hai mốc thì chạy dần.\nChỉ ghi thuộc tính cần đổi.",
+      "properties": {
+        "t": {
+          "description": "Giây tính từ đầu item (âm = mốc nằm ở phần đã cắt bỏ)",
+          "title": "T",
+          "type": "number"
+        },
+        "x": {
+          "anyOf": [
+            {
+              "maximum": 3,
+              "minimum": -3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dời ngang thêm, tỉ lệ khung (0.1 = 10% sang phải)",
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "maximum": 3,
+              "minimum": -3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dời dọc thêm, tỉ lệ khung",
+          "title": "Y"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 10,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Phóng (1 = cỡ gốc)",
+          "title": "Scale"
+        },
+        "rotate": {
+          "anyOf": [
+            {
+              "maximum": 3600,
+              "minimum": -3600,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Xoay thêm (độ)",
+          "title": "Rotate"
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nhân với opacity của item",
+          "title": "Opacity"
+        },
+        "volume": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nhân với volume của item (video/audio)",
+          "title": "Volume"
+        },
+        "ease": {
+          "default": "smooth",
+          "description": "Cách chạy từ mốc trước tới mốc này",
+          "enum": [
+            "smooth",
+            "linear"
+          ],
+          "title": "Ease",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t"
+      ],
+      "title": "Keyframe",
+      "type": "object"
+    },
     "MaskGradient": {
       "additionalProperties": false,
       "description": "Làm item mờ dần theo một hướng: rõ hoàn toàn đến `start`, trong suốt từ `end` (tỉ lệ 0..1 của item).",
@@ -116,9 +340,85 @@
           ],
           "default": null,
           "description": "Vùng chứa chủ thể (tỉ lệ khung). Bỏ trống = tự tìm"
+        },
+        "subject": {
+          "default": "auto",
+          "description": "person: chỉ tách người (u2net_human_seg), không lẫn đồ vật đặt trước người",
+          "enum": [
+            "auto",
+            "person"
+          ],
+          "title": "Subject",
+          "type": "string"
+        },
+        "glow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MatteGlow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Viền gradient phát sáng bám theo chủ thể"
         }
       },
       "title": "Matte",
+      "type": "object"
+    },
+    "MatteGlow": {
+      "additionalProperties": false,
+      "description": "Viền gradient phát sáng bám theo dáng chủ thể, màu chạy vòng quanh viền theo thời gian.",
+      "properties": {
+        "colors": {
+          "default": [
+            "#FFD60A",
+            "#FF4D8D",
+            "#8B5CFF",
+            "#22D3EE"
+          ],
+          "description": "Các màu gradient (hex), trải vòng quanh chủ thể",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Colors",
+          "type": "array"
+        },
+        "width": {
+          "default": 6,
+          "description": "Độ dày viền (px ở độ phân giải đầu ra)",
+          "exclusiveMinimum": 0,
+          "maximum": 40,
+          "title": "Width",
+          "type": "number"
+        },
+        "blur": {
+          "default": 22,
+          "description": "Độ toả sáng (px)",
+          "maximum": 80,
+          "minimum": 0,
+          "title": "Blur",
+          "type": "number"
+        },
+        "speed": {
+          "default": 0.35,
+          "description": "Tốc độ màu chạy quanh viền (vòng/giây)",
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Speed",
+          "type": "number"
+        },
+        "intensity": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1.5,
+          "title": "Intensity",
+          "type": "number"
+        }
+      },
+      "title": "MatteGlow",
       "type": "object"
     },
     "TimelineItem": {
@@ -218,6 +518,47 @@
           "title": "Volume",
           "type": "number"
         },
+        "fade_in": {
+          "default": 0,
+          "description": "Số giây tiếng to dần ở đầu item (video/audio)",
+          "minimum": 0,
+          "title": "Fade In",
+          "type": "number"
+        },
+        "fade_out": {
+          "default": 0,
+          "description": "Số giây tiếng nhỏ dần ở cuối item (video/audio)",
+          "minimum": 0,
+          "title": "Fade Out",
+          "type": "number"
+        },
+        "duck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Duck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cho nhạc nền (type=audio): {} = tự nhỏ khi có giọng nói"
+        },
+        "denoise": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lọc ồn nền cho video/audio có giọng, số dB muốn giảm (12 vừa, 20 mạnh)",
+          "title": "Denoise"
+        },
         "opacity": {
           "default": 1,
           "maximum": 1,
@@ -310,6 +651,18 @@
           "title": "Lut Strength",
           "type": "number"
         },
+        "grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grade"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chỉnh sáng, tương phản, bão hoà, ấm/lạnh cho video/ảnh"
+        },
         "chroma_key": {
           "anyOf": [
             {
@@ -345,6 +698,59 @@
           ],
           "default": null,
           "description": "Mờ dần item theo hướng (mọi loại hình)"
+        },
+        "rotation": {
+          "default": 0,
+          "description": "Xoay (độ, theo chiều kim đồng hồ)",
+          "maximum": 360,
+          "minimum": -360,
+          "title": "Rotation",
+          "type": "number"
+        },
+        "flip_h": {
+          "default": false,
+          "description": "Lật trái–phải (video/ảnh)",
+          "title": "Flip H",
+          "type": "boolean"
+        },
+        "flip_v": {
+          "default": false,
+          "description": "Lật trên–dưới (video/ảnh)",
+          "title": "Flip V",
+          "type": "boolean"
+        },
+        "crop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Crop"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cắt bớt mép hình nguồn (video/ảnh)"
+        },
+        "keyframes": {
+          "default": [],
+          "description": "Mốc chuyển động: dời, phóng, xoay, mờ, âm lượng theo giờ",
+          "items": {
+            "$ref": "#/$defs/Keyframe"
+          },
+          "title": "Keyframes",
+          "type": "array"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Transition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chuyển cảnh từ clip liền trước cùng track (video/image/color)"
         },
         "style": {
           "additionalProperties": true,
@@ -411,6 +817,36 @@
         "kind"
       ],
       "title": "Track",
+      "type": "object"
+    },
+    "Transition": {
+      "additionalProperties": false,
+      "description": "Chuyển cảnh từ clip liền trước trên cùng track sang item này, bắt đầu đúng điểm cắt. Không đổi thời gian của\nclip nào: hình clip trước chạy tiếp (tắt tiếng), hết file thì đứng ở khung cuối.",
+      "properties": {
+        "type": {
+          "default": "dissolve",
+          "enum": [
+            "dissolve",
+            "fade-black",
+            "push-left",
+            "push-right",
+            "push-up",
+            "push-down",
+            "wipe",
+            "zoom"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "duration": {
+          "default": 0.5,
+          "maximum": 3,
+          "minimum": 0.1,
+          "title": "Duration",
+          "type": "number"
+        }
+      },
+      "title": "Transition",
       "type": "object"
     }
   },

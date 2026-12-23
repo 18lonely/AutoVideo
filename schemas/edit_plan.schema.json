@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "BRoll": {
+      "additionalProperties": false,
+      "description": "Hình phủ lên trên một clip (giọng của clip vẫn chạy).",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "clip_id": {
+          "description": "Clip mà B-roll phủ lên",
+          "title": "Clip Id",
+          "type": "string"
+        },
+        "offset": {
+          "description": "Giây tính từ đầu clip",
+          "minimum": 0,
+          "title": "Offset",
+          "type": "number"
+        },
+        "duration": {
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "number"
+        },
+        "src": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "asset:<id> hoặc đường dẫn; trống = chưa chọn, ghi query",
+          "title": "Src"
+        },
+        "query": {
+          "default": "",
+          "description": "Mô tả hình cần tìm (va assets search)",
+          "title": "Query",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "clip_id",
+        "offset",
+        "duration"
+      ],
+      "title": "BRoll",
+      "type": "object"
+    },
+    "EditClip": {
+      "additionalProperties": false,
+      "description": "Một đoạn giữ lại từ file nguồn. Thứ tự trong danh sách = thứ tự trên video.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "src": {
+          "description": "Đường dẫn file nguồn (như trong transcript.json/ingest.json)",
+          "title": "Src",
+          "type": "string"
+        },
+        "source_in": {
+          "description": "Giây bắt đầu trong file nguồn",
+          "minimum": 0,
+          "title": "Source In",
+          "type": "number"
+        },
+        "source_out": {
+          "description": "Giây kết thúc trong file nguồn",
+          "exclusiveMinimum": 0,
+          "title": "Source Out",
+          "type": "number"
+        },
+        "utterance_ids": {
+          "default": [],
+          "description": "Utterance trong transcript mà đoạn này giữ lại",
+          "items": {
+            "type": "string"
+          },
+          "title": "Utterance Ids",
+          "type": "array"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "src",
+        "source_in",
+        "source_out"
+      ],
+      "title": "EditClip",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "clips": {
+      "items": {
+        "$ref": "#/$defs/EditClip"
+      },
+      "minItems": 1,
+      "title": "Clips",
+      "type": "array"
+    },
+    "broll": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/BRoll"
+      },
+      "title": "Broll",
+      "type": "array"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    }
+  },
+  "required": [
+    "clips"
+  ],
+  "title": "EditPlan",
+  "type": "object"
+}

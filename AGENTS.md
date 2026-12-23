@@ -7,7 +7,7 @@ Mọi agent làm theo đúng một quy trình; khác biệt giữa các agent kh
 
 Hệ thống tự động dựng video. Ba loại video (pipeline): `motion` (Remotion), `footage` (footage gốc + kịch bản + audio),
 `whiteboard` (vẽ tay). Mỗi video là một **job** trong `jobs/<job-id>/`. Đầu ra: `renders/final.mp4` và chính thư mục job
-là project chỉnh sửa được (mở bằng `va studio <job>`).
+là project chỉnh sửa được (xem bằng `va studio <job>`, sửa bằng `va edit`).
 
 ## Cách làm việc (tư duy Karpathy)
 
@@ -41,7 +41,8 @@ Phỏng theo [karpathy-guidelines](https://github.com/multica-ai/andrej-karpathy
    3. Làm bước đó. File JSON phải đúng schema trong `schemas/` (kiểm tra: `uv run va validate <schema> <file>`).
    4. Kết thúc bằng đúng lệnh trong `finish_with`. Không nhảy bước, không làm hai bước một lúc.
 4. **Khoá**: job đang do agent khác giữ thì KHÔNG làm job đó. Chỉ dùng `va claim --force` khi người dùng xác nhận agent kia
-   đã dừng. Dừng làm thì `va release`.
+   đã dừng. Dừng làm thì `va release`. Khoá của `human-editor` nghĩa là người dùng đang tự sửa trong `va editor`: nhờ họ bấm
+   "Trả lại cho AI", rồi xem `va diff <job> --list` và `va timeline <job>` trước khi sửa tiếp, giữ nguyên chỗ họ đã sửa.
 5. **Bước có `gate: user`**: phải hỏi người dùng và chờ trả lời. Chỉ thêm `--approved-by user` khi người dùng thật sự
    đồng ý. Không bao giờ tự duyệt thay người dùng.
 6. **Video mới luôn bắt đầu bằng việc cho người dùng chọn nền tảng và ngôn ngữ** từ `uv run va platforms`. Không tự chọn.
@@ -89,7 +90,11 @@ Phỏng theo [karpathy-guidelines](https://github.com/multica-ai/andrej-karpathy
 | Kiểm tra chất lượng | `uv run va qa <job> --agent <id>` · `uv run va frames <job>` |
 | Đo vị trí trong cảnh (lưới toạ độ) | `uv run va frames asset:<id> --grid 0,2,4` |
 | Template chuyển động | `uv run va templates` |
-| Mở project để chỉnh | `uv run va studio <job>` |
+| Xem / sửa timeline (không đọc cả file) | `uv run va timeline <job>` · `uv run va edit <job> <item> khoá=giá_trị --agent <id>` |
+| Sinh phụ đề từng từ | `uv run va captions <job> --agent <id>` |
+| Timeline đã đổi gì | `uv run va diff <job> [--list] [--from N]` |
+| Người dùng tự xem và sửa bằng giao diện tiếng Việt | `uv run va editor [<job>]` |
+| Xem trong Remotion Studio (chỉ xem) | `uv run va studio <job>` |
 
 ## Cấu trúc thư mục
 
@@ -100,7 +105,7 @@ config/                   settings.toml, platforms.yaml, agents.yaml
 pipelines/                định nghĩa các bước của từng loại video
 schemas/                  JSON Schema của file agent tạo ra (sinh bằng `va schema export`)
 src/videoauto/            mã nguồn CLI va + MCP server
-remotion/                 renderer Remotion đọc timeline.json
+remotion/                 renderer Remotion đọc timeline.json; `remotion/editor/` là giao diện của `va editor`
 jobs/<id>/                mỗi video một thư mục (không đưa vào git)
 memory/                   bộ nhớ học hỏi
 evals/                    bộ kiểm thử chất lượng

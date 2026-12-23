@@ -4,6 +4,7 @@ import type React from 'react';
 import {AlongLine} from './AlongLine';
 import {KineticTitle} from './KineticTitle';
 import {LowerThird} from './LowerThird';
+import {WordCaption} from './WordCaption';
 import type {TemplateProps} from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -11,4 +12,5 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	AlongLine,
 	KineticTitle,
 	LowerThird,
+	WordCaption,
 };

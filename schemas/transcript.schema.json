@@ -1,0 +1,279 @@
+{
+  "$defs": {
+    "Gap": {
+      "additionalProperties": false,
+      "description": "Khoảng không có lời nói (đầu file, giữa hai từ, cuối file) dài từ ngưỡng trở lên.",
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Gap",
+      "type": "object"
+    },
+    "RepeatGroup": {
+      "additionalProperties": false,
+      "description": "Hai utterance có lời giống nhau (trong một file hoặc giữa hai file): có thể là hai take của cùng một lời.\nChỉ là gợi ý: agent đọc text để quyết định.",
+      "properties": {
+        "utterance_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Utterance Ids",
+          "type": "array"
+        },
+        "similarity": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Similarity",
+          "type": "number"
+        },
+        "phrase": {
+          "default": "",
+          "description": "Cụm từ chung dài nhất",
+          "title": "Phrase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "utterance_ids",
+        "similarity"
+      ],
+      "title": "RepeatGroup",
+      "type": "object"
+    },
+    "SourceTranscript": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "s1, s2... (tiền tố của id utterance, ví dụ s2.u3)",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "description": "Đường dẫn file gốc (như trong ingest.json)",
+          "title": "Source",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "elevenlabs",
+            "whisper"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration"
+        },
+        "words": {
+          "items": {
+            "$ref": "#/$defs/Word"
+          },
+          "title": "Words",
+          "type": "array"
+        },
+        "events": {
+          "default": [],
+          "description": "Âm thanh không phải lời: (cười), (vỗ tay)...",
+          "items": {
+            "$ref": "#/$defs/Word"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "utterances": {
+          "items": {
+            "$ref": "#/$defs/Utterance"
+          },
+          "title": "Utterances",
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "$ref": "#/$defs/Gap"
+          },
+          "title": "Gaps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "provider",
+        "model",
+        "language",
+        "words",
+        "utterances",
+        "gaps"
+      ],
+      "title": "SourceTranscript",
+      "type": "object"
+    },
+    "Utterance": {
+      "additionalProperties": false,
+      "description": "Một câu/đoạn nói liền mạch (tách khi ngắt lặng dài hoặc hết câu).",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "word_start": {
+          "description": "Chỉ số từ đầu tiên trong words",
+          "minimum": 0,
+          "title": "Word Start",
+          "type": "integer"
+        },
+        "word_end": {
+          "description": "Chỉ số sau từ cuối cùng (không gồm)",
+          "minimum": 0,
+          "title": "Word End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "start",
+        "end",
+        "text",
+        "word_start",
+        "word_end"
+      ],
+      "title": "Utterance",
+      "type": "object"
+    },
+    "Word": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "start": {
+          "description": "Giây trong file nguồn",
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
+        }
+      },
+      "required": [
+        "text",
+        "start",
+        "end"
+      ],
+      "title": "Word",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "gap_threshold_sec": {
+      "exclusiveMinimum": 0,
+      "title": "Gap Threshold Sec",
+      "type": "number"
+    },
+    "split_pause_sec": {
+      "description": "Ngắt nghỉ dài từ mức này thì tách câu",
+      "exclusiveMinimum": 0,
+      "title": "Split Pause Sec",
+      "type": "number"
+    },
+    "keyterms": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Keyterms",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceTranscript"
+      },
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+    },
+    "repeats": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RepeatGroup"
+      },
+      "title": "Repeats",
+      "type": "array"
+    }
+  },
+  "required": [
+    "gap_threshold_sec",
+    "split_pause_sec",
+    "sources"
+  ],
+  "title": "Transcript",
+  "type": "object"
+}

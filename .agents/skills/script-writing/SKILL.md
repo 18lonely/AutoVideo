@@ -19,6 +19,7 @@ Hỏi người dùng những trường họ chưa nói. **Không tự điền th
 | `unique_angle` | Góc nhìn / chuyên môn riêng của người dùng |
 | `avoid` | Chủ đề cần tránh |
 | `inputs` | Đường dẫn tuyệt đối tới footage / kịch bản / audio có sẵn |
+| `keyterms` | Tên riêng có trong lời nói (thương hiệu, sản phẩm, tên người) đúng chính tả. Pipeline footage: hỏi người dùng, giúp bước transcript chép đúng |
 | `notes` | Ghi chú thêm, phong cách tham chiếu |
 
 Đưa brief cho người dùng xác nhận → `va step done <job> brief --agent <id> --approved-by user`.

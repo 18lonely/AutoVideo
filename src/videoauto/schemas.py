@@ -62,6 +62,8 @@ class Brief(_Base):
     unique_angle: str = ""
     avoid: list[str] = []
     inputs: list[str] = Field(default=[], description="Đường dẫn tuyệt đối tới footage/kịch bản/audio người dùng đưa")
+    keyterms: list[str] = Field(default=[], description="Tên riêng/thuật ngữ trong lời nói (thương hiệu, sản phẩm) "
+                                "để chép lời đúng chính tả")
     notes: str = ""
 
 
@@ -146,9 +148,31 @@ class ChromaKey(_Base):
     blend: float = Field(default=0.1, ge=0, le=1, description="Độ mềm viền")
 
 
+class MatteGlow(_Base):
+    """Viền gradient phát sáng bám theo dáng chủ thể, màu chạy vòng quanh viền theo thời gian."""
+    colors: list[str] = Field(default=["#FFD60A", "#FF4D8D", "#8B5CFF", "#22D3EE"], min_length=2,
+                              description="Các màu gradient (hex), trải vòng quanh chủ thể")
+    width: float = Field(default=6, gt=0, le=40, description="Độ dày viền (px ở độ phân giải đầu ra)")
+    blur: float = Field(default=22, ge=0, le=80, description="Độ toả sáng (px)")
+    speed: float = Field(default=0.35, ge=0, le=3, description="Tốc độ màu chạy quanh viền (vòng/giây)")
+    intensity: float = Field(default=1, gt=0, le=1.5)
+
+    @field_validator("colors")
+    @classmethod
+    def _hex_colors(cls, v: list[str]) -> list[str]:
+        import re as _re
+        bad = [c for c in v if not _re.fullmatch(r"#[0-9a-fA-F]{6}", c)]
+        if bad:
+            raise ValueError(f"màu phải dạng #RRGGBB: {bad}")
+        return v
+
+
 class Matte(_Base):
     """Chỉ giữ chủ thể chính (xe, người...) của video/ảnh, phần còn lại trong suốt — dùng cho chữ nằm sau chủ thể."""
     box: Box | None = Field(default=None, description="Vùng chứa chủ thể (tỉ lệ khung). Bỏ trống = tự tìm")
+    subject: Literal["auto", "person"] = Field(default="auto", description="person: chỉ tách người (u2net_human_seg), "
+                                               "không lẫn đồ vật đặt trước người")
+    glow: MatteGlow | None = Field(default=None, description="Viền gradient phát sáng bám theo chủ thể")
 
 
 class MaskGradient(_Base):
@@ -170,6 +194,55 @@ def templates_manifest() -> dict[str, Any]:
     return read_json(p) if p.exists() else {}
 
 
+class Duck(_Base):
+    """Nhạc tự nhỏ khi có giọng nói (của video hoặc file audio khác trên timeline), tự to lại khi hết giọng."""
+    level: float = Field(default=0.35, gt=0, lt=1, description="Còn lại bao nhiêu phần âm lượng khi có giọng")
+    fade: float = Field(default=0.4, ge=0.05, le=2, description="Số giây để nhỏ xuống / to lên")
+
+
+class Keyframe(_Base):
+    """Một mốc chuyển động. Giá trị cộng/nhân thêm vào vị trí gốc của item; giữa hai mốc thì chạy dần.
+    Chỉ ghi thuộc tính cần đổi."""
+    t: float = Field(description="Giây tính từ đầu item (âm = mốc nằm ở phần đã cắt bỏ)")
+    x: float | None = Field(default=None, ge=-3, le=3, description="Dời ngang thêm, tỉ lệ khung (0.1 = 10% sang phải)")
+    y: float | None = Field(default=None, ge=-3, le=3, description="Dời dọc thêm, tỉ lệ khung")
+    scale: float | None = Field(default=None, gt=0, le=10, description="Phóng (1 = cỡ gốc)")
+    rotate: float | None = Field(default=None, ge=-3600, le=3600, description="Xoay thêm (độ)")
+    opacity: float | None = Field(default=None, ge=0, le=1, description="Nhân với opacity của item")
+    volume: float | None = Field(default=None, ge=0, le=4, description="Nhân với volume của item (video/audio)")
+    ease: Literal["smooth", "linear"] = Field(default="smooth", description="Cách chạy từ mốc trước tới mốc này")
+
+
+class Crop(_Base):
+    """Phần hình nguồn được giữ lại (tỉ lệ 0..1 của file nguồn), sau đó mới lấp khung theo `fit`."""
+    x: float = Field(default=0, ge=0, lt=1)
+    y: float = Field(default=0, ge=0, lt=1)
+    w: float = Field(default=1, gt=0, le=1)
+    h: float = Field(default=1, gt=0, le=1)
+
+    @model_validator(mode="after")
+    def _inside(self) -> "Crop":
+        if self.x + self.w > 1.0001 or self.y + self.h > 1.0001:
+            raise ValueError("crop: x + w và y + h không được quá 1")
+        return self
+
+
+class Grade(_Base):
+    """Chỉnh màu cơ bản, áp sau LUT. Mọi thanh từ -1 đến 1, 0 = giữ nguyên."""
+    brightness: float = Field(default=0, ge=-1, le=1, description="Sáng: 1 = sáng gấp đôi, -1 = còn một nửa")
+    contrast: float = Field(default=0, ge=-1, le=1, description="Tương phản")
+    saturation: float = Field(default=0, ge=-1, le=1, description="Bão hoà: -1 = đen trắng")
+    temperature: float = Field(default=0, ge=-1, le=1, description="Cân bằng trắng: dương = ấm (vàng), âm = lạnh (xanh)")
+    tint: float = Field(default=0, ge=-1, le=1, description="Cân bằng trắng: dương = hồng, âm = xanh lá")
+
+
+class Transition(_Base):
+    """Chuyển cảnh từ clip liền trước trên cùng track sang item này, bắt đầu đúng điểm cắt. Không đổi thời gian của
+    clip nào: hình clip trước chạy tiếp (tắt tiếng), hết file thì đứng ở khung cuối."""
+    type: Literal["dissolve", "fade-black", "push-left", "push-right", "push-up", "push-down", "wipe", "zoom"] = "dissolve"
+    duration: float = Field(default=0.5, ge=0.1, le=3)
+
+
 class TimelineItem(_Base):
     id: str
     type: Literal["video", "image", "audio", "text", "color", "component"]
@@ -182,6 +255,11 @@ class TimelineItem(_Base):
     playback_rate: float = Field(default=1, gt=0, le=16)
     text: str | None = None
     volume: float = Field(default=1, ge=0, le=4)
+    fade_in: float = Field(default=0, ge=0, description="Số giây tiếng to dần ở đầu item (video/audio)")
+    fade_out: float = Field(default=0, ge=0, description="Số giây tiếng nhỏ dần ở cuối item (video/audio)")
+    duck: Duck | None = Field(default=None, description="Cho nhạc nền (type=audio): {} = tự nhỏ khi có giọng nói")
+    denoise: float | None = Field(default=None, ge=3, le=30, description="Lọc ồn nền cho video/audio có giọng, "
+                                  "số dB muốn giảm (12 vừa, 20 mạnh)")
     opacity: float = Field(default=1, ge=0, le=1)
     fit: Literal["cover", "contain"] = "cover"
     box: Box | None = Field(default=None, description="Không có = phủ toàn khung")
@@ -191,9 +269,16 @@ class TimelineItem(_Base):
     animation_out: Animation = "none"
     lut: str | None = Field(default=None, description="LUT .cube cho video/ảnh: đường dẫn hoặc asset:<id>")
     lut_strength: float = Field(default=1, ge=0, le=1, description="Độ mạnh LUT (0..1)")
+    grade: Grade | None = Field(default=None, description="Chỉnh sáng, tương phản, bão hoà, ấm/lạnh cho video/ảnh")
     chroma_key: ChromaKey | None = Field(default=None, description="Tách phông xanh cho video/ảnh (asset cờ greenscreen)")
     matte: Matte | None = Field(default=None, description="Chỉ giữ chủ thể của video/ảnh (chữ nằm sau chủ thể)")
     mask_gradient: MaskGradient | None = Field(default=None, description="Mờ dần item theo hướng (mọi loại hình)")
+    rotation: float = Field(default=0, ge=-360, le=360, description="Xoay (độ, theo chiều kim đồng hồ)")
+    flip_h: bool = Field(default=False, description="Lật trái–phải (video/ảnh)")
+    flip_v: bool = Field(default=False, description="Lật trên–dưới (video/ảnh)")
+    crop: Crop | None = Field(default=None, description="Cắt bớt mép hình nguồn (video/ảnh)")
+    keyframes: list[Keyframe] = Field(default=[], description="Mốc chuyển động: dời, phóng, xoay, mờ, âm lượng theo giờ")
+    transition: Transition | None = Field(default=None, description="Chuyển cảnh từ clip liền trước cùng track (video/image/color)")
     style: dict[str, Any] = Field(default={}, description="Text: font_size, color, font_family, font_file "
                                   "(đường dẫn .ttf/.otf hoặc asset:<id>), font_weight, stroke_color, stroke_width, "
                                   "background, align, position(top|center|bottom). Color: color")
@@ -217,6 +302,20 @@ class TimelineItem(_Base):
             raise ValueError(f"item {self.id}: matte chỉ cho video/image, không kèm chroma_key/transparent")
         if self.mask_gradient and self.type == "audio":
             raise ValueError(f"item {self.id}: mask_gradient không dùng cho audio")
+        if (self.fade_in or self.fade_out or self.denoise) and self.type not in ("video", "audio"):
+            raise ValueError(f"item {self.id}: fade_in/fade_out/denoise chỉ dùng cho video/audio")
+        if (self.crop or self.flip_h or self.flip_v) and self.type not in ("video", "image"):
+            raise ValueError(f"item {self.id}: crop/flip_h/flip_v chỉ dùng cho video/image")
+        if self.grade and self.type not in ("video", "image"):
+            raise ValueError(f"item {self.id}: grade chỉ dùng cho video/image")
+        if self.rotation and self.type == "audio":
+            raise ValueError(f"item {self.id}: rotation không dùng cho audio")
+        if self.transition and self.type not in ("video", "image", "color"):
+            raise ValueError(f"item {self.id}: transition chỉ dùng cho video/image/color")
+        if len({k.t for k in self.keyframes}) != len(self.keyframes):
+            raise ValueError(f"item {self.id}: hai keyframe trùng giây t")
+        if self.duck and self.type != "audio":
+            raise ValueError(f"item {self.id}: duck chỉ dùng cho audio (nhạc nền)")
         if "font_file" in self.style and self.type != "text":
             raise ValueError(f"item {self.id}: style.font_file chỉ dùng cho text")
         if self.type == "component":
@@ -267,6 +366,117 @@ class Timeline(_Base):
         return max(it.start + it.duration for t in self.tracks for it in t.items)
 
 
+# ---------------------------------------------------------------- transcript / edit_plan (pipeline footage)
+
+class Word(_Base):
+    text: str
+    start: float = Field(ge=0, description="Giây trong file nguồn")
+    end: float = Field(ge=0)
+    speaker: str | None = None
+
+
+class Utterance(_Base):
+    """Một câu/đoạn nói liền mạch (tách khi ngắt lặng dài hoặc hết câu)."""
+    id: str
+    start: float = Field(ge=0)
+    end: float = Field(ge=0)
+    text: str
+    word_start: int = Field(ge=0, description="Chỉ số từ đầu tiên trong words")
+    word_end: int = Field(ge=0, description="Chỉ số sau từ cuối cùng (không gồm)")
+
+
+class Gap(_Base):
+    """Khoảng không có lời nói (đầu file, giữa hai từ, cuối file) dài từ ngưỡng trở lên."""
+    start: float = Field(ge=0)
+    end: float = Field(ge=0)
+
+
+class RepeatGroup(_Base):
+    """Hai utterance có lời giống nhau (trong một file hoặc giữa hai file): có thể là hai take của cùng một lời.
+    Chỉ là gợi ý: agent đọc text để quyết định."""
+    utterance_ids: list[str] = Field(min_length=2)
+    similarity: float = Field(ge=0, le=1)
+    phrase: str = Field(default="", description="Cụm từ chung dài nhất")
+
+
+class SourceTranscript(_Base):
+    id: str = Field(description="s1, s2... (tiền tố của id utterance, ví dụ s2.u3)")
+    source: str = Field(description="Đường dẫn file gốc (như trong ingest.json)")
+    provider: Literal["elevenlabs", "whisper"]
+    model: str
+    language: str
+    duration: float | None = None
+    words: list[Word]
+    events: list[Word] = Field(default=[], description="Âm thanh không phải lời: (cười), (vỗ tay)...")
+    utterances: list[Utterance]
+    gaps: list[Gap]
+
+
+class Transcript(_Base):
+    version: Literal[1] = 1
+    gap_threshold_sec: float = Field(gt=0)
+    split_pause_sec: float = Field(gt=0, description="Ngắt nghỉ dài từ mức này thì tách câu")
+    keyterms: list[str] = []
+    sources: list[SourceTranscript] = Field(min_length=1)
+    repeats: list[RepeatGroup] = []
+
+
+class EditClip(_Base):
+    """Một đoạn giữ lại từ file nguồn. Thứ tự trong danh sách = thứ tự trên video."""
+    id: str
+    src: str = Field(description="Đường dẫn file nguồn (như trong transcript.json/ingest.json)")
+    source_in: float = Field(ge=0, description="Giây bắt đầu trong file nguồn")
+    source_out: float = Field(gt=0, description="Giây kết thúc trong file nguồn")
+    utterance_ids: list[str] = Field(default=[], description="Utterance trong transcript mà đoạn này giữ lại")
+    reason: str = ""
+
+    @model_validator(mode="after")
+    def _order(self) -> "EditClip":
+        if self.source_out <= self.source_in:
+            raise ValueError(f"clip {self.id}: source_out phải lớn hơn source_in")
+        return self
+
+    @property
+    def length(self) -> float:
+        return self.source_out - self.source_in
+
+
+class BRoll(_Base):
+    """Hình phủ lên trên một clip (giọng của clip vẫn chạy)."""
+    id: str
+    clip_id: str = Field(description="Clip mà B-roll phủ lên")
+    offset: float = Field(ge=0, description="Giây tính từ đầu clip")
+    duration: float = Field(gt=0)
+    src: str | None = Field(default=None, description="asset:<id> hoặc đường dẫn; trống = chưa chọn, ghi query")
+    query: str = Field(default="", description="Mô tả hình cần tìm (va assets search)")
+    reason: str = ""
+
+
+class EditPlan(_Base):
+    version: Literal[1] = 1
+    clips: list[EditClip] = Field(min_length=1)
+    broll: list[BRoll] = []
+    notes: str = ""
+
+    @model_validator(mode="after")
+    def _refs(self) -> "EditPlan":
+        ids = [c.id for c in self.clips] + [b.id for b in self.broll]
+        if len(ids) != len(set(ids)):
+            raise ValueError("id của clip/broll bị trùng")
+        lengths = {c.id: c.length for c in self.clips}
+        for b in self.broll:
+            if b.clip_id not in lengths:
+                raise ValueError(f"broll {b.id}: clip_id '{b.clip_id}' không có trong clips")
+            if b.offset + b.duration > lengths[b.clip_id] + 0.01:
+                raise ValueError(f"broll {b.id}: vượt quá độ dài clip {b.clip_id} ({lengths[b.clip_id]:.2f}s)")
+            if not b.src and not b.query:
+                raise ValueError(f"broll {b.id}: cần src hoặc query")
+        return self
+
+    def duration(self) -> float:
+        return sum(c.length for c in self.clips)
+
+
 # ---------------------------------------------------------------- qa
 
 class QACheck(_Base):
@@ -290,6 +500,8 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "script": Script,
     "script_review": ScriptReview,
     "timeline": Timeline,
+    "transcript": Transcript,
+    "edit_plan": EditPlan,
     "qa": QAReport,
 }
 
@@ -307,10 +519,14 @@ def validate_file(name: str, path: Path) -> BaseModel:
         data = read_json(path)
     except ValueError as e:
         raise VAError(f"{path.name} không phải JSON hợp lệ: {e}") from e
+    return validate_data(name, data, path.name)
+
+
+def validate_data(name: str, data: Any, label: str) -> BaseModel:
     try:
         return SCHEMAS[name].model_validate(data)
     except ValidationError as e:
-        lines = [f"{path.name} sai schema '{name}' ({schema_path(name).relative_to(ROOT)}):"]
+        lines = [f"{label} sai schema '{name}' ({schema_path(name).relative_to(ROOT)}):"]
         for err in e.errors():
             loc = ".".join(str(x) for x in err["loc"]) or "(gốc)"
             lines.append(f"  - {loc}: {err['msg']}")

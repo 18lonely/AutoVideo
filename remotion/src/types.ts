@@ -4,6 +4,14 @@ export type Animation = 'none' | 'fade' | 'slide-up' | 'pop' | 'zoom-in';
 
 export type Box = {x: number; y: number; w: number; h: number};
 
+export type Keyframe = {
+	t: number; x?: number | null; y?: number | null; scale?: number | null; rotate?: number | null; opacity?: number | null; volume?: number | null;
+	ease?: 'smooth' | 'linear';
+};
+export type Crop = {x: number; y: number; w: number; h: number};
+export type Grade = {brightness?: number; contrast?: number; saturation?: number; temperature?: number; tint?: number}; // -1..1
+export type Transition = {type: 'dissolve' | 'fade-black' | 'push-left' | 'push-right' | 'push-up' | 'push-down' | 'wipe' | 'zoom'; duration: number};
+
 export type TimelineItem = {
 	id: string;
 	type: 'video' | 'image' | 'audio' | 'text' | 'color' | 'component';
@@ -16,6 +24,11 @@ export type TimelineItem = {
 	playback_rate?: number;
 	text?: string | null;
 	volume?: number;
+	fade_in?: number; // giây, chỉ cho tiếng
+	fade_out?: number;
+	duck?: {level: number; fade: number} | null; // stage đổi thành volume_points
+	volume_points?: [number, number][]; // [giây trong item, hệ số âm lượng], do stage tính
+	denoise?: number | null; // đã xử lý khi stage
 	opacity?: number;
 	fit?: 'cover' | 'contain';
 	box?: Box | null;
@@ -25,9 +38,17 @@ export type TimelineItem = {
 	animation_out?: Animation;
 	lut?: string | null; // đã được áp bằng ffmpeg khi stage; Remotion bỏ qua
 	lut_strength?: number;
+	grade?: Grade | null;
 	chroma_key?: {color: string; similarity: number; blend: number} | null; // đã xử lý khi stage
-	matte?: {box?: Box | null} | null; // đã xử lý khi stage
+	matte?: {box?: Box | null; subject?: 'auto' | 'person'; glow?: Record<string, unknown> | null} | null; // đã xử lý khi stage
 	mask_gradient?: {direction: 'to bottom' | 'to top' | 'to left' | 'to right'; start: number; end: number} | null;
+	rotation?: number;
+	flip_h?: boolean;
+	flip_v?: boolean;
+	crop?: Crop | null;
+	keyframes?: Keyframe[];
+	transition?: Transition | null;
+	source?: {width: number; height: number; duration: number | null}; // thông số file đã chuẩn bị, do stage đo
 	style?: Record<string, unknown>;
 	meta?: Record<string, unknown>;
 };

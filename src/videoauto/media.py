@@ -1,6 +1,7 @@
 """Các tool đo/kiểm tra media bằng ffmpeg/ffprobe. Không tool nào sửa file gốc."""
 from __future__ import annotations
 
+import io
 import json
 import re
 import shutil
@@ -69,11 +70,37 @@ def _rotation(stream: dict[str, Any]) -> int:
     return int(stream.get("tags", {}).get("rotate", 0) or 0)
 
 
-def loudness_lufs(path: Path) -> float | None:
-    r = run([_bin("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=framelog=quiet",
+def loudness_lufs(path: Path, start: float = 0, duration: float | None = None) -> float | None:
+    part = ["-ss", f"{start:.3f}"] + (["-t", f"{duration:.3f}"] if duration else [])
+    r = run([_bin("ffmpeg"), "-hide_banner", "-nostats", *part, "-i", str(path), "-vn", "-af", "ebur128=framelog=quiet",
              "-f", "null", "-"])
     m = re.findall(r"I:\s+(-?\d+(?:\.\d+)?) LUFS", r.stderr)
     return float(m[-1]) if m else None
+
+
+def normalize_loudness(path: Path, target: float = -14.0, true_peak: float = -1.5) -> dict[str, Any] | None:
+    """Chuẩn hoá độ lớn tiếng về `target` LUFS bằng loudnorm 2 lượt (đo rồi áp, tuyến tính nên không nén tiếng).
+    Giữ nguyên hình (copy luồng video). Không có tiếng thì bỏ qua (trả None)."""
+    if not probe(path)["audio"]:
+        return None
+    spec = f"I={target}:TP={true_peak}:LRA=11"
+    r = run([_bin("ffmpeg"), "-hide_banner", "-nostats", "-i", str(path), "-af", f"loudnorm={spec}:print_format=json",
+             "-f", "null", "-"])
+    m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr)
+    if r.returncode != 0 or not m:
+        raise VAError(f"Không đo được độ lớn tiếng của {path.name}: {r.stderr.strip()[-300:]}")
+    meas = json.loads(m.group(0))
+    af = (f"loudnorm={spec}:measured_I={meas['input_i']}:measured_TP={meas['input_tp']}:"
+          f"measured_LRA={meas['input_lra']}:measured_thresh={meas['input_thresh']}:offset={meas['target_offset']}:"
+          "linear=true")
+    tmp = path.with_name(path.stem + ".norm" + path.suffix)
+    r = run([_bin("ffmpeg"), "-y", "-hide_banner", "-loglevel", "error", "-i", str(path), "-c:v", "copy",
+             "-af", af, "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)])
+    if r.returncode != 0 or not tmp.exists():
+        tmp.unlink(missing_ok=True)
+        raise VAError(f"Chuẩn hoá âm lượng lỗi: {r.stderr.strip()[-300:]}")
+    tmp.replace(path)
+    return {"before_lufs": float(meas["input_i"]), "target_lufs": target}
 
 
 def extract_frames(video: Path, out_dir: Path, every_sec: float = 2.0, width: int = 540) -> list[Path]:
@@ -88,6 +115,53 @@ def extract_frames(video: Path, out_dir: Path, every_sec: float = 2.0, width: in
     if r.returncode != 0:
         raise VAError(f"ffmpeg trích khung lỗi: {r.stderr.strip()[:500]}")
     return sorted(out_dir.glob("frame_*.jpg"))
+
+
+def contact_sheets(video: Path, out_dir: Path, times: list[float] | None = None, every_sec: float = 2.0,
+                   cols: int = 5, rows: int = 3) -> list[Path]:
+    """Ghép nhiều khung hình có ghi giây vào một ảnh: agent xem cả video bằng vài ảnh thay vì vài chục ảnh."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from PIL import Image, ImageDraw, ImageFont
+    if not video.exists():
+        raise VAError(f"Không có video: {video}")
+    dur = probe(video)["duration"]
+    if times is None:
+        times = [i * every_sec for i in range(int(dur / every_sec) + 1) if i * every_sec < dur - 0.05]
+    late = [t for t in times if not 0 <= t < dur]
+    if late:
+        raise VAError(f"Thời điểm {late} nằm ngoài video ({dur:.2f}s)")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob("sheet_*.jpg"):
+        old.unlink()
+
+    def grab(t: float) -> Image.Image:
+        r = subprocess.run([_bin("ffmpeg"), "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1",
+                            "-vf", "scale=300:-2", "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True)
+        if r.returncode != 0 or not r.stdout:
+            raise VAError(f"Không trích được khung tại {t}s: {r.stderr.decode(errors='replace').strip()[:300]}")
+        return Image.open(io.BytesIO(r.stdout)).convert("RGB")
+
+    with ThreadPoolExecutor(4) as pool:
+        frames = list(pool.map(grab, times))
+    try:
+        font = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 22)
+    except OSError:
+        font = ImageFont.load_default()
+    w, h = frames[0].size
+    out = []
+    for n in range(0, len(frames), cols * rows):
+        page = list(zip(times, frames))[n:n + cols * rows]
+        sheet = Image.new("RGB", (min(cols, len(page)) * w, -(-len(page) // cols) * h))
+        d = ImageDraw.Draw(sheet)
+        for i, (t, im) in enumerate(page):
+            x, y = i % cols * w, i // cols * h
+            sheet.paste(im, (x, y))
+            d.text((x + 6, y + 4), f"{t:g}s", fill=(255, 230, 0), font=font, stroke_width=3, stroke_fill=(0, 0, 0))
+        p = out_dir / f"sheet_{len(out) + 1:02d}.jpg"
+        sheet.save(p, quality=88)
+        out.append(p)
+    return out
 
 
 def grid_frames(video: Path, times: list[float], out_dir: Path, width: int = 720) -> list[Path]:
@@ -194,6 +268,15 @@ def qa(job_id: str, agent: str, video: Path | None = None) -> QAReport:
         if lufs is not None:
             checks.append(QACheck(name="loudness", passed=-16.5 <= lufs <= -11.5, severity="warning",
                                   detail=f"{lufs:.1f} LUFS (khuyến nghị khoảng -14 cho mạng xã hội)"))
+    from .audio import VOICE_OVER_MUSIC, voice_vs_music
+    for m in voice_vs_music(tl, d):
+        lo, hi = VOICE_OVER_MUSIC
+        over = m["voice_over_music_db"]
+        checks.append(QACheck(name=f"music_level:{m['id']}", passed=lo <= over <= hi, severity="warning",
+                              detail=f"lúc nói, giọng to hơn nhạc {over} dB (nên {lo}–{hi})"
+                                     + ("" if lo <= over <= hi else f"; thử volume={m['suggested_volume']}")))
+    from .visual_qa import checks as visual_checks
+    checks += visual_checks(tl, d, video)
     report = QAReport(video=str(video), checks=checks,
                       passed=all(c.passed for c in checks if c.severity == "error"))
     write_json_atomic(d / "qa.json", report.model_dump())

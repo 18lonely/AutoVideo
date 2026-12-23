@@ -35,14 +35,17 @@ def read_json(path: str | Path) -> Any:
 
 
 def write_json_atomic(path: str | Path, data: Any) -> None:
-    """Ghi JSON an toàn: ghi file tạm rồi thay thế, để agent khác không bao giờ đọc phải file dở dang."""
+    write_text_atomic(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def write_text_atomic(path: str | Path, text: str) -> None:
+    """Ghi file an toàn: ghi file tạm rồi thay thế, để agent khác không bao giờ đọc phải file dở dang."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-", suffix=path.suffix)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-            f.write("\n")
+            f.write(text)
         for attempt in range(20):
             try:
                 os.replace(tmp, path)

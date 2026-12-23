@@ -5,14 +5,13 @@ Lỗi nghiệp vụ in ra stderr dạng `LỖI: ...` và thoát mã 1.
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Optional
 
 import typer
 
-from . import agents_sync, doctor, jobs, media, render, schemas
+from . import agents_sync, captions, doctor, jobs, media, render, schemas, timeline
 from .config import ROOT, platforms_config
 from .pipeline import list_pipelines, load_pipeline
 from .util import VAError
@@ -40,6 +39,11 @@ AgentOpt = typer.Option(None, "--agent", "-a", help="Agent ID lấy từ `va age
 
 def out(data: Any) -> None:
     print(json.dumps(data, ensure_ascii=False, indent=2, default=str))
+
+
+def out_lines(rows: list[Any]) -> None:
+    """Danh sách JSON, mỗi phần tử một dòng (ít token hơn indent=2)."""
+    print("[\n" + ",\n".join("  " + json.dumps(r, ensure_ascii=False, default=str) for r in rows) + "\n]" if rows else "[]")
 
 
 # ---------------------------------------------------------------- chung
@@ -178,11 +182,70 @@ def ingest_cmd(job: str, agent: Optional[str] = AgentOpt) -> None:
     out({"written": str(media.ingest(job, jobs.check_agent_id(agent)))})
 
 
+@app.command("transcribe")
+def transcribe_cmd(job: str, agent: Optional[str] = AgentOpt,
+                   provider: Optional[str] = typer.Option(None, help="auto | elevenlabs | whisper "
+                                                                     "(mặc định theo config/settings.toml)")) -> None:
+    """Chép lời mọi file có tiếng trong ingest.json, kèm mốc từng từ, khoảng lặng, câu nói lặp. Ghi transcript.json."""
+    from . import transcribe
+    out(transcribe.transcribe(job, jobs.check_agent_id(agent), provider=provider))
+
+
+@app.command("transcript")
+def transcript_cmd(job: str, words: Optional[str] = typer.Option(None, help="ID câu, vd s2.u3,s2.u4: xem mốc từng từ")
+                   ) -> None:
+    """Xem transcript rút gọn: mỗi câu một dòng, khoảng lặng, câu nói lặp (thay cho việc đọc cả transcript.json)."""
+    out(captions.transcript_summary(job, words))
+
+
+# ---------------------------------------------------------------- timeline
+
+@app.command("timeline")
+def timeline_cmd(job: str, track: Optional[str] = typer.Option(None, help="Chỉ một track, liệt kê cả từng dòng phụ đề"),
+                 item: Optional[str] = typer.Option(None, help="JSON đầy đủ của item, nhận mẫu như key*")) -> None:
+    """Xem timeline rút gọn: mỗi item một dòng (thay cho việc đọc cả timeline.json)."""
+    out(timeline.summary(job, track=track, item=item))
+
+
+@app.command("edit")
+def edit_cmd(job: str, item: str = typer.Argument(..., help="ID item, nhận mẫu như key*"),
+             sets: list[str] = typer.Argument(None, help="khoá=giá trị: start=0.8 color=#FFD60A box.y=0.2 props.style=rise; "
+                                                         "khoá=null để về mặc định"),
+             add_to: Optional[str] = typer.Option(None, "--add-to", help="Thêm item mới vào track này (cần type=...)"),
+             delete: bool = typer.Option(False, "--delete", help="Xoá item"),
+             agent: Optional[str] = AgentOpt) -> None:
+    """Sửa/thêm/xoá item trong timeline mà không ghi lại cả file. In ra đúng những gì đã đổi."""
+    out(timeline.edit(job, jobs.check_agent_id(agent), item, sets or [], add_to=add_to, delete=delete))
+
+
+@app.command("captions")
+def captions_cmd(job: str, sets: list[str] = typer.Argument(None, help="Kiểu chữ: font_size=66 font_file=asset:<id> box.y=0.63"),
+                 fix: list[str] = typer.Option([], "--fix", help='Sửa chỗ nghe nhầm: "sai=đúng" (dùng được nhiều lần)'),
+                 max_syllables: int = typer.Option(captions.MAX_SYLLABLES, help="Số âm tiết tối đa mỗi dòng"),
+                 agent: Optional[str] = AgentOpt) -> None:
+    """Tạo lại toàn bộ phụ đề tô sáng từng từ từ transcript.json, khớp với các clip đang có trong timeline."""
+    out(captions.build(job, jobs.check_agent_id(agent), sets or [], fix, max_syllables))
+
+
+@app.command("diff")
+def diff_cmd(job: str, since: Optional[int] = typer.Option(None, "--from", help="So với bản số mấy (xem --list)"),
+             list_: bool = typer.Option(False, "--list", help="Liệt kê các bản: lúc nào, agent nào, sửa gì")) -> None:
+    """Timeline đã đổi gì so với bản trước."""
+    if list_:
+        out_lines(timeline.history(job))
+    else:
+        out(timeline.diff_versions(job, since))
+
+
+# ---------------------------------------------------------------- khung hình / render
+
 @app.command("frames")
 def frames_cmd(target: str = typer.Argument(..., help="Job ID (dùng preview/final), asset:<id> hoặc đường dẫn video"),
                every: float = typer.Option(2.0, help="Lấy 1 khung mỗi N giây"),
                grid: Optional[str] = typer.Option(None, help="Thời điểm (giây) cách nhau bởi dấu phẩy, vd 0,2,4: "
-                                                              "trích khung có lưới toạ độ 10% để đo vị trí")) -> None:
+                                                              "trích khung có lưới toạ độ 10% để đo vị trí"),
+               sheet: bool = typer.Option(False, help="Ghép 15 khung vào một ảnh, có ghi giây (ít ảnh phải xem)"),
+               at: Optional[str] = typer.Option(None, help="Ghép ảnh chỉ các giây này, vd 3.2,4,5.5")) -> None:
     """Trích khung hình để agent tự xem lại video, hoặc khung có lưới toạ độ để đo vị trí đường nét/chủ thể."""
     if target.startswith("asset:"):
         from .assets import resolve
@@ -199,6 +262,10 @@ def frames_cmd(target: str = typer.Argument(..., help="Job ID (dùng preview/fin
     if grid:
         times = [float(x) for x in grid.split(",") if x.strip()]
         out({"video": str(video), "grid_frames": [str(f) for f in media.grid_frames(video, times, dest)]})
+        return
+    if sheet or at:
+        times = [float(x) for x in at.split(",") if x.strip()] if at else None
+        out({"video": str(video), "sheets": [str(f) for f in media.contact_sheets(video, dest, times, every)]})
         return
     out({"video": str(video), "frames": [str(f) for f in media.extract_frames(video, dest, every)]})
 
@@ -218,10 +285,18 @@ def qa_cmd(job: str, agent: Optional[str] = AgentOpt) -> None:
 
 @app.command("studio")
 def studio_cmd(job: str) -> None:
-    """Mở Remotion Studio để xem/chỉnh timeline của job (chạy đến khi tắt)."""
-    cmd = render.studio_command(job)
-    print(f"Mở Remotion Studio cho {job}. Nhấn Ctrl+C để tắt.", file=sys.stderr)
-    subprocess.run(cmd, cwd=render.REMOTION_DIR)
+    """Mở Remotion Studio để xem timeline của job; tự cập nhật khi timeline.json đổi (chạy đến khi tắt)."""
+    print(f"Mở Remotion Studio cho {job}. Timeline đổi thì Studio tự cập nhật. Nhấn Ctrl+C để tắt.", file=sys.stderr)
+    render.studio(job)
+
+
+@app.command("editor")
+def editor_cmd(job: str = typer.Argument(None, help="Bỏ trống = chọn video trong giao diện"),
+               port: int = 3210,
+               browser: bool = typer.Option(True, "--open/--no-open", help="Tự mở trình duyệt")) -> None:
+    """Mở trình chỉnh sửa tiếng Việt: xem video, kéo thả timeline, sửa chữ/màu/font/âm lượng, lưu thẳng vào timeline.json."""
+    from . import editor
+    editor.serve(job, port, browser)
 
 
 # ---------------------------------------------------------------- agents
@@ -277,12 +352,14 @@ def assets_search(query: str = typer.Argument("", help="Từ khoá (có dấu ha
                   greenscreen: Optional[bool] = typer.Option(None, "--greenscreen/--no-greenscreen"),
                   font_vi: Optional[bool] = typer.Option(None, "--font-vi/--no-font-vi", help="Font đủ dấu tiếng Việt"),
                   untagged: bool = typer.Option(False, help="Chỉ asset chưa có nhãn"),
-                  limit: int = typer.Option(20)) -> None:
+                  limit: int = typer.Option(8),
+                  full: bool = typer.Option(False, help="Đủ mọi trường (đường dẫn, nhãn, thumbnail)")) -> None:
     """Tìm asset. Kết quả có `src` dạng asset:<id> dùng thẳng trong timeline.json."""
     from . import assets
-    out(assets.search(query, kind=kind, category=category, min_duration=min_duration, max_duration=max_duration,
-                      orientation=orientation, alpha=alpha, dark_bg=dark_bg, greenscreen=greenscreen,
-                      font_vi=font_vi, untagged=untagged, limit=limit))
+    rows = assets.search(query, kind=kind, category=category, min_duration=min_duration, max_duration=max_duration,
+                         orientation=orientation, alpha=alpha, dark_bg=dark_bg, greenscreen=greenscreen,
+                         font_vi=font_vi, untagged=untagged, limit=limit)
+    out_lines(rows if full else assets.brief(rows))
 
 
 @assets_app.command("show")

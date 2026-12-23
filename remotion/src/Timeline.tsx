@@ -9,6 +9,7 @@ import {
 	type CalculateMetadataFunction,
 } from 'remotion';
 import {ItemView} from './Items';
+import {planTransitions} from './motion.ts';
 import type {FontRef, TimelineData, TimelineProps} from './types';
 
 export const timelineDuration = (t: TimelineData): number =>
@@ -25,7 +26,7 @@ export const calculateTimelineMetadata: CalculateMetadataFunction<TimelineProps>
 };
 
 // Nạp font riêng (style.font_file) trước khi render khung đầu tiên.
-const useFonts = (fonts: FontRef[]) => {
+export const useFonts = (fonts: FontRef[]) => {
 	const [handle] = useState(() => (fonts.length ? delayRender('Nạp font') : null));
 	useEffect(() => {
 		if (handle === null) return;
@@ -51,14 +52,15 @@ export const TimelineComposition: React.FC<TimelineProps> = ({timeline, fonts}) 
 				.filter((track) => !track.hidden)
 				.map((track) => (
 					<AbsoluteFill key={track.id}>
-						{track.items.map((item) => (
+						{planTransitions(track.items).map(({item, enter, exit, tail}) => (
 							<Sequence
 								key={item.id}
 								name={`${track.id} / ${item.id}`}
 								from={Math.round(item.start * fps)}
-								durationInFrames={Math.max(1, Math.round(item.duration * fps))}
+								// tính từ mốc cuối: làm tròn riêng từng độ dài sẽ hở một khung đen giữa hai clip liền nhau
+								durationInFrames={Math.max(1, Math.round((item.start + item.duration + tail) * fps) - Math.round(item.start * fps))}
 							>
-								<ItemView item={item} trackMuted={Boolean(track.muted)} />
+								<ItemView item={item} trackMuted={Boolean(track.muted)} enter={enter} exit={exit} tail={tail} />
 							</Sequence>
 						))}
 					</AbsoluteFill>

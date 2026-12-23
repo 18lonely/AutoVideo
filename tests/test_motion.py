@@ -1,0 +1,95 @@
+"""Mốc chuyển động, xoay/lật/cắt khung và chuyển cảnh: schema, phần hình chạy tiếp, và render thật."""
+import shutil
+import subprocess
+
+import pytest
+from pydantic import ValidationError
+
+from helpers import write
+from videoauto import jobs, media, render
+from videoauto.config import ROOT
+from videoauto.schemas import TimelineItem, Track
+
+A = "claude-moti"
+V = {"id": "v", "type": "video", "start": 0, "duration": 1, "src": "x.mp4"}
+
+
+@pytest.mark.parametrize("bad, message", [
+    ({"crop": {"x": 0.6, "w": 0.5}}, "không được quá 1"),
+    ({"type": "text", "text": "a", "crop": {}}, "crop/flip_h/flip_v chỉ dùng"),
+    ({"type": "audio", "rotation": 5}, "rotation không dùng"),
+    ({"type": "text", "text": "a", "transition": {}}, "transition chỉ dùng"),
+    ({"keyframes": [{"t": 1, "x": 0}, {"t": 1, "y": 0}]}, "trùng giây"),
+])
+def test_schema_rules(bad, message):
+    with pytest.raises(ValidationError, match=message):
+        TimelineItem.model_validate({**V, **bad})
+
+
+def test_transition_tails():
+    def clip(i, start, dur, **kw):
+        return {**V, "id": i, "start": start, "duration": dur, **kw}
+    track = Track.model_validate({"id": "m", "kind": "video", "items": [
+        clip("a", 0, 2), clip("b", 2, 0.4, transition={"duration": 1}), clip("c", 2.4, 2, transition={}),
+        clip("d", 6, 1, transition={}),  # có khoảng trống phía trước: không có gì để chuyển
+        clip("e", 6.8, 1, transition={"duration": 0.5})]})
+    assert render.transition_tails(track) == pytest.approx({"a": 0.4, "b": 0.5, "d": 0.3})
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_render_motion(tmp_path):
+    from PIL import Image, ImageDraw
+    red = tmp_path / "red.mp4"  # đúng 1 giây: hết hình ngay điểm cắt, phải đứng khung cuối chứ không đen
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=red:s=270x480:d=1:r=30",
+                    "-f", "lavfi", "-i", "sine=440:d=1", "-pix_fmt", "yuv420p", "-shortest", str(red)], check=True)
+    quad = tmp_path / "quad.png"  # trái xanh lá, phải xanh dương
+    im = Image.new("RGB", (400, 200), (0, 200, 0))
+    ImageDraw.Draw(im).rectangle([200, 0, 399, 199], fill=(0, 0, 220))
+    im.save(quad)
+    jid = jobs.create_job("motion", "Chuyển động", A)["id"]
+    d = jobs.job_dir(jid)
+
+    def color(i, start, c, **kw):
+        return {"id": i, "type": "color", "start": start, "duration": 1, "style": {"color": c}, **kw}
+
+    def pic(i, start, **kw):
+        return {"id": i, "type": "image", "src": str(quad), "start": start, "duration": 1, **kw}
+    write(d, "timeline.json", {"version": 1, "width": 270, "height": 480, "fps": 30, "tracks": [
+        {"id": "main", "kind": "video", "items": [
+            {"id": "r", "type": "video", "src": str(red), "start": 0, "duration": 1},
+            color("push", 1, "#0000ff", transition={"type": "push-left", "duration": 0.6}),
+            color("mix", 2, "#00ff00", transition={"type": "dissolve", "duration": 0.6}),
+            pic("crop", 3, crop={"x": 0.5, "w": 0.5}),
+            pic("flip", 4, fit="contain", flip_h=True),
+            color("bg", 5, "#000000")]},
+        {"id": "fx", "kind": "overlay", "items": [
+            color("k", 5, "#ffffff", box={"x": 0.4, "y": 0.4, "w": 0.2, "h": 0.2}, rotation=90,
+                  keyframes=[{"t": 0, "x": -0.3}, {"t": 0.8, "x": 0.3, "ease": "linear"}])]}]})
+    out = render.render(jid, A)
+
+    def at(t):
+        r = d / "work" / f"{t}.png"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(t), "-i", str(out), "-frames:v", "1", str(r)], check=True)
+        f = Image.open(r).convert("RGB")
+        return lambda x, y: f.getpixel((int(x * f.width), int(y * f.height)))
+
+    def near(got, want):
+        assert all(abs(a - b) < 45 for a, b in zip(got, want)), (got, want)
+    f = at(1.3)  # giữa lúc đẩy: đỏ còn nửa trái, xanh vào nửa phải
+    near(f(0.2, 0.5), (255, 0, 0))
+    near(f(0.8, 0.5), (0, 0, 255))
+    near(at(2.3)(0.5, 0.5), (0, 128, 128))
+    near(at(3.5)(0.1, 0.5), (0, 0, 220))  # đã cắt nửa trái
+    f = at(4.5)
+    near(f(0.2, 0.5), (0, 0, 220))
+    near(f(0.8, 0.5), (0, 200, 0))
+    near(at(5.02)(0.2, 0.5), (255, 255, 255))
+    near(at(5.4)(0.5, 0.5), (255, 255, 255))
+    f = at(5.9)
+    near(f(0.8, 0.5), (255, 255, 255))
+    near(f(0.2, 0.5), (0, 0, 0))
+    # ô 54x96 xoay 90° thành 96x54: rộng ra hai bên, thấp lại
+    near(f(0.8 - 0.15, 0.5), (255, 255, 255))
+    near(f(0.8, 0.5 + 0.08), (0, 0, 0))
+    assert media.loudness_lufs(out, 1.1, 0.8) in (None, -70.0)  # tiếng clip trước không lọt qua điểm cắt

@@ -48,6 +48,20 @@ def _row_out(r, labels, full: bool = False) -> dict[str, Any]:
     return out
 
 
+def brief(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Kết quả tìm kiếm rút gọn cho agent: đủ để chọn. Đường dẫn, nhãn, thumbnail xem bằng `get` (va assets show)."""
+    out = []
+    for r in rows:
+        b = {"src": r["src"], "name": Path(r["path"]).stem, "category": r["category"], "description": r["description"]}
+        b.update({k: r[k] for k in ("duration", "peak_time") if k in r})
+        if r["kind"] in ("image", "video") and "width" in r:
+            b["size"] = f"{r['width']}x{r['height']}"
+        if r["flags"]:
+            b["flags"] = ",".join(r["flags"])
+        out.append({k: v for k, v in b.items() if v not in ("", None)})
+    return out
+
+
 def search(query: str = "", kind: str | None = None, category: str | None = None,
            min_duration: float | None = None, max_duration: float | None = None,
            orientation: str | None = None, alpha: bool | None = None, dark_bg: bool | None = None,

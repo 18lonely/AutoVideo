@@ -20,12 +20,18 @@ Thứ tự track (track sau đè track trước):
 {"id": "subject", "kind": "overlay", "items": [{"id": "cut", "type": "video", "src": "asset:<clip>", "start": 0, "duration": 4,
     "volume": 0, "matte": {}}]}
 ```
-- Item `matte` phải **cùng `src`, `start`, `duration`, `trim_start`, `playback_rate`, `lut`** với clip gốc để khớp
-  từng khung. Đặt `volume: 0` cho bản tách.
+- Item `matte` phải **cùng `src`, `start`, `duration`, `trim_start`, `playback_rate`, `lut`, `grade`, `keyframes`, `rotation`, `crop`** với clip gốc để
+  khớp từng khung. Đặt `volume: 0` cho bản tách.
 - `matte: {}` tự tìm vùng chủ thể; sót phần chủ thể thì chỉ định `"matte": {"box": {"x":..,"y":..,"w":..,"h":..}}`
   (đo bằng lưới, xem mục 3).
 - Thời gian: ~1 giây/khung trên CPU (4 giây video ≈ 2–3 phút), có cache — chỉnh chữ rồi render lại không phải tách lại.
 - Chỉ tách **chủ thể chính** (vật nổi bật nhất). Người/xe khác trong nền không được tách → chữ vẫn nằm trước chúng.
+- Chủ thể là **người** đứng sau bàn/đồ vật: dùng `"matte": {"subject": "person"}` (model u2net_human_seg) để không tách
+  lẫn đồ vật phía trước.
+- **Làm người nổi bật (spotlight):** clip gốc → item `color` đen `opacity` ≈ 0.6 (làm tối nền) → chữ → bản tách có
+  `"glow": {}`: viền gradient phát sáng bám dáng người, màu chạy vòng quanh viền (`colors`, `width`, `blur`, `speed`,
+  `intensity`). Cạnh dưới chủ thể (chỗ bàn/mép khung che) tự bỏ viền. Kết thúc hiệu ứng bằng `animation_out: "fade"` trên
+  cả lớp tối và bản tách.
 
 ## 2. Chữ chạy xiên theo đường nét
 
