@@ -52,6 +52,8 @@ def studio(tmp_path, monkeypatch):
             self.wfile.write(data)
 
         def do_GET(self):
+            if self.path == "/engines/tts":
+                return self._send(b'{"active": "omnivoice"}')
             self._send(json.dumps({"voices": [
                 {"voice_id": "alloy", "name": "Alloy", "type": "openai_alias"},
                 {"voice_id": "p1", "name": "Giọng tôi", "type": "profile", "language": "vi"}],
@@ -99,6 +101,7 @@ def test_voicestudio_to_captions(studio):
     assert studio[0]["voice"] == "p1" and studio[0]["language"] == "vi" and studio[0]["speed"] == 1.1
     assert res["duration"] == pytest.approx(2.25, abs=0.01)
     v = read_json(d / "voice.json")
+    assert v["engine"] == studio[0]["model"] == "omnivoice"
     assert v["segments"][1]["start"] == pytest.approx(1.35, abs=0.01)  # câu 2: 1 s + nghỉ 0,25 + 0,1 lặng đầu
     assert res["listen_again"]
 

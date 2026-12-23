@@ -86,7 +86,7 @@ def _check_voice(voice: str, engine: str) -> None:
         return
     known = list_voices()
     names = [x for v in known["voices"] for x in (v["voice"], v["name"])]
-    names += [p for e in known["engines"] if engine in ("tts-1", e["engine"]) for p in e["preset_voices"]]
+    names += [p for e in known["engines"] if engine == e["engine"] for p in e["preset_voices"]]
     if voice not in names:
         raise VAError(f"Không có giọng '{voice}' trong VoiceStudio. Xem `va voices` rồi hỏi người dùng chọn.")
 
@@ -256,6 +256,8 @@ def make(job_id: str, agent: str, voice: str | None = None, engine: str | None =
             raise VAError(f"--redo: không có segment {', '.join(sorted(unknown))} trong script.json")
         seeds = {s["id"]: s.get("seed") for s in old.get("segments", [])}
         seeds.update({sid: secrets.randbelow(2**31) for sid in redo or []})
+        if engine == "tts-1":  # ghi tên engine thật: sau này đổi engine trong ứng dụng thì câu đọc lại vẫn cùng giọng
+            engine = json.loads(_call("/engines/tts", timeout=60))["active"]
         _check_voice(voice, engine)
         parts = [_speak(s, voice, engine, speed, language, seeds.get(s.id), work) for s in segs]
         starts = join(parts, pause, out)
