@@ -34,9 +34,31 @@ Font ghi `PERSONAL USE` / `Trial` trong tên: chỉ dùng cho video cá nhân (d
 ## Quy tắc chữ trên video ngắn
 
 - Hook: 60–100 px (khung 1080 rộng), ≤ 2 dòng, ≤ 6 từ/dòng; phụ đề: 48–64 px.
-- Chữ trắng luôn có `stroke_width` 6–10 viền đen hoặc `background` (ví dụ `rgba(0,0,0,0.6)`).
+- Chữ trắng luôn có `stroke_width` 6–10 viền đen hoặc `background` (ví dụ `rgba(0,0,0,0.6)`). Ngoại lệ: `PhraseText` dùng bóng mềm, không viền;
+  khung hình sáng hoặc rối thì lót nền tối dần phía dưới chữ (mẫu bên dưới).
 - Tối đa 2 họ font trong một video (1 tiêu đề + 1 nội dung).
 - Nằm trong safe area; không đặt chữ đè lên mặt người.
 - Nhấn từ khoá bằng màu (vàng `#FFD60A`, đỏ `#E63946`) thay vì thêm font mới.
+
+## Cụm chữ xếp chồng theo lời nói (`PhraseText`)
+
+Dùng khi muốn ít chữ mà nhấn mạnh, hoặc hồ sơ `vlog-chu-do` / `nguoi-noi-chu-tim` (số đo đầy đủ nằm trong `memory/styles/`).
+
+- Hai cấp: câu dẫn nhỏ, nhạt hơn; từ khoá to gấp 1,5–2,5 lần, một màu nhấn duy nhất. Mỗi cấp một item, các item ra cùng lúc.
+- Mỗi cụm vào đúng lúc nói tới từ đó. Chữ của cảnh sau được lên trước điểm cắt hình 0,1–0,4 giây.
+- Độ đậm, nghiêng lấy từ chính file font (chọn Montserrat Black, Light Italic…), không đặt được bằng prop.
+
+```json
+{"id": "dim", "type": "color", "start": 0.6, "duration": 2.45, "style": {"color": "#0b0b10"}, "opacity": 0.9,
+ "box": {"x": 0, "y": 0.42, "w": 1, "h": 0.58}, "mask_gradient": {"direction": "to top", "start": 0.45, "end": 1},
+ "animation_in": "fade", "animation_out": "fade"},
+{"id": "lead", "type": "component", "component": "PhraseText", "start": 0.75, "duration": 2.25,
+ "box": {"x": 0.05, "y": 0.625, "w": 0.83, "h": 0.045},
+ "props": {"text": "KIẾM TIỀN CHỈ SAU", "font_file": "asset:a9f4c8afde01", "font_size": 58, "enter": "words", "exit": "drop"}},
+{"id": "key", "type": "component", "component": "PhraseText", "start": 1.15, "duration": 1.85,
+ "box": {"x": 0.05, "y": 0.675, "w": 0.83, "h": 0.085},
+ "props": {"text": "30 NGÀY", "font_file": "asset:d0437071a8aa", "font_size": 140, "color": "#7B61FF", "enter": "blur", "exit": "drop"}}
+```
+`dim` nằm ở track dưới track chữ, vào trước chữ khoảng 0,15 giây.
 
 Sau render, xem khung hình: thấy ô vuông/thiếu dấu → font không đủ tiếng Việt, đổi font có `font_vi`.

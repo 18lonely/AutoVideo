@@ -361,7 +361,7 @@ const Keys: React.FC<{item: TimelineItem; fps: number; player: PlayerRef | null;
 				{num('Độ rõ', 'opacity', 1, 0, 100, 5, '%')}
 			</>}
 			{here && isMedia(item) && num('Âm lượng', 'volume', 1, 0, 400, 5, '%')}
-			{here && prev && <Pick label="Chạy tới mốc" value={here.ease ?? 'smooth'} options={[['smooth', 'Êm hai đầu'], ['linear', 'Đều']]} onChange={(v) => put({ease: v as Keyframe['ease']})} />}
+			{here && prev && <Pick label="Chạy tới mốc" value={here.ease ?? 'smooth'} options={[['smooth', 'Êm hai đầu'], ['linear', 'Đều'], ['out', 'Nhanh rồi hãm']]} onChange={(v) => put({ease: v as Keyframe['ease']})} />}
 		</div>
 	);
 };

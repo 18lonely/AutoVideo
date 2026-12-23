@@ -119,3 +119,36 @@ def test_data_templates_draw_true_proportions():
     assert max(x for x, _ in line) > 0.95
     # danh sách: từng dòng hiện đúng giây đã đặt
     assert len(greens(8.45)) * 2.5 < len(greens(9.9))
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_phrase_text_and_phrase_captions():
+    """Cụm chữ vào dần, rơi xuống lúc ra; phụ đề kiểu phrase chỉ đổi màu cụm quan trọng đúng lúc nói."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Cụm chữ", A)["id"]
+    d = jobs.job_dir(jid)
+    top = {"x": 0, "y": 0.1, "w": 1, "h": 0.2}
+    words = [{"t": w, "s": n * 0.4, "e": n * 0.4 + 0.4} for n, w in enumerate(["bạn", "phải", "bấm", "máy,"])]
+    items = [{"id": e, "type": "component", "component": "PhraseText", "start": n * 2, "duration": 2, "box": top,
+              "props": {"text": "Từ khoá", "enter": e, "exit": "drop", "color": "#00ff00", "font_size": 90, "shadow": False}}
+             for n, e in enumerate(["cut", "letters", "words", "blur"])]
+    items.append({"id": "sub", "type": "component", "component": "WordCaption", "start": 8, "duration": 2, "box": top,
+                  "props": {"words": words, "mode": "phrase", "highlight": ["Bấm máy"], "active_color": "#00ff00",
+                            "stroke_width": 0}})
+    write(d, "timeline.json", {"version": 1, "width": 600, "height": 600, "fps": 30, "background": "#000000",
+                               "tracks": [{"id": "fx", "kind": "overlay", "items": items}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+
+    def greens(sec):
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        return [i // im.width / im.height for i, (r, g, b) in enumerate(im.get_flattened_data()) if g > 150 and r < 110 and b < 110]
+
+    full = len(greens(1))
+    assert full > 1000
+    assert len(greens(0)) > full * 0.9  # bật thẳng: đủ chữ ngay khung đầu
+    for n in (1, 2, 3):
+        assert len(greens(n * 2)) < full * 0.1 and len(greens(n * 2 + 1)) > full * 0.9
+    low = greens(1.8)  # đang rơi: thấp hơn chỗ đứng
+    assert low and sum(low) / len(low) > sum(greens(1)) / full + 0.03
+    assert not greens(8.6) and len(greens(9)) > 500  # "bấm" nói ở giây 0,8 của dòng

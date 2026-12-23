@@ -187,6 +187,8 @@ test('mốc: chạy dần giữa hai mốc, giữ nguyên ngoài hai đầu', ()
 	const keys = [{t: 1, x: 0}, {t: 3, x: 1, ease: 'linear' as const}, {t: 5, x: 0}];
 	assert.deepEqual([0, 1, 1.5, 3, 4, 9].map((t) => sampleKey(keys, 'x', t)), [0, 0, 0.25, 1, 0.5, 0]);
 	assert.equal(sampleKey(keys, 'scale', 2), 1); // không mốc nào đổi cỡ
+	const out = [{t: 0, scale: 1}, {t: 1, scale: 2, ease: 'out' as const}]; // nhanh trước, hãm sau
+	assert.deepEqual([0, 0.5, 1].map((t) => sampleKey(out, 'scale', t)), [1, 1.875, 2]);
 });
 
 test('đặt, sửa, bỏ mốc: các mốc khác không đổi theo', () => {

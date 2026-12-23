@@ -277,10 +277,11 @@
         },
         "ease": {
           "default": "smooth",
-          "description": "Cách chạy từ mốc trước tới mốc này",
+          "description": "Cách chạy từ mốc trước tới mốc này (out = nhanh lúc đầu rồi hãm lại)",
           "enum": [
             "smooth",
-            "linear"
+            "linear",
+            "out"
           ],
           "title": "Ease",
           "type": "string"
@@ -833,7 +834,8 @@
             "push-up",
             "push-down",
             "wipe",
-            "zoom"
+            "zoom",
+            "close"
           ],
           "title": "Type",
           "type": "string"

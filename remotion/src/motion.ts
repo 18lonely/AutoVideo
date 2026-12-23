@@ -14,7 +14,7 @@ export const sampleKey = (keys: Keyframe[] | null | undefined, prop: KeyProp, t:
 	if (n < 0) return own[own.length - 1][prop]!;
 	const [a, b] = [own[n - 1], own[n]];
 	const p = (t - a.t) / (b.t - a.t);
-	return a[prop]! + (b[prop]! - a[prop]!) * (b.ease === 'linear' ? p : p * p * (3 - 2 * p));
+	return a[prop]! + (b[prop]! - a[prop]!) * (b.ease === 'linear' ? p : b.ease === 'out' ? 1 - (1 - p) ** 3 : p * p * (3 - 2 * p));
 };
 export const samplePose = (keys: Keyframe[] | null | undefined, t: number): Pose => ({
 	x: sampleKey(keys, 'x', t), y: sampleKey(keys, 'y', t), scale: sampleKey(keys, 'scale', t),
@@ -64,6 +64,10 @@ export const transitionLook = ({enter, exit}: Pick<Planned, 'enter' | 'exit'>, t
 		const push = PUSH[enter.type];
 		if (push) return {transform: `translate(${push[0] * (1 - smooth(p)) * 100}%, ${push[1] * (1 - smooth(p)) * 100}%)`};
 		if (enter.type === 'wipe') return {clipPath: `inset(0 ${(1 - smooth(p)) * 100}% 0 0)`};
+		if (enter.type === 'close') { // khép từ mép trên và mép dưới vào giữa: chừa một khe hẹp dần cho thấy clip trước
+			const [a, b] = [smooth(p) * 50, 100 - smooth(p) * 50];
+			return {clipPath: `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 0% ${a}%, 100% ${a}%, 100% ${b}%, 0% ${b}%, 0% ${a}%)`};
+		}
 		if (enter.type === 'fade-black') return {opacity: Math.max(0, p * 2 - 1)};
 		if (enter.type === 'zoom') return {opacity: smooth(p), transform: `scale(${1.4 - 0.4 * smooth(p)})`};
 		return {opacity: p};

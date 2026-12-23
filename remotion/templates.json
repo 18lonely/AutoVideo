@@ -52,7 +52,24 @@
       "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 64"},
       "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
       "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 10"},
-      "uppercase": {"type": "boolean", "description": "Viết hoa toàn bộ, mặc định false"}
+      "uppercase": {"type": "boolean", "description": "Viết hoa toàn bộ, mặc định false"},
+      "mode": {"type": "string", "description": "karaoke: tô sáng từng từ (mặc định) | phrase: dòng đứng yên, chỉ đổi màu cụm trong highlight khi nói tới"},
+      "highlight": {"type": "string[]", "description": "Các cụm từ quan trọng (mode=phrase), mỗi cụm phải nằm trọn trong một dòng"},
+      "shadow": {"type": "boolean", "description": "Bóng đổ mềm (dùng khi stroke_width = 0), mặc định false"}
+    }
+  },
+  "PhraseText": {
+    "description": "Một cụm chữ ngắn vào/ra theo lời nói, bóng mềm, không viền. Xếp chồng câu dẫn nhỏ và từ khoá to bằng nhiều item (mỗi item một box, font, màu, giờ hiện riêng).",
+    "props": {
+      "text": {"type": "string", "required": true, "description": "Nội dung; dùng \\n để xuống dòng"},
+      "enter": {"type": "string", "description": "cut (bật thẳng) | letters (từng chữ cái trồi lên) | words (từng từ trồi lên, mặc định) | blur (nhoè thành nét)"},
+      "exit": {"type": "string", "description": "none | fade (mờ, mặc định) | slide (trượt ngang) | drop (rơi khỏi khung, nhoè chuyển động); chạy trong 0,35 giây cuối item"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 80"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt); độ đậm, nghiêng lấy từ chính file font"},
+      "align": {"type": "string", "description": "left | center (mặc định) | right"},
+      "shadow": {"type": "boolean", "description": "Bóng đổ mềm, mặc định true"},
+      "stagger": {"type": "number", "description": "Giây giữa 2 chữ cái (mặc định 0.035) hoặc 2 từ (mặc định 0.13)"}
     }
   },
   "CountUp": {

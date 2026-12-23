@@ -8,6 +8,7 @@ import {CountUp} from './CountUp';
 import {KineticTitle} from './KineticTitle';
 import {LineChart} from './LineChart';
 import {LowerThird} from './LowerThird';
+import {PhraseText} from './PhraseText';
 import {ProgressRing} from './ProgressRing';
 import {WordCaption} from './WordCaption';
 import type {TemplateProps} from './types';
@@ -21,6 +22,7 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	KineticTitle,
 	LineChart,
 	LowerThird,
+	PhraseText,
 	ProgressRing,
 	WordCaption,
 };

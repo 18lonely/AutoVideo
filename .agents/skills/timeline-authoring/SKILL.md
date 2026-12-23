@@ -90,7 +90,8 @@ Track sau nằm **đè lên** track trước. `width/height/fps` phải trùng `
 ## Chuyển động (`keyframes`)
 
 Mỗi mốc có `t` (giây từ đầu item) và các thuộc tính cần đổi: `x`, `y` (dời thêm, 0.1 = 10% khung), `scale` (1 = cỡ gốc),
-`rotate` (độ), `opacity` và `volume` (nhân với giá trị của item). Giữa hai mốc thì chạy dần; `ease`: `smooth` (mặc định) hoặc `linear`.
+`rotate` (độ), `opacity` và `volume` (nhân với giá trị của item). Giữa hai mốc thì chạy dần; `ease`: `smooth` (mặc định), `linear`, hoặc `out`
+(nhanh lúc đầu rồi hãm lại, hợp với zoom nhấn).
 
 ```json
 {"id": "c3", "type": "video", "src": "...", "start": 12, "duration": 4,
@@ -98,6 +99,8 @@ Mỗi mốc có `t` (giây từ đầu item) và các thuộc tính cần đổi
 ```
 - Phóng nhấn vào mặt/sản phẩm: `scale` 1 → 1,15–1,3 trong 0,2–0,4 giây đúng lúc nói từ quan trọng. Phóng quanh tâm khung,
   nên dời `x`, `y` để điểm cần nhìn vào giữa; giữ |x|, |y| ≤ (scale − 1) / 2 để không hở nền.
+- Zoom xong thì đứng yên, không chạy chậm suốt cảnh. Có chữ sắp vào thì lùi ra (1,2 → 1) ngay trước chữ, tiến lại khi chữ ra.
+- Phóng mạnh vào chi tiết (2–3 lần trong 0,5 giây) mà máy quay đang di chuyển: đặt `playback_rate` khoảng 0,4 để chi tiết không trôi khỏi khung.
 - Item có `matte` nằm trên chữ thì phải có **cùng** `keyframes`, `rotation`, `crop` với clip gốc.
 - Sửa nhanh: `uv run va edit <job> c3 'keyframes=[{"t":0,"scale":1},{"t":0.3,"scale":1.2}]' --agent <id>`; bỏ: `keyframes=null`.
 
@@ -112,7 +115,7 @@ sticker, nền), **typography-fonts** (font tiếng Việt), **color-lut** (màu
 
 - **Hook**: 1–3 giây đầu phải có chuyển động / chữ lớn / SFX. Không bắt đầu bằng khung tĩnh.
 - **Ngắt nhịp** khoảng 3–5 giây/lần (đổi cảnh, zoom, chữ mới, SFX). Đặt SFX đúng frame chuyển cảnh.
-- **Chữ** nằm trong safe_area của nền tảng; chữ trắng nên có `stroke_width` 6–10 hoặc `background` để đọc được trên mọi nền.
+- **Chữ** nằm trong safe_area của nền tảng; chữ trắng nên có `stroke_width` 6–10 hoặc `background` để đọc được trên mọi nền (trừ `PhraseText`, xem **typography-fonts**).
   Mỗi dòng ngắn, ≤ 2 dòng.
 - **Âm thanh**: voice luôn rõ nhất; nhạc nền luôn có `duck: {}`; không để SFX chồng lên từ quan trọng.
 - Mọi item phải nằm trong tổng thời lượng mong muốn; không để khoảng trống đen trên track main.

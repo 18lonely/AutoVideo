@@ -62,7 +62,8 @@ def test_render_motion(tmp_path):
             color("mix", 2, "#00ff00", transition={"type": "dissolve", "duration": 0.6}),
             pic("crop", 3, crop={"x": 0.5, "w": 0.5}),
             pic("flip", 4, fit="contain", flip_h=True),
-            color("bg", 5, "#000000")]},
+            color("bg", 5, "#000000"),
+            color("shut", 6, "#ffffff", transition={"type": "close", "duration": 0.6})]},
         {"id": "fx", "kind": "overlay", "items": [
             color("k", 5, "#ffffff", box={"x": 0.4, "y": 0.4, "w": 0.2, "h": 0.2}, rotation=90,
                   keyframes=[{"t": 0, "x": -0.3}, {"t": 0.8, "x": 0.3, "ease": "linear"}])]}]})
@@ -92,4 +93,9 @@ def test_render_motion(tmp_path):
     # ô 54x96 xoay 90° thành 96x54: rộng ra hai bên, thấp lại
     near(f(0.8 - 0.15, 0.5), (255, 255, 255))
     near(f(0.8, 0.5 + 0.08), (0, 0, 0))
+    f = at(6.3)  # khép nửa chừng: trắng ở mép trên và dưới, giữa còn cảnh cũ
+    near(f(0.5, 0.1), (255, 255, 255))
+    near(f(0.5, 0.9), (255, 255, 255))
+    near(f(0.1, 0.5), (0, 0, 0))
+    near(at(6.8)(0.1, 0.5), (255, 255, 255))
     assert media.loudness_lufs(out, 1.1, 0.8) in (None, -70.0)  # tiếng clip trước không lọt qua điểm cắt

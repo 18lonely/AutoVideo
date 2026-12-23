@@ -219,7 +219,8 @@ class Keyframe(_Base):
     rotate: float | None = Field(default=None, ge=-3600, le=3600, description="Xoay thêm (độ)")
     opacity: float | None = Field(default=None, ge=0, le=1, description="Nhân với opacity của item")
     volume: float | None = Field(default=None, ge=0, le=4, description="Nhân với volume của item (video/audio)")
-    ease: Literal["smooth", "linear"] = Field(default="smooth", description="Cách chạy từ mốc trước tới mốc này")
+    ease: Literal["smooth", "linear", "out"] = Field(default="smooth", description="Cách chạy từ mốc trước tới mốc này "
+                                                    "(out = nhanh lúc đầu rồi hãm lại)")
 
 
 class Crop(_Base):
@@ -248,7 +249,8 @@ class Grade(_Base):
 class Transition(_Base):
     """Chuyển cảnh từ clip liền trước trên cùng track sang item này, bắt đầu đúng điểm cắt. Không đổi thời gian của
     clip nào: hình clip trước chạy tiếp (tắt tiếng), hết file thì đứng ở khung cuối."""
-    type: Literal["dissolve", "fade-black", "push-left", "push-right", "push-up", "push-down", "wipe", "zoom"] = "dissolve"
+    type: Literal["dissolve", "fade-black", "push-left", "push-right", "push-up", "push-down", "wipe", "zoom",
+                  "close"] = "dissolve"
     duration: float = Field(default=0.5, ge=0.1, le=3)
 
 

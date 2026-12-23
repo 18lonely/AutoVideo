@@ -24,6 +24,7 @@ không lệch: hình clip trước chạy tiếp sau điểm cắt (tắt tiến
 | `push-left` / `push-right` / `push-up` / `push-down` | Liệt kê, so sánh, nhịp nhanh (0,25–0,4 giây, kèm whoosh) |
 | `wipe` | Trước/sau |
 | `zoom` | Đi sâu vào chi tiết, năng lượng cao |
+| `close` | Cảnh mới khép từ mép trên và dưới vào giữa (0,3–0,4 giây): hết một đoạn cắt nhanh, sang cảnh khác hẳn. Không dùng giữa hai cảnh cùng một khuôn mặt, vệt khép cắt ngang mặt |
 
 - Phần chạy tiếp lấy ngay sau chỗ cắt của clip trước: nếu ở đó là câu vấp hay ekip thì dùng thời lượng ngắn (≤ 0,3 giây) hoặc cắt thẳng.
 - `transition` thay cho `animation_out` của clip trước và `animation_in` của clip sau.

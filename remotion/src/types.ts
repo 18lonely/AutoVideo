@@ -6,11 +6,11 @@ export type Box = {x: number; y: number; w: number; h: number};
 
 export type Keyframe = {
 	t: number; x?: number | null; y?: number | null; scale?: number | null; rotate?: number | null; opacity?: number | null; volume?: number | null;
-	ease?: 'smooth' | 'linear';
+	ease?: 'smooth' | 'linear' | 'out';
 };
 export type Crop = {x: number; y: number; w: number; h: number};
 export type Grade = {brightness?: number; contrast?: number; saturation?: number; temperature?: number; tint?: number}; // -1..1
-export type Transition = {type: 'dissolve' | 'fade-black' | 'push-left' | 'push-right' | 'push-up' | 'push-down' | 'wipe' | 'zoom'; duration: number};
+export type Transition = {type: 'dissolve' | 'fade-black' | 'push-left' | 'push-right' | 'push-up' | 'push-down' | 'wipe' | 'zoom' | 'close'; duration: number};
 
 export type TimelineItem = {
 	id: string;

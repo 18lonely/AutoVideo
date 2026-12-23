@@ -28,8 +28,9 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 |---|---|
 | `AlongLine` | Chữ chạy xiên theo đường nét trong cảnh (chân xe…), có keyframe bám camera — xem skill **text-in-scene** |
 | `KineticTitle` | Hook, câu chốt: từng từ bật lên (`style`: pop / rise / blur), tô màu từ khoá, `line_scale` phân cấp cỡ chữ từng dòng (vd `[0.6, 1.75, 1.05]`: dòng dẫn nhỏ, cụm chính thật to) |
+| `PhraseText` | Một cụm chữ vào/ra theo lời nói, bóng mềm, không viền. `enter`: cut / letters / words / blur; `exit`: none / fade / slide / drop (0,35 giây cuối item). Xếp chồng câu dẫn nhỏ + từ khoá to = nhiều item, mỗi item một `box`, font, `start` — xem skill **typography-fonts** |
 | `LowerThird` | Tên người nói, nguồn, mốc thời gian; tự thu về 0,5 giây trước khi hết item |
-| `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json` |
+| `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json`. `mode: "phrase"` + `highlight`: dòng đứng yên, chỉ cụm quan trọng đổi màu khi nói tới |
 | `CountUp` | Một con số lớn chạy lên: `value`, `prefix`/`suffix` ("$", "+", " triệu"), `title` chú thích |
 | `ProgressRing` | Một tỉ lệ phần trăm: `percent`, `title`. Đặt trong `box` gần vuông |
 | `BarChart` | So sánh 2–6 mục: `labels`, `values`, `highlight` tô nổi mục chính |
