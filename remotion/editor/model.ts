@@ -1,5 +1,5 @@
 // Dữ liệu và các phép sửa timeline (hàm thuần, không đụng giao diện).
-import type {FontRef, TimelineData, TimelineItem, Track} from '../src/types';
+import type {Box, FontRef, TimelineData, TimelineItem, Track} from '../src/types';
 
 export type Access = {
 	editable: boolean;
@@ -9,7 +9,7 @@ export type Access = {
 	holder_seen: string | null;
 	holder_active: boolean;
 };
-export type Sources = Record<string, {name: string; duration: number | null}>;
+export type Sources = Record<string, {name: string; duration: number | null; audio?: boolean}>;
 export type Staged = {timeline: TimelineData; fonts: FontRef[]};
 export type OpenJob = {
 	id: string;
@@ -19,6 +19,13 @@ export type OpenJob = {
 	staged: Staged;
 	sources: Sources;
 	access: Access;
+	safe: Safe | null;
+};
+export type Safe = {top: number; bottom: number; left: number; right: number};
+/** Một file trong kho hoặc của riêng video này. preset: thiết lập cần có để file hiện đúng (nền đen, phông xanh, trong suốt). */
+export type MediaRow = {
+	src: string; name: string; kind: 'video' | 'image' | 'audio' | 'lut'; duration?: number; width?: number; height?: number;
+	thumb?: string; url?: string; preset: Partial<TimelineItem>; sticker?: boolean;
 };
 export type JobRow = {id: string; title: string; pipeline: string; step: string; holder: string | null; has_timeline: boolean};
 export type HistoryRow = {version: number; at: string; agent: string; label: string; changes: string[]};
@@ -211,6 +218,143 @@ export const splitAt = (t: TimelineData, ids: Set<string>, at: number): {timelin
 	};
 	return {timeline: {...t, tracks: t.tracks.map((tr) => ({...tr, items: tr.items.flatMap(halves)}))}, created};
 };
+// ---- Thêm, dán, chuyển hàng
+
+const overlaps = (a: TimelineItem, b: TimelineItem) => a.start < b.start + b.duration - EPS && b.start < a.start + a.duration - EPS;
+const free = (tr: Track, item: TimelineItem) => !tr.items.some((i) => overlaps(i, item));
+const fresh = (used: Set<string>, base: string) => {
+	const stem = base.replace(/_\d+$/, '');
+	let n = 2;
+	let id = used.has(base) ? '' : base;
+	while (!id) id = used.has(`${stem}_${n}`) ? (n++, '') : `${stem}_${n}`;
+	used.add(id);
+	return id;
+};
+
+/** Hàng nào nhận được mục nào: tiếng ở hàng tiếng, chữ không vào hàng video chính. */
+export const accepts = (t: TimelineData, tr: Track, i: TimelineItem) =>
+	(tr.kind === 'audio') === (i.type === 'audio') && !(tr === mainTrack(t) && (i.type === 'text' || i.type === 'component'));
+
+/** Thêm một hàng trống. Lớp phủ nằm dưới chữ, chữ nằm trên cùng. */
+export const addTrack = (t: TimelineData, kind: Track['kind'], base: string): {timeline: TimelineData; id: string} => {
+	const id = fresh(new Set(t.tracks.map((tr) => tr.id)), base);
+	const at = t.tracks.findIndex((tr) => tr.kind === 'audio' || (kind === 'overlay' && tr.kind === 'text'));
+	const pos = kind === 'audio' || at < 0 ? t.tracks.length : at;
+	return {timeline: {...t, tracks: [...t.tracks.slice(0, pos), {id, kind, items: []}, ...t.tracks.slice(pos)]}, id};
+};
+
+/** Chuyển mục sang hàng khác, giữ nguyên thời gian. */
+export const moveToTrack = (t: TimelineData, ids: Set<string>, track: string): TimelineData => {
+	const moving = allItems(t).filter((i) => ids.has(i.id));
+	return {...t, tracks: t.tracks.map((tr) => {
+		if (tr.id === track) return {...tr, items: [...tr.items.filter((i) => !ids.has(i.id)), ...moving]};
+		return tr.items.some((i) => ids.has(i.id)) ? {...tr, items: tr.items.filter((i) => !ids.has(i.id))} : tr;
+	})};
+};
+
+/** Đặt mục mới vào hàng `prefer` nếu còn chỗ trống, không thì hàng cùng loại, không nữa thì tạo hàng mới. */
+export const place = (t: TimelineData, item: TimelineItem, kind: Track['kind'], prefer: string): {timeline: TimelineData; id: string} => {
+	const id = fresh(new Set(allItems(t).map((i) => i.id)), item.id);
+	const next = {...item, id, start: r3(Math.max(0, item.start)), duration: r3(item.duration)};
+	const ok = (tr: Track) => accepts(t, tr, next) && free(tr, next) && !tr.hidden && !tr.muted;
+	const same = (tr: Track) => tr.kind === kind && tr !== mainTrack(t) && !tr.items.some(isCaption) && !tr.items.some((i) => i.duck);
+	let track = t.tracks.find((tr) => tr.id === prefer && ok(tr))?.id ?? t.tracks.find((tr) => same(tr) && ok(tr))?.id;
+	let timeline = t;
+	if (!track) ({timeline, id: track} = addTrack(t, kind, prefer));
+	return {timeline: {...timeline, tracks: timeline.tracks.map((tr) => (tr.id === track ? {...tr, items: [...tr.items, next]} : tr))}, id};
+};
+
+/** Chèn clip vào hàng video chính, ở chỗ nối gần `at` nhất, rồi đẩy mọi thứ phía sau ra. */
+export const insertMain = (t: TimelineData, item: TimelineItem, at: number, src: Sources): {timeline: TimelineData; id: string} => {
+	const main = mainTrack(t);
+	if (!main) return place(t, {...item, start: 0}, 'video', 'main');
+	const cuts = [...new Set([0, ...main.items.flatMap((i) => [i.start, i.start + i.duration])])]
+		.filter((c) => !main.items.some((i) => i.start < c - EPS && i.start + i.duration > c + EPS));
+	const cut = cuts.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a));
+	const mainEnd = Math.max(0, ...main.items.map((i) => i.start + i.duration));
+	const last = allItems(t).length ? endOf(t) : 0;
+	const id = fresh(new Set(allItems(t).map((i) => i.id)), item.id);
+	const next = {...item, id, start: r3(cut), duration: r3(item.duration)};
+	const push = (i: TimelineItem): TimelineItem => {
+		if (cut < mainEnd - EPS && i.start >= cut - EPS && !i.duck) return shift(i, next.duration);
+		const end = i.start + i.duration;
+		if (i.type === 'audio' && end >= last - 0.05 && (i.duck ? end > cut - EPS : end > cut + EPS)) return applyDrag(i, 'right', clampDelta([i], 'right', next.duration, src));
+		return i;
+	};
+	return {id, timeline: {...t, tracks: t.tracks.map((tr) => {
+		const items = tr.items.map(push);
+		return {...tr, items: tr === main ? [...items, next].sort((a, b) => a.start - b.start) : items};
+	})}};
+};
+
+export type Clip = {track: string; kind: Track['kind']; main: boolean; item: TimelineItem};
+export const copyItems = (t: TimelineData, ids: Set<string>): Clip[] =>
+	t.tracks.flatMap((tr) => tr.items.filter((i) => ids.has(i.id)).map((item) => ({track: tr.id, kind: tr.kind, main: tr === mainTrack(t), item})));
+
+/** Dán ở vạch thời gian, giữ khoảng cách giữa các mục. Một clip chính khi đang bật tự dồn thì chèn vào hàng chính. */
+export const pasteItems = (t: TimelineData, clips: Clip[], at: number, ripple: boolean, src: Sources): {timeline: TimelineData; created: string[]} => {
+	if (clips.length === 1 && clips[0].main && ripple) {
+		const r = insertMain(t, clips[0].item, at, src);
+		return {timeline: r.timeline, created: [r.id]};
+	}
+	const from = Math.min(...clips.map((c) => c.item.start));
+	const created: string[] = [];
+	let timeline = t;
+	for (const c of clips) {
+		const kind = c.main ? 'overlay' : c.kind;
+		const r = place(timeline, {...c.item, start: at + c.item.start - from}, kind, c.track);
+		timeline = r.timeline;
+		created.push(r.id);
+	}
+	return {timeline, created};
+};
+
+/** Đổi tốc độ, giữ nguyên phần hình được dùng. Clip chính khi tự dồn: chữ và tiếng trong clip dời theo đúng lúc nói. */
+export const setSpeed = (t: TimelineData, id: string, rate: number, ripple: boolean, src: Sources): TimelineData => {
+	const clip = allItems(t).find((i) => i.id === id)!;
+	const f = (clip.playback_rate ?? 1) / rate;
+	const speed = (i: TimelineItem) => ({...i, playback_rate: rate === 1 ? undefined : rate, duration: r3(i.duration * f)});
+	if (!ripple || !isMain(t, id)) return mapItems(t, new Set([id]), speed);
+	const a = clip.start;
+	const b = a + clip.duration;
+	const delta = r3(clip.duration * f) - clip.duration;
+	const last = endOf(t);
+	const origin = (i: TimelineItem) => i.start - (i.trim_start ?? 0) / (i.playback_rate ?? 1);
+	const fit = (i: TimelineItem): TimelineItem => {
+		if (i.id === id) return speed(i);
+		if (i.start >= b - EPS) return shift(i, delta);
+		const end = i.start + i.duration;
+		if (i.start < a - EPS || i.duck) return i.duck && end >= last - 0.05 ? applyDrag(i, 'right', clampDelta([i], 'right', delta, src)) : i;
+		const moved = shift(i, (i.start - a) * (f - 1));
+		// bản sao của chính clip này (chủ thể đã tách nằm trên chữ) phải chạy cùng tốc độ
+		if (i.type === 'video' && i.src === clip.src && (i.playback_rate ?? 1) === (clip.playback_rate ?? 1) && Math.abs(origin(i) - origin(clip)) < 0.02) return speed(moved);
+		if (isCaption(i)) return {...moved, duration: r3(i.duration * f), props: {...i.props, words: words(i).map((w) => ({...w, s: r3(w.s * f), e: r3(w.e * f)}))}};
+		// hình và chữ hiện trong đúng đoạn cũ của clip; tiếng động giữ nguyên độ dài
+		return i.type === 'audio' ? moved : applyDrag(moved, 'right', clampDelta([moved], 'right', i.duration * (f - 1), src));
+	};
+	return {...t, tracks: t.tracks.map((tr) => ({...tr, items: tr.items.map(fit)}))};
+};
+
+// ---- Vị trí trên khung hình
+
+/** Khung đang chiếm trên hình. Chữ thường không đặt vị trí riêng thì nằm trong lề có sẵn. */
+export const boxOf = (i: TimelineItem): Box => i.box ?? (i.type === 'text' ? {x: 0.06, y: 0.12, w: 0.88, h: 0.76} : {x: 0, y: 0, w: 1, h: 1});
+/** Chữ theo đường có toạ độ tính trên toàn khung nên không kéo được. */
+export const canPlace = (i: TimelineItem) => i.type !== 'audio' && i.component !== 'AlongLine';
+const within = (n: number, lo: number, hi: number) => Math.round(Math.max(lo, Math.min(hi, n)) * 10000) / 10000;
+
+export const moveBox = (b: Box, dx: number, dy: number): {box: Box; snapX: boolean; snapY: boolean} => {
+	const snap = (pos: number, size: number) => Math.abs(pos + size / 2 - 0.5) < 0.012;
+	const [x, y] = [b.x + dx, b.y + dy];
+	const [snapX, snapY] = [snap(x, b.w), snap(y, b.h)];
+	return {box: {...b, x: within(snapX ? 0.5 - b.w / 2 : x, -1, 2), y: within(snapY ? 0.5 - b.h / 2 : y, -1, 2)}, snapX, snapY};
+};
+/** Phóng quanh tâm, giữ tỉ lệ. */
+export const scaleBox = (b: Box, k: number): Box => {
+	const f = Math.max(0.02 / Math.min(b.w, b.h), Math.min(3 / Math.max(b.w, b.h), k));
+	return {x: within(b.x + (b.w * (1 - f)) / 2, -1, 2), y: within(b.y + (b.h * (1 - f)) / 2, -1, 2), w: within(b.w * f, 0.001, 3), h: within(b.h * f, 0.001, 3)};
+};
+
 /** Chữ động chạy lại từ đầu ở mỗi mục, tách ra sẽ hiện hai lần. */
 export const canSplit = (i: TimelineItem) => i.type !== 'component' || isCaption(i);
 
@@ -243,10 +387,10 @@ export const preview = (raw: TimelineData, staged: TimelineData): TimelineData =
 		tracks: raw.tracks.map((tr) => ({
 			...tr,
 			items: tr.items.flatMap((i) => {
-				const s = ready.get(i.id) ?? (i.src && plain(i) ? twins.get(file(i)) : isCaption(i) ? i : undefined);
+				const s = ready.get(i.id) ?? (!i.src ? i : plain(i) ? twins.get(file(i)) : undefined); // chữ mới thêm hiện ngay
 				if (!s) return [];
 				const out = {...s, id: i.id} as Record<string, unknown>;
-				if (isMedia(i) && plain(i)) out.trim_start = i.trim_start ?? 0;
+				if (isMedia(i) && plain(i)) Object.assign(out, {trim_start: i.trim_start ?? 0, playback_rate: i.playback_rate ?? 1});
 				for (const k of LIVE) {
 					if (i[k] === undefined) delete out[k];
 					else out[k] = i[k];

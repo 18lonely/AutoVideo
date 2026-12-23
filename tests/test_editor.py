@@ -129,3 +129,51 @@ def test_only_own_page_can_write_and_no_path_escape(web, job):
 def test_job_list(web, job):
     [row] = web.get("/api/jobs").json()
     assert row["id"] == job and row["has_timeline"] and row["step"] == "Chọn nền tảng và ngôn ngữ"
+
+
+def upload(web, job, name, data):
+    return web.post(f"/api/jobs/{job}/upload?name={name}", content=data,
+                    headers={**HEAD, "content-type": "application/octet-stream"})
+
+
+def test_upload_wave_and_own_files(web, job, tmp_path):
+    wav = tmp_path / "a.wav"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "sine=440:duration=1", "-af",
+                    "volume='if(lt(t,0.5),0,4)':eval=frame", str(wav)], check=True)
+    data = wav.read_bytes()
+    assert "giữ" in upload(web, job, "a.wav", data).json()["error"]  # AI đang giữ thì chưa thêm được
+    post(web, f"/api/jobs/{job}/take", {"force": True})
+    assert web.post(f"/api/jobs/{job}/upload?name=a.wav", content=data).status_code == 403
+    media = jobs.job_dir(job) / "media"
+    src = upload(web, job, "..%2F..%2FNhạc nền.wav", data).json()["src"]
+    again = upload(web, job, "Nhạc nền.wav", data).json()["src"]
+    assert src != again and {f"media/{p.name}" for p in media.iterdir()} == {src, again}
+    assert upload(web, job, "x.exe", data).status_code == 400
+    r = upload(web, job, "hong.mp4", b"khong phai video")
+    assert r.status_code == 400 and r.json()["error"] == "File hỏng hoặc không phải video, ảnh, âm thanh"
+    assert len(list(media.iterdir())) == 2  # file hỏng không để lại gì
+
+    rows = web.get(f"/api/jobs/{job}/media").json()
+    assert {r["src"] for r in rows} == {src, again} and rows[0]["kind"] == "audio" and rows[0]["duration"] == pytest.approx(1, abs=0.05)
+    assert web.get(rows[0]["url"]).content == data
+    assert web.get(f"/api/jobs/{job}/media/file?src=state.json").status_code == 404
+
+    doc = web.get(f"/api/jobs/{job}").json()
+    doc["timeline"]["tracks"].append({"id": "sfx", "kind": "audio", "items": [
+        {"id": "a1", "type": "audio", "src": src, "start": 0, "duration": 1}]})
+    r = post(web, f"/api/jobs/{job}/save", {"base": doc["rev"], "timeline": doc["timeline"]}).json()
+    assert r["sources"][src]["audio"]
+    w = web.get(f"/api/jobs/{job}/wave/a1").json()
+    assert len(w["peaks"]) == pytest.approx(w["rate"], abs=2) and max(w["peaks"][:20]) == 0 and min(w["peaks"][30:45]) > 20
+    assert web.get(f"/api/jobs/{job}/wave/t1").status_code == 400
+
+
+def test_library_presets(web, monkeypatch):
+    def fake(query, kind, limit):
+        base = {"kind": kind, "path": "D:/kho/x.mp4", "id": "1", "src": "asset:1", "duration": 1.0}
+        return [{**base, "category": c, "flags": f} for c, f in (
+            ("video/transitions/light-leak", ["dark_bg"]), ("video/transitions/greenscreen", ["greenscreen"]),
+            ("video/transitions/vehicle-swipe", ["alpha"]), ("video/footage/broll", ["dark_bg", "greenscreen"]))]
+    monkeypatch.setattr("videoauto.assets.search", fake)
+    rows = web.get("/api/library?kind=video").json()
+    assert [r["preset"] for r in rows] == [{"blend": "screen"}, {"chroma_key": {}}, {"transparent": True}, {}]

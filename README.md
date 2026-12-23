@@ -47,6 +47,8 @@ uv run pytest
   đang sửa thì AI không ghi được; xong thì bấm "Trả lại cho AI". Lần đầu trên máy mới: `npm install --prefix remotion`.
   Phím S (nút "Tách đôi") tách clip ở vạch thời gian. Khi "Tự dồn" bật, cắt mép hoặc xoá clip ở hàng Video chính thì phía
   sau tự dồn lên, chữ và tiếng dời theo; chữ của đoạn bị bỏ cũng mất theo (Ctrl+Z để lấy lại).
+  Mục "Thêm": thêm chữ, hình và tiếng từ kho hoặc file trên máy (được chép vào `jobs/<id>/media/`). Bấm vào khung hình để
+  chọn, kéo để dời, kéo góc để phóng. Ctrl+C, Ctrl+V để chép và dán; kéo clip lên xuống để chuyển hàng.
 - `va studio <job>`: mở Remotion Studio để xem timeline, không cần render. Để cửa sổ này mở, agent sửa gì thì
   Studio tự cập nhật và cửa sổ lệnh in ra thay đổi. Chỉnh trực tiếp trong Studio không được lưu.
 - `va diff <job>`: timeline vừa đổi gì; `va diff <job> --list`: các bản đã lưu, agent nào sửa.

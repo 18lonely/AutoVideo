@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {TimelineData, TimelineItem} from '../src/types.ts';
-import {allItems, clampDelta, preview, retext, rippleDelete, rippleTrim, splitAt} from './model.ts';
+import {
+	accepts, allItems, boxOf, clampDelta, copyItems, insertMain, moveBox, moveToTrack, pasteItems, place, preview, retext, rippleDelete, rippleTrim, scaleBox,
+	setSpeed, splitAt,
+} from './model.ts';
 
 const src = {a: {name: 'a.mp4', duration: 12}, m: {name: 'm.mp3', duration: 40}};
 const cap = (id: string, start: number, duration: number): TimelineItem => ({
@@ -98,4 +101,80 @@ test('xem trước dùng file máy chủ đã chuẩn bị nhưng theo thời gi
 	const ready = make();
 	ready.tracks[1].items[0] = {...ready.tracks[1].items[0], src: 'media/tach.webm', trim_start: 0};
 	assert.equal(preview(keyed, ready).tracks[1].items[0].trim_start, 0);
+});
+
+const track = (t: TimelineData, id: string) => t.tracks.find((tr) => tr.items.some((i) => i.id === id))?.id;
+const item = (id: string, type: TimelineItem['type'], start: number, duration: number): TimelineItem => ({id, type, start, duration, ...(type === 'text' ? {text: 'x'} : {src: 'a'})});
+
+test('thêm mục: dùng hàng còn chỗ, hết chỗ thì tạo hàng mới đúng lớp', () => {
+	const sfx = place(make(), item('x1', 'audio', 3, 1), 'audio', 'sfx');
+	assert.deepEqual([sfx.id, track(sfx.timeline, sfx.id)], ['x1_2', 'sfx']);
+	// trùng giờ với tiếng đang có: hàng mới, không chui vào hàng nhạc nền
+	const busy = place(make(), item('x', 'audio', 7.6, 1), 'audio', 'sfx');
+	assert.equal(track(busy.timeline, 'x'), 'sfx_2');
+	// lớp phủ nằm trên video, dưới chữ; chữ mới không vào hàng phụ đề và nằm trên cùng
+	assert.deepEqual(place(make(), item('o', 'image', 1, 2), 'overlay', 'overlay').timeline.tracks.map((t) => t.id), ['main', 'over', 'overlay', 'subs', 'sfx', 'music']);
+	assert.deepEqual(place(make(), item('w', 'text', 5, 2), 'text', 'text').timeline.tracks.map((t) => t.id), ['main', 'over', 'subs', 'text', 'sfx', 'music']);
+});
+
+test('chèn vào video chính: ở chỗ nối gần nhất, phía sau bị đẩy, nhạc dài thêm', () => {
+	const {timeline: t, id} = insertMain(make(), item('new', 'video', 0, 3), 9, src);
+	assert.deepEqual(t.tracks[0].items.map((i) => i.id), ['c1', id, 'c2', 'c3']);
+	assert.deepEqual(starts(t, id, 'c2', 'c3', 's3', 's4', 'x2'), [10, 13, 18, 8, 13, 19]);
+	assert.deepEqual(at(t, 'm'), [0, 23, 0]);
+	const first = insertMain(make(), item('new', 'video', 0, 3), 0.4, src).timeline;
+	assert.deepEqual([at(first, 'new'), at(first, 'c1'), at(first, 's1'), at(first, 'm')], [[0, 3, 0], [3, 10, 1], [3, 2, 0], [0, 23, 0]]);
+	const end = insertMain(make(), item('new', 'video', 0, 3), 30, src).timeline;
+	assert.deepEqual([at(end, 'new'), at(end, 'c3')], [[20, 3, 0], [15, 5, 0]]);
+});
+
+test('sao chép và dán: giữ khoảng cách, id mới, clip chính chèn vào hàng chính khi tự dồn', () => {
+	const t = make();
+	const r = pasteItems(t, copyItems(t, new Set(['x1', 's3'])), 12, true, src);
+	assert.deepEqual(starts(r.timeline, ...r.created).sort(), [12, 12.5]);
+	assert.equal(new Set(allItems(r.timeline).map((i) => i.id)).size, allItems(t).length + 2);
+	const main = pasteItems(t, copyItems(t, new Set(['c2'])), 15, true, src);
+	assert.deepEqual(main.timeline.tracks[0].items.map((i) => i.start), [0, 10, 15, 20]);
+	const over = pasteItems(t, copyItems(t, new Set(['c2'])), 7, false, src);
+	assert.equal(track(over.timeline, over.created[0]), 'over');
+	assert.deepEqual(starts(over.timeline, 'c1', 'c2', 'c3'), [0, 10, 15]);
+});
+
+test('chuyển hàng: tiếng chỉ vào hàng tiếng, chữ không vào video chính', () => {
+	const t = make();
+	const [main, over, subs, sfx, music] = t.tracks;
+	assert.deepEqual([main, over, subs, sfx, music].map((tr) => accepts(t, tr, sfx.items[0])), [false, false, false, true, true]);
+	assert.deepEqual([main, over, subs, sfx].map((tr) => accepts(t, tr, subs.items[0])), [false, true, true, false]);
+	const moved = moveToTrack(t, new Set(['copy']), 'subs');
+	assert.deepEqual([track(moved, 'copy'), at(moved, 'copy'), moved.tracks[1].items.length], ['subs', [0, 6, 1], 0]);
+});
+
+test('đổi tốc độ: chữ vẫn khớp lời, phía sau dồn lên, bản tách chủ thể chạy cùng', () => {
+	const t = setSpeed(make(), 'c1', 2, true, src);
+	assert.deepEqual(at(t, 'c1'), [0, 5, 1]);
+	assert.deepEqual([at(t, 'copy'), allItems(t).find((i) => i.id === 'copy')!.playback_rate], [[0, 3, 1], 2]);
+	assert.deepEqual([at(t, 's2'), at(t, 's3')], [[1, 1, 0], [4, 1, 0]]);
+	assert.deepEqual((allItems(t).find((i) => i.id === 's2')!.props!.words as {s: number}[])[1].s, 0.5);
+	assert.deepEqual(starts(t, 'c2', 's4', 'x1', 'x2'), [5, 5, 3.75, 11]);
+	assert.deepEqual(at(t, 'm'), [0, 15, 0]);
+	// chữ đang hiện tới hết clip thì vẫn dừng đúng cuối clip
+	const titled = place(make(), item('w', 'text', 16, 4), 'text', 'text').timeline;
+	assert.deepEqual(at(setSpeed(titled, 'c3', 2, true, src), 'w'), [15.5, 2, 0]);
+	const back = setSpeed(t, 'c1', 1, true, src);
+	assert.deepEqual([at(back, 'c1'), at(back, 's2'), at(back, 'c3'), at(back, 'm')], [[0, 10, 1], [2, 2, 0], [15, 5, 0], [0, 20, 0]]);
+	assert.deepEqual(at(setSpeed(make(), 'c1', 2, false, src), 'c2'), [10, 5, 2]);
+});
+
+test('kéo và phóng trên khung hình', () => {
+	assert.deepEqual(boxOf(item('w', 'text', 0, 1)), {x: 0.06, y: 0.12, w: 0.88, h: 0.76});
+	const b = {x: 0.1, y: 0.1, w: 0.4, h: 0.2};
+	assert.deepEqual(moveBox(b, 0.195, 0.1), {box: {x: 0.3, y: 0.2, w: 0.4, h: 0.2}, snapX: true, snapY: false});
+	assert.deepEqual(scaleBox(b, 2), {x: -0.1, y: 0, w: 0.8, h: 0.4});
+	assert.ok(scaleBox(b, 99).w <= 3 && scaleBox(b, 0).h > 0);
+});
+
+test('chữ mới thêm hiện ngay, không chờ máy chủ', () => {
+	const {timeline, id} = place(make(), {...item('w', 'text', 5, 2), style: {font_file: 'asset:1'}}, 'text', 'text');
+	const shown = allItems(preview(timeline, make())).find((i) => i.id === id);
+	assert.deepEqual([shown?.text, shown?.style], ['x', {}]);
 });

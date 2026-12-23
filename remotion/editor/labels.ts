@@ -21,6 +21,10 @@ export const ANIM: [string, string][] = [
 	['none', 'Không'], ['fade', 'Mờ dần'], ['slide-up', 'Trượt lên'], ['pop', 'Bật nảy'], ['zoom-in', 'Phóng chậm'],
 ];
 
+export const BLEND: [string, string][] = [
+	['normal', 'Bình thường'], ['screen', 'Bỏ nền đen'], ['multiply', 'Bỏ nền trắng'], ['overlay', 'Phủ tương phản'], ['lighten', 'Lấy phần sáng'], ['plus-lighter', 'Cộng sáng'],
+];
+
 export const OPTIONS: Record<string, [string, string][]> = {
 	'KineticTitle.style': [['pop', 'Bật nảy'], ['rise', 'Trồi lên'], ['blur', 'Nhoè rồi rõ']],
 	'AlongLine.side': [['below', 'Dưới đường'], ['above', 'Trên đường']],
@@ -28,9 +32,12 @@ export const OPTIONS: Record<string, [string, string][]> = {
 
 const TRACK: Record<string, string> = {
 	main: 'Video chính', fx: 'Hiệu ứng', text: 'Chữ', subs: 'Phụ đề', titles: 'Chữ nhấn', voice: 'Giọng đọc', sfx: 'Âm thanh nhấn',
-	music: 'Nhạc nền', bg: 'Nền', intro_title: 'Chữ mở đầu', intro_dim: 'Lớp tối mở đầu', intro_subject: 'Người mở đầu',
+	music: 'Nhạc nền', overlay: 'Lớp phủ', bg: 'Nền', intro_title: 'Chữ mở đầu', intro_dim: 'Lớp tối mở đầu', intro_subject: 'Người mở đầu',
 };
-export const trackName = (id: string) => TRACK[id] ?? id;
+export const trackName = (id: string) => {
+	const m = /^(.+)_(\d+)$/.exec(id); // hàng thêm từ giao diện: "text_2"
+	return TRACK[id] ?? (m && TRACK[m[1]] ? `${TRACK[m[1]]} ${m[2]}` : id);
+};
 
 export const KIND: Record<string, string> = {video: 'Video', image: 'Ảnh', audio: 'Âm thanh', text: 'Chữ', color: 'Màu nền', component: 'Chữ động'};
 

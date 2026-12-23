@@ -2,12 +2,16 @@ import {useEffect, useId, useState} from 'react';
 import type {TimelineData, TimelineItem} from '../src/types';
 import type {Commit, TrimMain} from './App';
 import {Icon} from './icons';
-import {ANIM, FIELD, OPTIONS, itemName, kindName} from './labels';
-import {allItems, api, applyDrag, clampDelta, clock, isCaption, isMedia, mapItems, retext, setPath, words, type Manifest, type Sources} from './model';
+import {ANIM, BLEND, FIELD, OPTIONS, itemName, kindName, trackName} from './labels';
+import {
+	accepts, addTrack, allItems, api, applyDrag, clampDelta, clock, isCaption, isMedia, mapItems, moveToTrack, retext, setPath, setSpeed, words, type Manifest, type MediaRow,
+	type Sources,
+} from './model';
 
 type Props = {
 	timeline: TimelineData; sources: Sources; selected: string[]; manifest: Manifest; editable: boolean; commit: Commit; onDelete: () => void;
 	trimMain: (id: string) => TrimMain | null; // có = clip chính đang bật tự dồn
+	everyCaption: boolean; onEveryCaption: (v: boolean) => void;
 };
 type Put = (path: string, value: unknown) => void;
 
@@ -103,14 +107,13 @@ const Font: React.FC<{value?: string; sources: Sources; onChange: (v: string | u
 };
 
 // "Cỡ chữ px, mặc định 90" → "90"
-const fallback = (d?: string) => /mặc định (#[0-9a-f]{6}|-?[\d.]+)/i.exec(d ?? '')?.[1];
+export const fallback = (d?: string) => /mặc định (#[0-9a-f]{6}|-?[\d.]+)/i.exec(d ?? '')?.[1];
 
-export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifest, editable, commit, onDelete, trimMain}) => {
-	const [everyCaption, setEveryCaption] = useState(true);
+export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifest, editable, commit, onDelete, trimMain, everyCaption, onEveryCaption}) => {
 	const items = allItems(timeline).filter((i) => selected.includes(i.id));
 	if (!items.length) {
 		return <div className="empty"><p>Chọn một mục trên timeline để xem và đổi chữ, màu, font, thời gian, âm lượng.</p>
-			<dl><dt>Phím cách</dt><dd>Phát / dừng</dd><dt>← →</dt><dd>Lùi / tiến 1 khung, giữ Shift là 10</dd><dt>S</dt><dd>Tách đôi clip ở vạch thời gian</dd><dt>Ctrl+Z</dt><dd>Hoàn tác</dd><dt>Delete</dt><dd>Xoá mục đang chọn</dd></dl></div>;
+			<dl><dt>Phím cách</dt><dd>Phát / dừng</dd><dt>← →</dt><dd>Lùi / tiến 1 khung, giữ Shift là 10</dd><dt>S</dt><dd>Tách đôi clip ở vạch thời gian</dd><dt>Ctrl+C, Ctrl+V</dt><dd>Sao chép, dán ở vạch thời gian</dd><dt>Ctrl+Z</dt><dd>Hoàn tác</dd><dt>Delete</dt><dd>Xoá mục đang chọn</dd></dl></div>;
 	}
 	if (items.length > 1) {
 		return <div className="group"><h2>Đang chọn {items.length} mục</h2><p className="hint">Kéo để dời cả nhóm. Chọn một mục để đổi thuộc tính.</p>
@@ -131,6 +134,14 @@ export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifes
 		if (Math.abs(d) > 0.0005) pull(item.id, 'right', d);
 	};
 
+	const home = timeline.tracks.find((t) => t.items.includes(item))!;
+	const toTrack = (id: string) => {
+		if (id) return commit(moveToTrack(timeline, only, id));
+		const kind = item.type === 'audio' ? 'audio' : item.type === 'text' || item.type === 'component' ? 'text' : 'overlay';
+		const r = addTrack(timeline, kind, kind === 'audio' ? 'sfx' : kind);
+		commit(moveToTrack(r.timeline, only, r.id));
+	};
+
 	return (
 		<fieldset disabled={!editable} key={item.id}>
 			<div className="group">
@@ -138,13 +149,17 @@ export const Inspector: React.FC<Props> = ({timeline, sources, selected, manifes
 				<Num label="Bắt đầu" value={item.start} min={0} step={0.1} unit="giây" onChange={(v) => v !== undefined && set('start', v)} />
 				<Num label="Thời lượng" value={item.duration} min={0.1} step={0.1} unit="giây" late={Boolean(pull)} onChange={resize} />
 				<p className="hint">Từ {clock(item.start)} đến {clock(item.start + item.duration)}</p>
+				{isMedia(item) && <Num label="Tốc độ" title="Nhanh hơn thì clip ngắn lại, phần hình được dùng giữ nguyên" value={item.playback_rate ?? 1} min={0.25} max={4} step={0.25} unit="lần" late
+					onChange={(v) => v && v !== (item.playback_rate ?? 1) && commit(setSpeed(timeline, item.id, v, Boolean(pull), sources))} />}
+				<Pick label="Hàng" value={home.id} options={[...timeline.tracks.filter((t) => t === home || accepts(timeline, t, item)).map((t): [string, string] => [t.id, trackName(t.id)]), ['', 'Hàng mới']]} onChange={toTrack} />
 			</div>
 			{(item.type === 'text' || item.type === 'component') && <Words item={item} manifest={manifest} sources={sources} set={set} look={look}
-				caption={caption && <Check label={`Áp kiểu chữ cho cả ${captions.size} phụ đề`} value={everyCaption} onChange={setEveryCaption} />}
+				caption={caption && <Check label={`Áp kiểu chữ cho cả ${captions.size} phụ đề`} value={everyCaption} onChange={onEveryCaption} />}
 				retextTo={(t) => t.trim() && put(only, (i) => setPath(i, 'props.words', retext(words(i), t)), 'words')} />}
 			{item.type === 'color' && <div className="group"><h3>Màu</h3><Color label="Màu nền" value={item.style?.color as string} onChange={(v) => v && set('style.color', v)} /></div>}
 			{isMedia(item) && <Sound item={item} set={set} />}
 			{item.type !== 'audio' && <Picture item={item} set={set} look={look} />}
+			{(item.type === 'video' || item.type === 'image') && <Effects item={item} sources={sources} set={set} />}
 			<div className="group"><button className="danger" onClick={onDelete}><Icon name="trash" size={15} /> Xoá mục này</button></div>
 		</fieldset>
 	);
@@ -218,12 +233,48 @@ const Picture: React.FC<{item: TimelineItem; set: Put; look: Put}> = ({item, set
 			<Pick label="Lúc hiện" value={item.animation_in ?? 'none'} options={ANIM} onChange={(v) => set('animation_in', v)} />
 			<Pick label="Lúc ẩn" value={item.animation_out ?? 'none'} options={ANIM.filter(([v]) => v !== 'zoom-in')} onChange={(v) => set('animation_out', v)} />
 			<Num label="Độ rõ" slider value={(item.opacity ?? 1) * 100} min={0} max={100} step={5} unit="%" onChange={(v) => v !== undefined && set('opacity', v / 100)} />
-			{item.lut && <Num label="Độ mạnh màu" slider value={(item.lut_strength ?? 1) * 100} min={0} max={100} step={5} unit="%" onChange={(v) => v !== undefined && set('lut_strength', v / 100)} />}
+			{(item.type === 'video' || item.type === 'image') && <Pick label="Lấp khung" value={item.fit ?? 'cover'} options={[['cover', 'Lấp đầy, cắt phần thừa'], ['contain', 'Vừa khung, thấy hết hình']]} onChange={(v) => set('fit', v)} />}
+			<Pick label="Hoà trộn" value={item.blend ?? 'normal'} options={BLEND} onChange={(v) => set('blend', v === 'normal' ? undefined : v)} />
 			<Check label="Đặt vị trí riêng (tắt: phủ toàn khung)" value={Boolean(box)} onChange={(v) => look('box', v ? {x: 0.1, y: 0.4, w: 0.8, h: 0.2} : undefined)} />
 			{box && (['x', 'y', 'w', 'h'] as const).map((k) => (
 				<Num key={k} label={{x: 'Cách trái', y: 'Cách trên', w: 'Rộng', h: 'Cao'}[k]} slider value={box[k] * 100} min={k === 'w' || k === 'h' ? 1 : -100} max={k === 'w' || k === 'h' ? 300 : 200}
 					step={1} unit="%" onChange={(v) => v !== undefined && look(`box.${k}`, Math.round(v * 10) / 1000)} />
 			))}
+		</div>
+	);
+};
+
+let luts: Promise<MediaRow[]> | null = null; // bộ màu trong kho, tải một lần
+// Máy chủ phải tạo file riêng cho các hiệu ứng này. Tách phông không đi kèm tách chủ thể hay bộ màu; video trong suốt sẵn thì không dùng được cái nào.
+const Effects: React.FC<{item: TimelineItem; sources: Sources; set: Put}> = ({item, sources, set}) => {
+	const [rows, setRows] = useState<MediaRow[]>([]);
+	const [error, setError] = useState('');
+	useEffect(() => {
+		let live = true;
+		luts ??= api<MediaRow[]>('library?kind=lut&limit=600');
+		luts.then((r) => live && setRows(r), (e: Error) => { luts = null; if (live) setError(e.message); });
+		return () => { live = false; };
+	}, []);
+	if (item.transparent) return null;
+	const key = item.chroma_key;
+	const options: [string, string][] = [['', 'Không'], ...rows.map((r): [string, string] => [r.src, r.name])];
+	if (item.lut && !rows.some((r) => r.src === item.lut)) options.push([item.lut, sources[item.lut]?.name ?? item.lut]);
+	return (
+		<div className="group"><h3>Màu và tách nền</h3>
+			{!key && <>
+				<Pick label="Bộ màu" value={item.lut ?? ''} options={options} onChange={(v) => set('lut', v || undefined)} />
+				{error && <p className="bad">Không tải được bộ màu: {error}</p>}
+				{item.lut && <Num label="Độ mạnh màu" slider value={(item.lut_strength ?? 1) * 100} min={0} max={100} step={5} unit="%" onChange={(v) => v !== undefined && set('lut_strength', v / 100)} />}
+				<Pick label="Tách nền" value={item.matte ? (item.matte.subject ?? 'auto') : ''} options={[['', 'Tắt'], ['auto', 'Giữ chủ thể chính'], ['person', 'Chỉ giữ người']]}
+					onChange={(v) => (v ? set('matte.subject', v) : set('matte', undefined))} />
+				{item.matte && <p className="hint">Tách nền mất vài phút{item.type === 'video' ? ' và clip này sẽ không còn tiếng' : ''}.</p>}
+			</>}
+			{!item.lut && !item.matte && <Check label="Tách phông màu (phông xanh)" value={Boolean(key)} onChange={(v) => set('chroma_key', v ? {color: '#00ff00', similarity: 0.3, blend: 0.1} : undefined)} />}
+			{key && <>
+				<Color label="Màu phông" value={key.color} hint="#00ff00" onChange={(v) => v && /^#[0-9a-f]{6}$/i.test(v) && set('chroma_key.color', v)} />
+				<Num label="Độ rộng màu" title="Còn sót viền phông thì tăng, mất chi tiết thì giảm" slider value={(key.similarity ?? 0.3) * 100} min={1} max={100} step={1} unit="%" onChange={(v) => v !== undefined && set('chroma_key.similarity', v / 100)} />
+				<Num label="Độ mềm viền" slider value={(key.blend ?? 0.1) * 100} min={0} max={100} step={1} unit="%" onChange={(v) => v !== undefined && set('chroma_key.blend', v / 100)} />
+			</>}
 		</div>
 	);
 };

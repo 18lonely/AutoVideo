@@ -2,17 +2,19 @@ import {Player, type PlayerRef} from '@remotion/player';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {TimelineComposition} from '../src/Timeline';
 import type {TimelineData, TimelineItem} from '../src/types';
+import {Canvas} from './Canvas';
 import {HistoryPanel} from './HistoryPanel';
 import {Icon} from './icons';
 import {Inspector} from './Inspector';
 import {agentName, countKinds} from './labels';
+import {Library, type AddHow, type TextKind} from './Library';
 import {
-	ApiError, allItems, api, canSplit, clock, endOf, isMain, mainTrack, preview, removeItems, rippleDelete, rippleTrim, splitAt,
-	type Access, type JobRow, type Manifest, type OpenJob, type Sources, type Staged,
+	ApiError, allItems, api, canSplit, clock, copyItems, endOf, insertMain, isMain, mainTrack, pasteItems, place, preview, removeItems, rippleDelete, rippleTrim,
+	splitAt, type Access, type Clip, type JobRow, type Manifest, type MediaRow, type OpenJob, type Safe, type Sources, type Staged,
 } from './model';
 import {TimelineView} from './TimelineView';
 
-type Doc = {id: string; rev: string; title: string; timeline: TimelineData; staged: Staged; sources: Sources; access: Access};
+type Doc = {id: string; rev: string; title: string; timeline: TimelineData; staged: Staged; sources: Sources; access: Access; safe: Safe | null};
 type Save = {state: 'saved' | 'saving'} | {state: 'error'; message: string};
 export type Commit = (next: TimelineData, key?: string) => void;
 export type TrimMain = (id: string, mode: 'left' | 'right', delta: number) => void;
@@ -80,12 +82,14 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 	const [save, setSave] = useState<Save>({state: 'saved'});
 	const [prep, setPrep] = useState<{busy: boolean; error?: string}>({busy: false}); // chuẩn bị file: tách chủ thể, bộ màu, lọc ồn
 	const [selected, setSelected] = useState<string[]>([]);
-	const [tab, setTab] = useState<'props' | 'history'>('props');
+	const [tab, setTab] = useState<'props' | 'add' | 'history'>('props');
 	const [notice, setNotice] = useState('');
 	const [manifest, setManifest] = useState<Manifest>({});
 	const [stacks, setStacks] = useState<{undo: TimelineData[]; redo: TimelineData[]}>({undo: [], redo: []});
 	const [player, setPlayer] = useState<PlayerRef | null>(null);
 	const [asking, setAsking] = useState(false);
+	const [draft, setDraft] = useState<TimelineData | null>(null); // đang kéo trên khung hình, chưa ghi
+	const [everyCaption, setEveryCaption] = useState(true);
 	const [ripple, setRipple] = useState(localStorage.getItem('va-ripple') !== 'off');
 
 	const rev = useRef('');
@@ -234,7 +238,7 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 		}
 	}, [fontKey, id]);
 
-	const inputProps = useMemo(() => (doc ? {timeline: preview(doc.timeline, doc.staged.timeline), fonts: []} : null), [doc?.timeline, doc?.staged]);
+	const inputProps = useMemo(() => (doc ? {timeline: preview(draft ?? doc.timeline, doc.staged.timeline), fonts: []} : null), [doc?.timeline, doc?.staged, draft]);
 	const editable = doc?.access.editable ?? false;
 
 	const sources = useRef<Sources>({});
@@ -275,6 +279,66 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 		setSelected(r.created);
 	}, [editable, player, selected, commit]);
 
+	const clipboard = useRef<Clip[]>([]);
+	const [copied, setCopied] = useState(0);
+	const copy = useCallback(() => {
+		if (!latest.current || !selected.length) return;
+		clipboard.current = copyItems(latest.current, new Set(selected));
+		setCopied(clipboard.current.length);
+	}, [selected]);
+	const paste = useCallback(() => {
+		const t = latest.current;
+		if (!editable || !t || !player || !clipboard.current.length) return;
+		const r = pasteItems(t, clipboard.current, player.getCurrentFrame() / t.fps, ripple, sources.current);
+		commit(r.timeline);
+		setSelected(r.created);
+	}, [editable, player, ripple, commit]);
+
+	/** Chỗ đặt mục mới: ở vạch thời gian, không làm video dài thêm trừ khi vạch đã ở gần cuối. */
+	const slot = (t: TimelineData, want: number) => {
+		const end = endOf(t);
+		const start = Math.min(player ? player.getCurrentFrame() / t.fps : 0, end);
+		if (end - start < 0.2) return {start: end, duration: want};
+		return {start, duration: end - start >= 1 ? Math.min(want, end - start) : want};
+	};
+	const addMedia = (m: MediaRow, how: AddHow) => {
+		const t = latest.current;
+		if (!editable || !t) return;
+		const type = m.kind as 'video' | 'image' | 'audio';
+		const long = m.duration ?? 3; // ảnh: 3 giây
+		const base = {type, src: m.src, ...m.preset};
+		let r: {timeline: TimelineData; id: string};
+		if (how === 'main') r = insertMain(t, {...base, id: 'clip', start: 0, duration: long}, player ? player.getCurrentFrame() / t.fps : 0, sources.current);
+		else if (how === 'music') r = place(t, {...base, id: 'music', start: 0, duration: Math.min(long, endOf(t)), volume: 0.2, duck: {level: 0.35, fade: 0.4}}, 'audio', 'music');
+		else if (how === 'audio') r = place(t, {...base, id: 'audio', ...slot(t, long)}, 'audio', 'sfx');
+		else {
+			const item: TimelineItem = {...base, id: type === 'image' ? 'image' : 'overlay', ...slot(t, long)};
+			if (m.sticker && m.width && m.height) { // hình nền trong suốt: vừa phải ở giữa khung, rồi kéo góc để phóng
+				const tall = ((0.5 * t.width) / t.height) * (m.height / m.width);
+				const k = Math.min(1, 0.5 / tall);
+				item.box = {x: 0.5 - 0.25 * k, y: 0.5 - (tall * k) / 2, w: 0.5 * k, h: tall * k};
+				item.fit = 'contain';
+			}
+			r = place(t, item, 'overlay', 'overlay');
+		}
+		commit(r.timeline);
+		setSelected([r.id]);
+	};
+	const addText = (kind: TextKind) => {
+		const t = latest.current;
+		if (!editable || !t) return;
+		const {left, right} = doc?.safe ?? {left: 0.05, right: 0.05};
+		const at = {id: kind === 'text' ? 'text' : 'title', ...slot(t, 3)};
+		const box = {x: left, y: kind === 'LowerThird' ? 0.6 : 0.4, w: Math.round((1 - left - right) * 1000) / 1000, h: kind === 'LowerThird' ? 0.12 : 0.2};
+		const r = place(t, kind === 'text'
+			? {...at, type: 'text', text: 'Chữ mới', box, style: {font_size: Math.round(t.height * 0.045), stroke_width: 8}}
+			: {...at, type: 'component', component: kind, box, props: kind === 'LowerThird' ? {title: 'Tên', subtitle: 'Giới thiệu'} : {text: 'Tiêu đề mới'}}, 'text', kind === 'text' ? 'text' : 'titles');
+		commit(r.timeline);
+		setSelected([r.id]);
+		setTab('props'); // để gõ chữ ngay
+		if (kind !== 'text') player?.seekTo(Math.round((at.start + Math.min(1, at.duration / 2)) * t.fps)); // khung đầu của chữ động còn trống
+	};
+
 	useEffect(() => {
 		const on = (e: KeyboardEvent) => {
 			const el = e.target as HTMLElement;
@@ -283,6 +347,8 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 			const k = e.key.toLowerCase();
 			if (ctrl && k === 'z') step(e.shiftKey ? 'redo' : 'undo');
 			else if (ctrl && k === 'y') step('redo');
+			else if (ctrl && k === 'c' && selected.length && !String(getSelection())) copy();
+			else if (ctrl && k === 'v' && clipboard.current.length) paste();
 			else if (ctrl) return;
 			else if (k === ' ' && !el.closest('button')) player?.toggle();
 			else if (k === 's') split();
@@ -296,7 +362,7 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 		};
 		addEventListener('keydown', on);
 		return () => removeEventListener('keydown', on);
-	}, [player, remove, split, step]);
+	}, [player, remove, split, step, copy, paste, selected]);
 
 	const take = async (force: boolean) => {
 		setAsking(false);
@@ -352,6 +418,8 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 						compositionWidth={timeline.width} compositionHeight={timeline.height} style={{width: '100%', height: '100%'}}
 						numberOfSharedAudioTags={8} spaceKeyToPlayOrPause={false} acknowledgeRemotionLicense
 						errorFallback={({error: e}) => <div className="crash">Không vẽ được khung hình này: {e.message}</div>} />
+					<Canvas timeline={draft ?? timeline} selected={selected} onSelect={(s) => { setSelected(s); if (s.length) setTab('props'); }} player={player} editable={editable}
+						safe={doc.safe} manifest={manifest} everyCaption={everyCaption} onDraft={setDraft} onDrop={commit} />
 				</div>
 				<Transport player={player} fps={timeline.fps} total={frames / timeline.fps} />
 			</section>
@@ -359,18 +427,22 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 			<aside className="side">
 				<nav role="tablist">
 					<button role="tab" aria-selected={tab === 'props'} onClick={() => setTab('props')}>Thuộc tính</button>
+					<button role="tab" aria-selected={tab === 'add'} onClick={() => setTab('add')}>Thêm</button>
 					<button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>Lịch sử</button>
 				</nav>
 				<div className="panel">
 					{tab === 'props'
 						? <Inspector timeline={timeline} sources={doc.sources} selected={selected} manifest={manifest} editable={editable} commit={commit} onDelete={remove}
+							everyCaption={everyCaption} onEveryCaption={setEveryCaption}
 							trimMain={ripple ? (i) => isMain(timeline, i) ? trimMain : null : () => null} />
+						: tab === 'add' ? <Library job={id} editable={editable} onMedia={addMedia} onText={addText} />
 						: <HistoryPanel job={id} stamp={doc.rev} onPick={(i) => { setSelected([i]); }} />}
 				</div>
 			</aside>
 
 			<TimelineView job={id} timeline={timeline} sources={doc.sources} selected={selected} onSelect={(s) => { setSelected(s); setTab('props'); }}
 				editable={editable} commit={commit} player={player} trimMain={trimMain} onSplit={split} ripple={ripple}
+				onCopy={copy} onPaste={paste} copied={copied}
 				onRipple={() => { localStorage.setItem('va-ripple', ripple ? 'off' : 'on'); setRipple(!ripple); }} />
 
 			{asking && <AskTake access={access} onYes={() => void take(Boolean(access.holder))} onNo={() => setAsking(false)} />}
