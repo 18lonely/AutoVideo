@@ -82,7 +82,7 @@ const Text: React.FC<{label: string; value: string; title?: string; long?: boole
 };
 
 type FontRow = {src: string; id: string; name: string; thumb: boolean};
-const Font: React.FC<{value?: string; sources: Sources; onChange: (v: string | undefined) => void}> = ({value, sources, onChange}) => {
+const Font: React.FC<{label?: string; value?: string; sources: Sources; onChange: (v: string | undefined) => void}> = ({label = 'Font', value, sources, onChange}) => {
 	const [open, setOpen] = useState(false);
 	const [q, setQ] = useState('');
 	const [rows, setRows] = useState<FontRow[] | null>(null);
@@ -95,7 +95,7 @@ const Font: React.FC<{value?: string; sources: Sources; onChange: (v: string | u
 	}, [open, q]);
 	return (
 		<div className="font">
-			<Row label="Font">{(id) => <button id={id} aria-expanded={open} onClick={() => setOpen(!open)}><span>{value ? (sources[value]?.name ?? value).replace(/\.\w+$/, '') : 'Mặc định'}</span><Icon name="chevron" size={14} /></button>}</Row>
+			<Row label={label}>{(id) => <button id={id} aria-expanded={open} onClick={() => setOpen(!open)}><span>{value ? (sources[value]?.name ?? value).replace(/\.\w+$/, '') : 'Mặc định'}</span><Icon name="chevron" size={14} /></button>}</Row>
 			{open && (
 				<div className="fonts">
 					<input autoFocus placeholder="Tìm font có đủ dấu tiếng Việt" aria-label="Tìm font" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -205,10 +205,10 @@ const Words: React.FC<{item: TimelineItem; manifest: Manifest; sources: Sources;
 				if (k === 'labels') return <Text key={k} label="Số liệu (mỗi dòng: Tên: số)" title="Ví dụ: Tháng 1: 1.500 hoặc Giá: 2,5" long
 					value={dataText((v as string[]) ?? [], (props.values as number[]) ?? [])} onChange={(x) => { const d = parseData(x); if (d) dataTo(d); }} />;
 				if (k === 'values') return null; // sửa chung với tên ở ô trên
-				if (k === 'font_file') return <Font key={k} value={v as string} sources={sources} onChange={(x) => look(path, x)} />;
+				if (k === 'font_file' || k.endsWith('_font')) return <Font key={k} label={label} value={v as string} sources={sources} onChange={(x) => look(path, x)} />;
 				if (options) return <Pick key={k} label={label} value={(v as string) ?? options[0][0]} options={options} onChange={(x) => look(path, x)} />;
 				if (k.endsWith('color')) return <Color key={k} label={label} value={v as string} hint={fallback(spec.description)} onChange={(x) => look(path, x)} />;
-				if (spec.type === 'number') return <Num key={k} label={label} title={spec.description} value={v as number} hint={fallback(spec.description) ?? 'tự động'} step={/scale|stagger|fill|taper/.test(k) ? 0.05 : 1} onChange={(x) => look(path, x)} />;
+				if (spec.type === 'number') return <Num key={k} label={label} title={spec.description} value={v as number} hint={fallback(spec.description) ?? 'tự động'} step={/scale|stagger|fill|taper|spread|^[xy]$/.test(k) ? 0.05 : 1} onChange={(x) => look(path, x)} />;
 				if (spec.type === 'boolean') return <Check key={k} label={label} value={Boolean(v)} onChange={(x) => look(path, x)} />;
 				if (spec.type === 'string') return <Text key={k} label={label} title={spec.description} long={k === 'text'} value={(v as string) ?? ''} onChange={(x) => set(path, x || (spec.required ? x : undefined))} />;
 				if (spec.type === 'string[]') return <Text key={k} label={`${label} (cách nhau dấu phẩy)`} value={((v as string[]) ?? []).join(', ')} onChange={(x) => { const l = x.split(',').map((s) => s.trim()).filter(Boolean); set(path, l.length ? l : undefined); }} />;

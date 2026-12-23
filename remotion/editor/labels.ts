@@ -23,6 +23,9 @@ export const FIELD: Record<string, string> = {
 	enter: 'Kiểu vào', exit: 'Kiểu ra', shadow: 'Bóng đổ', mode: 'Cách tô màu',
 	sub: 'Dòng phụ', shape: 'Dáng chữ', tilt: 'Độ gập', horizon: 'Tầm mắt', top_color: 'Màu trên', bottom_color: 'Màu dưới', edge_color: 'Màu cạnh nổi',
 	sub_color: 'Màu dòng phụ', sub_scale: 'Cỡ dòng phụ',
+	lead: 'Câu dẫn', tail: 'Phần đuôi', reveal: 'Cách từ chính hiện', side_color: 'Màu hai đầu', mid_color: 'Màu giữa', lead_color: 'Màu câu dẫn', tail_color: 'Màu phần đuôi',
+	lead_font: 'Font câu dẫn', tail_font: 'Font phần đuôi', word_font: 'Font chữ lớn', title_font: 'Font tiêu đề', gap: 'Khoảng cách chấm', spread: 'Số giây nở ra',
+	marks: 'Mốc hiện số (thứ tự)', focus: 'Mốc chính (thứ tự)', focus_color: 'Màu mốc chính',
 	taper: 'To dần về cuối', skew: 'Độ nghiêng', track: 'Hàng', width: 'Rộng khung', height: 'Cao khung', fps: 'Khung/giây',
 };
 
@@ -48,7 +51,8 @@ export const OPTIONS: Record<string, [string, string][]> = {
 	'SloganText.shape': [['flat', 'Thẳng'], ['bend', 'Bẻ chữ V'], ['slant', 'Nghiêng một chiều']],
 	'WordCaption.mode': [['karaoke', 'Tô từng từ'], ['phrase', 'Chỉ tô cụm chính']],
 	'BulletList.marker': [['number', 'Số thứ tự'], ['check', 'Dấu ✓'], ['cross', 'Dấu ✕'], ['dot', 'Dấu chấm']],
-	...Object.fromEntries(['CountUp', 'ProgressRing', 'BarChart', 'LineChart'].map((c) => [`${c}.number_format`, [['vi', '1.000.000 và 2,5'], ['en', '1,000,000 và 2.5']]])),
+	...Object.fromEntries(['CountUp', 'ProgressRing', 'BarChart', 'LineChart', 'GlowChart'].map((c) => [`${c}.number_format`, [['vi', '1.000.000 và 2,5'], ['en', '1,000,000 và 2.5']]])),
+	'StackText.reveal': [['tilt', 'Nghiêng rồi thẳng'], ['block', 'Khối sáng thành chữ']],
 	'AlongLine.side': [['below', 'Dưới đường'], ['above', 'Trên đường']],
 };
 
@@ -65,7 +69,7 @@ export const KIND: Record<string, string> = {video: 'Video', image: 'Ảnh', aud
 
 const TEMPLATE: Record<string, string> = {
 	LowerThird: 'Thanh tên', PhraseText: 'Cụm chữ', SloganText: 'Khẩu hiệu', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
-	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách',
+	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách', StackText: 'Chữ 3 tầng', DotBurst: 'Vòng chấm nổ', GlowChart: 'Biểu đồ phát sáng',
 };
 export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 

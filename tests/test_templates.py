@@ -237,3 +237,55 @@ def test_slogan_text_perspective_and_gradient():
     assert a > m > b
     stem = max(letters(0.8).values(), key=len)
     assert stem[0][1] > 150 > 100 > stem[-1][1]
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_stack_text_dot_burst_and_glow_chart():
+    """Từng từ hiện đúng mốc, màu chuyển ngang; vành chấm nở ra rồi mất hẳn; số của mốc bật đúng giây, mốc chính ở góc trên phải."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Xanh ngọc", A)["id"]
+    d = jobs.job_dir(jid)
+    stack = {"lead": "ab", "text": "HHH HHH HHH", "tail": "cd", "side_color": "#0000ff", "mid_color": "#00ff00", "lead_color": "#ff0000",
+             "tail_color": "#ff0000", "font_size": 90}
+    items = [("StackText", {**stack, "times": [0.1, 0.4, 0.8, 1.2, 1.6]}), ("StackText", {**stack, "times": [0, 0, 0.5], "reveal": "block"}),
+             ("DotBurst", {"color": "#00ff00", "spread": 1}),
+             ("GlowChart", {"labels": ["1", "2", "3"], "values": [0, 50, 100], "marks": [2, 3], "times": [1.3, 1.6], "grow": 0.8,
+                            "accent_color": "#0000ff", "panel_color": "#000000", "focus_color": "#ffff00"})]
+    write(d, "timeline.json", {"version": 1, "width": 800, "height": 600, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [
+            {"id": f"i{n}", "type": "component", "component": c, "start": n * 2, "duration": 2, "props": p,
+             **({"box": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}} if c == "GlowChart" else {})} for n, (c, p) in enumerate(items)]}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+
+    def pixels(sec, want):
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        return [(i % im.width / im.width, i // im.width / im.height, px) for i, px in enumerate(im.get_flattened_data()) if want(*px)]
+
+    def main(r, g, b):
+        return r < 90 and g + b > 150
+
+    def bright_green(r, g, b):
+        return g > 180 and r < 90 and b < 90
+
+    counts = [len(pixels(s, main)) for s in (0.3, 0.7, 1.1, 1.5)]  # 0, 1, 2, 3 từ của tầng chính
+    assert counts[0] < 50 and counts[2] == pytest.approx(counts[1] * 2, rel=0.1) and counts[3] == pytest.approx(counts[1] * 3, rel=0.1)
+    row = sorted(pixels(1.9, main))
+    left, middle, right = (row[int(len(row) * q)][2] for q in (0.02, 0.5, 0.98))
+    assert left[2] > 180 and right[2] > 180 and middle[1] > 180 > 60 > middle[2]
+    red = [y for _, y, _ in pixels(1.9, lambda r, g, b: r > 180 and g < 60 and b < 60)]
+    ys = [y for _, y, _ in row]
+    assert min(red) < min(ys) and max(red) > max(ys)  # dẫn ở trên, đuôi ở dưới
+    assert len(pixels(2.5, bright_green)) > len(pixels(3.5, bright_green)) * 1.3  # khối đặc trước khi thành chữ
+
+    def reach(sec):
+        return max(abs(x - 0.5) for x, _, _ in pixels(sec, bright_green))
+
+    assert reach(4.1) < reach(4.3) and not pixels(5.2, bright_green)
+
+    def yellow(r, g, b):
+        return r > 200 and g > 200 and b < 120
+
+    assert not pixels(7.5, yellow)
+    hot = pixels(7.9, yellow)
+    assert hot and min(x for x, _, _ in hot) > 0.6 and sum(y for _, y, _ in hot) / len(hot) < 0.5

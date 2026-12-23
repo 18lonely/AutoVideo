@@ -8,11 +8,13 @@ export const STARTERS = {
 	KineticTitle: {name: 'Tiêu đề động', y: 0.4, h: 0.2, props: {text: 'Tiêu đề mới'}},
 	PhraseText: {name: 'Cụm chữ', y: 0.65, h: 0.08, props: {text: 'Từ khoá', shadow: true}},
 	SloganText: {name: 'Khẩu hiệu', y: 0.1, h: 0.2, props: {text: 'KHẨU HIỆU', sub: 'DÒNG PHỤ', shape: 'bend'}},
+	StackText: {name: 'Chữ 3 tầng', y: 0.52, h: 0.16, props: {lead: 'câu dẫn', text: 'TỪ CHÍNH', tail: 'PHẦN ĐUÔI'}},
 	LowerThird: {name: 'Thanh tên', y: 0.6, h: 0.12, props: {title: 'Tên', subtitle: 'Giới thiệu'}},
 	CountUp: {name: 'Số đếm', y: 0.35, h: 0.25, props: {value: 100, suffix: '+', title: 'Chú thích'}},
 	ProgressRing: {name: 'Vòng phần trăm', y: 0.3, h: 0.35, props: {percent: 75, title: 'Chú thích'}},
 	BarChart: {name: 'Biểu đồ thanh', y: 0.28, h: 0.4, props: {title: 'Tiêu đề', labels: ['Mục A', 'Mục B', 'Mục C'], values: [30, 60, 90], panel_color: 'rgba(0,0,0,0.6)'}},
 	LineChart: {name: 'Biểu đồ đường', y: 0.28, h: 0.4, props: {title: 'Tiêu đề', labels: ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4'], values: [10, 25, 40, 80], panel_color: 'rgba(0,0,0,0.6)'}},
+	GlowChart: {name: 'Biểu đồ phát sáng', y: 0.5, h: 0.28, props: {title: 'Tiêu đề', labels: ['T1', 'T2', 'T3', 'T4'], values: [10, 25, 40, 80], marks: [2, 4]}},
 	BulletList: {name: 'Danh sách', y: 0.28, h: 0.4, props: {text: 'Ý thứ nhất\nÝ thứ hai\nÝ thứ ba'}},
 };
 export type TextKind = 'text' | keyof typeof STARTERS;

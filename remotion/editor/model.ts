@@ -452,8 +452,8 @@ export const preview = (raw: TimelineData, staged: TimelineData): TimelineData =
 				}
 				for (const k of ['style', 'props'] as const) {
 					const {font_file: _, ...rest} = (i[k] ?? {}) as Record<string, unknown>;
-					const family = (s[k] as Record<string, unknown> | undefined)?.font_family;
-					out[k] = family ? {...rest, font_family: family} : rest;
+					const ready = Object.entries((s[k] ?? {}) as Record<string, unknown>).filter(([key]) => key === 'font_family' || key.endsWith('_font')); // font đã nạp
+					out[k] = {...rest, ...Object.fromEntries(ready)};
 				}
 				return [out as TimelineItem];
 			}),

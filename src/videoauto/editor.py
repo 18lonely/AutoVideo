@@ -98,7 +98,7 @@ def _sources(data: dict[str, Any], d: Path) -> dict[str, dict[str, Any]]:
     for t in data["tracks"]:
         for i in t.get("items", []):
             holder = i.get("props" if i["type"] == "component" else "style") or {}
-            for src in (i.get("src"), holder.get("font_file"), i.get("lut")):
+            for src in (i.get("src"), i.get("lut"), *(v for k, v in holder.items() if k == "font_file" or k.endswith("_font"))):
                 if not src or src in out or src.startswith(("http://", "https://")):
                     continue
                 p = resolve_source(src, d)

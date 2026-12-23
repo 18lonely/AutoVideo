@@ -207,5 +207,55 @@
       "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 8"},
       "panel_color": {"type": "string", "description": "Màu tấm nền phía sau (vd rgba(0,0,0,0.6)), mặc định không có"}
     }
+  },
+  "StackText": {
+    "description": "Cụm chữ 3 tầng so le: câu dẫn mảnh, từ chính đậm chuyển màu ngang, đuôi chữ hẹp; từng từ hiện đúng mốc giây. Hợp người nói trước máy.",
+    "props": {
+      "text": {"type": "string", "required": true, "description": "Tầng chính, 1–3 từ, một dòng"},
+      "lead": {"type": "string", "description": "Tầng dẫn phía trên, 1–3 từ"},
+      "tail": {"type": "string", "description": "Tầng đuôi phía dưới bên phải, 1–3 từ"},
+      "times": {"type": "number[]", "description": "Giây (trong item) hiện từng từ, đếm liền dẫn → chính → đuôi; thiếu thì cách nhau stagger"},
+      "stagger": {"type": "number", "description": "Giây giữa 2 từ khi không có times, mặc định 0.2"},
+      "reveal": {"type": "string", "description": "Cách tầng chính hiện: tilt (nghiêng nhẹ rồi thẳng, mặc định) | block (khối sáng rồi thành chữ)"},
+      "side_color": {"type": "string", "description": "Màu hai đầu của tầng chính, mặc định #3BCCE4"},
+      "mid_color": {"type": "string", "description": "Màu giữa của tầng chính, mặc định #9AFCF3"},
+      "lead_color": {"type": "string", "description": "Màu tầng dẫn, mặc định #ffffff"},
+      "tail_color": {"type": "string", "description": "Màu tầng đuôi, mặc định #ffffff"},
+      "font_size": {"type": "number", "description": "Cỡ tầng chính px, mặc định 100; hai tầng kia theo tỉ lệ"},
+      "font_file": {"type": "string", "description": "Font tầng chính: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"},
+      "lead_font": {"type": "string", "description": "Font tầng dẫn (nên mảnh): asset:<id> hoặc đường dẫn"},
+      "tail_font": {"type": "string", "description": "Font tầng đuôi (nên hẹp, đậm): asset:<id> hoặc đường dẫn"}
+    }
+  },
+  "DotBurst": {
+    "description": "Vành chấm tròn phát sáng nở từ một điểm ra khỏi khung, đặt lúc vào cảnh. Item không có box để phủ cả khung.",
+    "props": {
+      "color": {"type": "string", "description": "Màu chấm, mặc định #35F0DC"},
+      "x": {"type": "number", "description": "Tâm theo chiều ngang 0..1, mặc định 0.5"},
+      "y": {"type": "number", "description": "Tâm theo chiều dọc 0..1, mặc định 0.5"},
+      "gap": {"type": "number", "description": "Khoảng cách giữa hai chấm px, mặc định 2.7% bề rộng khung"},
+      "spread": {"type": "number", "description": "Số giây để vành ra hẳn khỏi khung, mặc định 1.2"}
+    }
+  },
+  "GlowChart": {
+    "description": "Biểu đồ đường trên thẻ kính tối viền phát sáng: đường tự vẽ, vài mốc bật số, mốc chính màu vàng. Hợp đưa bằng chứng trên footage người nói.",
+    "props": {
+      "labels": {"type": "string[]", "required": true, "description": "Tên từng mốc (tháng, năm), nên ngắn"},
+      "values": {"type": "number[]", "required": true, "description": "Số thật ở từng mốc, cùng số lượng với labels"},
+      "title": {"type": "string", "description": "Tiêu đề ngắn góc trên trái"},
+      "marks": {"type": "number[]", "description": "Thứ tự các mốc hiện số (1 = mốc đầu), mặc định chỉ mốc cuối"},
+      "times": {"type": "number[]", "description": "Giây (trong item) hiện số của từng mốc trong marks; mặc định lần lượt sau khi vẽ xong đường"},
+      "focus": {"type": "number", "description": "Thứ tự mốc chính tô vàng, mặc định mốc cuối trong marks"},
+      "prefix": {"type": "string", "description": "Chữ trước số"},
+      "suffix": {"type": "string", "description": "Chữ sau số"},
+      "number_format": {"type": "string", "description": "vi: 1.000.000 và 2,5 (mặc định) | en: 1,000,000 và 2.5"},
+      "grow": {"type": "number", "description": "Số giây vẽ đường, mặc định 1.2 (không quá 60% item)"},
+      "accent_color": {"type": "string", "description": "Màu viền sáng và đường, dạng #rrggbb, mặc định #35F0DC"},
+      "panel_color": {"type": "string", "description": "Màu sáng của nền thẻ, mặc định #1D4E55"},
+      "focus_color": {"type": "string", "description": "Màu mốc chính, dạng #rrggbb, mặc định #FFC21A"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 30"},
+      "font_file": {"type": "string", "description": "Font số và nhãn: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"},
+      "title_font": {"type": "string", "description": "Font tiêu đề: asset:<id> hoặc đường dẫn"}
+    }
   }
 }

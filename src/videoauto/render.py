@@ -240,13 +240,13 @@ def _stage(d: Path) -> Path:
                             sizes[item.id] = size
                 # font riêng: style.font_file (text) hoặc props.font_file (template) -> font_family đã nạp
                 holder = item.props if item.type == "component" else item.style
-                for key, to in (("font_file", "font_family"), ("word_font", "word_font")):
-                    font_file = holder.pop(key, None)
+                for key in [k for k in holder if k == "font_file" or k.endswith("_font")]:
+                    font_file = holder.pop(key)
                     if font_file:
                         fp = resolve_source(str(font_file), d)
                         family = f"va-{_sha(str(fp), 8)}"
                         fonts[family] = _stage_copy(fp, public)
-                        holder[to] = f'"{family}", "Segoe UI", Arial, sans-serif'
+                        holder["font_family" if key == "font_file" else key] = f'"{family}", "Segoe UI", Arial, sans-serif'
             except VAError as e:
                 errors.append(f"{item.id}: {e}")
     if errors:

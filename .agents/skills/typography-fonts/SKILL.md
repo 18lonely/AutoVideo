@@ -74,4 +74,17 @@ Dùng cho quảng cáo, du lịch, thể thao, hoặc hồ sơ `quang-cao-chu-ca
 - Chữ không tự co: chỉnh `font_size` để dòng chính rộng khoảng 80% khung; dòng phụ trên 12 ký tự thì giảm `sub_scale` còn khoảng 0,38.
 - Nền sáng: `sub_color` `#2B2B2B`. Để chủ thể che chữ: đặt bản `matte` ở track trên (skill **text-in-scene**).
 
+## Cụm 3 tầng so le (`StackText`)
+
+Dùng khi người nói trước máy, hoặc hồ sơ `nguoi-noi-xanh-ngoc`. Một item cho cả cụm, đặt ở ngực, không che mặt.
+
+```json
+{"id": "s1", "type": "component", "component": "StackText", "start": 0.1, "duration": 1.9,
+ "box": {"x": 0.06, "y": 0.58, "w": 0.88, "h": 0.17},
+ "props": {"lead": "Không ai", "text": "TIN TÔI KỂ", "tail": "CHUYỆN NÀY", "times": [0, 0.15, 0.4, 0.55, 0.7, 0.95, 1.15],
+           "font_file": "asset:8c9e5b4a2a41", "lead_font": "asset:ec3450490ee1", "tail_font": "asset:81f6cf4a814f"}}
+```
+- `times`: mỗi từ một mốc, đếm liền dẫn → chính → đuôi, tính theo giây trong item. Tầng chính một dòng, không tự co: trên 14 ký tự thì giảm `font_size`.
+- Là ngoại lệ của luật tối đa 2 họ font: tầng đuôi dùng font hẹp riêng.
+
 Sau render, xem khung hình: thấy ô vuông/thiếu dấu → font không đủ tiếng Việt, đổi font có `font_vi`.
