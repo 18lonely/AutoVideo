@@ -12,6 +12,7 @@ type Props = {
 	stroke_width?: number;
 	stagger?: number;
 	style?: 'pop' | 'rise' | 'blur';
+	line_scale?: number[];
 };
 
 const FROM: Record<NonNullable<Props['style']>, gsap.TweenVars> = {
@@ -24,7 +25,7 @@ const clean = (w: string) => w.toLowerCase().replace(/[.,!?;:"'“”()]/g, '');
 
 export const KineticTitle: React.FC<TemplateProps<Props>> = ({props}) => {
 	const {text, highlight = [], color = '#ffffff', highlight_color = '#FFD60A', font_size = 90, font_family,
-		stroke_width = 8, stagger = 0.08, style = 'pop'} = props;
+		stroke_width = 8, stagger = 0.08, style = 'pop', line_scale = []} = props;
 	const marks = highlight.map(clean);
 	const scope = useGsapTimeline<HTMLDivElement>(
 		({timeline, selector}) => {
@@ -50,7 +51,8 @@ export const KineticTitle: React.FC<TemplateProps<Props>> = ({props}) => {
 			}}
 		>
 			{text.split('\n').map((line, li) => (
-				<div key={li} style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: '0.28em'}}>
+				<div key={li} style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: '0.28em',
+					fontSize: font_size * (line_scale[li] ?? 1)}}>
 					{line.split(/\s+/).filter(Boolean).map((w, wi) => (
 						<span
 							key={wi}
@@ -58,7 +60,7 @@ export const KineticTitle: React.FC<TemplateProps<Props>> = ({props}) => {
 							style={{
 								display: 'inline-block',
 								color: marks.includes(clean(w)) ? highlight_color : color,
-								WebkitTextStroke: stroke_width ? `${stroke_width}px #000` : undefined,
+								WebkitTextStroke: stroke_width ? `${stroke_width * Math.max(0.6, line_scale[li] ?? 1)}px #000` : undefined,
 								paintOrder: 'stroke fill',
 							}}
 						>

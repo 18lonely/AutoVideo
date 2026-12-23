@@ -1,6 +1,6 @@
 id: footage
 name: Video từ footage gốc (+ kịch bản, file âm thanh)
-version: 1
+version: 2
 description: >
   Người dùng có footage quay sẵn chưa cắt ghép, có thể kèm kịch bản và file âm thanh rời.
 
@@ -34,26 +34,35 @@ steps:
 
   - id: transcript
     title: Chép lời và căn thời gian từng từ
-    implemented: false
     optional: true
     produces: [transcript.json]
+    schema: transcript
+    command: va transcribe {job} --agent {agent}
     instructions: >
-      CHƯA CÓ TOOL (giai đoạn 3: faster-whisper/WhisperX). Hiện tại bỏ qua bằng `va step skip`.
+      Chạy `va transcribe`: chép lời mọi file có tiếng trong ingest.json, kèm mốc từng từ, câu (utterance),
+      khoảng lặng (gaps) và nhóm câu nói lặp (repeats). Mặc định dùng ElevenLabs nếu có ELEVENLABS_API_KEY
+      (audio được gửi lên ElevenLabs), không có thì dùng faster-whisper trên máy (chậm). Footage không có lời
+      thì bỏ qua bước này bằng `va step skip`. Đọc lướt bằng `va transcript <job>`, báo người dùng chỗ nghe nhầm rõ ràng.
 
   - id: edit_plan
     title: Lên kế hoạch cắt ghép
-    implemented: false
+    skill: footage-editing
     optional: true
     produces: [edit_plan.json]
+    schema: edit_plan
     instructions: >
-      CHƯA CÓ TOOL (giai đoạn 3: chọn take, bỏ khoảng lặng, B-roll). Hiện tại bỏ qua bằng `va step skip`.
+      Đọc transcript (`va transcript`, không mở cả file) và script.json/brief.json (nếu có), viết edit_plan.json: các đoạn giữ lại theo thứ tự
+      (chọn take tốt, bỏ khoảng lặng và câu vấp) và chỗ chèn B-roll. Không có transcript thì bỏ qua bước này.
 
   - id: timeline
     title: Dựng timeline
     skill: timeline-authoring
     produces: [timeline.json]
     schema: timeline
-    instructions: Viết timeline.json theo schema timeline, dùng thông số đo được trong ingest.json.
+    instructions: >
+      Viết timeline.json theo schema timeline, dùng thông số đo được trong ingest.json. Có edit_plan.json thì
+      track video chính đi đúng thứ tự clips (trim_start = source_in, duration = source_out - source_in) và
+      B-roll đặt theo clip_id + offset; phụ đề sinh bằng `va captions`, không viết tay.
 
   - id: render_preview
     title: Render bản xem trước

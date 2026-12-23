@@ -61,6 +61,15 @@
       "title": "Inputs",
       "type": "array"
     },
+    "keyterms": {
+      "default": [],
+      "description": "Tên riêng/thuật ngữ trong lời nói (thương hiệu, sản phẩm) để chép lời đúng chính tả",
+      "items": {
+        "type": "string"
+      },
+      "title": "Keyterms",
+      "type": "array"
+    },
     "notes": {
       "default": "",
       "title": "Notes",

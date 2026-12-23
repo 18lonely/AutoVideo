@@ -8,8 +8,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/be-vietnam-pro": "5.3.1",
     "@remotion/cli": "^4.0.550",
     "@remotion/gsap": "^4.0.550",
+    "@remotion/player": "4.0.550",
+    "esbuild": "0.28.1",
     "gsap": "3.15.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

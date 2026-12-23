@@ -27,7 +27,8 @@
       "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
       "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 8"},
       "stagger": {"type": "number", "description": "Giây giữa 2 từ, mặc định 0.08"},
-      "style": {"type": "string", "description": "pop | rise | blur — kiểu xuất hiện, mặc định pop"}
+      "style": {"type": "string", "description": "pop | rise | blur — kiểu xuất hiện, mặc định pop"},
+      "line_scale": {"type": "number[]", "description": "Hệ số cỡ chữ từng dòng (theo font_size) để phân cấp to/nhỏ, ví dụ [0.55, 1.6, 1]"}
     }
   },
   "LowerThird": {
@@ -39,6 +40,19 @@
       "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
       "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id>"},
       "font_size": {"type": "number", "description": "Cỡ chữ dòng chính px, mặc định 56"}
+    }
+  },
+  "WordCaption": {
+    "description": "Phụ đề tô sáng từng từ theo nhịp nói (karaoke): cả dòng bật vào, từ đang được nói đổi màu và phóng nhẹ. Mỗi item là một dòng phụ đề ngắn; mốc từ lấy từ transcript.json (pipeline footage) hoặc voice.json, tính theo giây trong item.",
+    "props": {
+      "words": {"type": "object[]", "required": true, "description": "[{\"t\": từ, \"s\": giây bắt đầu trong item, \"e\": giây kết thúc}]"},
+      "color": {"type": "string", "description": "Màu chữ thường, mặc định #ffffff"},
+      "active_color": {"type": "string", "description": "Màu từ đang nói, mặc định #FFD60A"},
+      "active_scale": {"type": "number", "description": "Độ phóng từ đang nói, mặc định 1.15"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 64"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "stroke_width": {"type": "number", "description": "Viền chữ px, mặc định 10"},
+      "uppercase": {"type": "boolean", "description": "Viết hoa toàn bộ, mặc định false"}
     }
   }
 }

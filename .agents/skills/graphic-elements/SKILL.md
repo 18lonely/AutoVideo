@@ -5,7 +5,7 @@ description: Chèn đồ hoạ vào timeline VideoAuto: emoji (tĩnh và 3D đ�
 
 # Đồ hoạ minh hoạ
 
-Tìm bằng `uv run va assets search "<từ khoá>" --kind image [--alpha] [--category ...]`. Xem thumbnail trước khi chọn.
+Tìm bằng `uv run va assets search "<từ khoá>" --kind image [--alpha] [--category ...]`. Xem thumbnail trước khi chọn (thêm `--full` để có `thumb`).
 
 ## Đặt vị trí
 

@@ -27,8 +27,9 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 | Template | Dùng cho |
 |---|---|
 | `AlongLine` | Chữ chạy xiên theo đường nét trong cảnh (chân xe…), có keyframe bám camera — xem skill **text-in-scene** |
-| `KineticTitle` | Hook, câu chốt: từng từ bật lên (`style`: pop / rise / blur), tô màu từ khoá |
+| `KineticTitle` | Hook, câu chốt: từng từ bật lên (`style`: pop / rise / blur), tô màu từ khoá, `line_scale` phân cấp cỡ chữ từng dòng (vd `[0.6, 1.75, 1.05]`: dòng dẫn nhỏ, cụm chính thật to) |
 | `LowerThird` | Tên người nói, nguồn, mốc thời gian; tự thu về 0,5 giây trước khi hết item |
+| `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json` |
 
 Chỉ viết template mới khi template có sẵn thật sự không làm được (nguyên tắc **Đơn giản trước** trong AGENTS.md).
 

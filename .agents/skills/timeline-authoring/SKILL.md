@@ -7,9 +7,29 @@ description: Viết timeline.json cho VideoAuto (bước timeline): sắp xếp 
 
 Schema đầy đủ: `schemas/timeline.schema.json`. Đơn vị thời gian: **giây**.
 
+## Xem và sửa timeline đã có
+
+Không đọc hay ghi lại cả `timeline.json` khi chỉ sửa vài chỗ:
+
+| Việc | Lệnh |
+|---|---|
+| Xem tổng thể, mỗi item một dòng | `uv run va timeline <job>` (`--track subs` kể cả từng dòng phụ đề, `--item key*` JSON đầy đủ) |
+| Sửa | `uv run va edit <job> hook start=0.8 color=#FFD60A box.y=0.2 --agent <id>` |
+| Sửa hàng loạt | `uv run va edit <job> "key*" props.font_size=100 --agent <id>` |
+| Về mặc định / xoá | `uv run va edit <job> hook lut=null` · `uv run va edit <job> hook --delete` (kèm `--agent <id>`) |
+| Thêm item | `uv run va edit <job> sfx8 --add-to sfx type=audio src=asset:<id> start=3 duration=1 --agent <id>` |
+| Phụ đề từng từ | `uv run va captions <job> --agent <id>` (skill **footage-editing**) |
+| Đã đổi gì | `uv run va diff <job>` · `--list` các bản · `--from <số>` |
+
+- Khoá viết tắt (`color`, `font_size`...) tự vào `style` của item chữ hoặc `props` của template. Prop trùng tên trường của
+  item thì ghi đủ: `props.style=rise`.
+- Bước timeline đã xong thì phải `va step reopen` trước, lệnh sẽ nhắc.
+- Dựng lần đầu thì vẫn viết `timeline.json` bằng tay, trừ phụ đề.
+
 ## Đọc trước
 
 `platform.json` (kích thước, fps, safe_area), `script.json`, `voice.json` (nếu có), `ingest.json` (pipeline footage),
+`edit_plan.json` (pipeline footage, nếu có; cách đổi sang timeline ở cuối skill `footage-editing`),
 `memory/rules/`.
 
 ## Cấu trúc
@@ -42,6 +62,9 @@ Track sau nằm **đè lên** track trước. `width/height/fps` phải trùng `
 | `trim_start` | Bỏ qua N giây đầu của file nguồn |
 | `playback_rate` | Tốc độ (speed ramp đơn giản) |
 | `volume` | 0–4 (voice ≈ 1, SFX 0,4–0,8, nhạc nền 0,1–0,25) |
+| `fade_in`, `fade_out` | Số giây tiếng to dần / nhỏ dần (video, audio) |
+| `duck` | Chỉ cho nhạc nền: `{}` = tự nhỏ khi có giọng — xem skill **sfx-sound-design** |
+| `denoise` | Lọc ồn nền của clip có giọng, số dB muốn giảm (12 vừa, 20 mạnh) — xem skill **sfx-sound-design** |
 | `box` | `{x,y,w,h}` theo tỉ lệ khung (0–1); bỏ trống = phủ toàn khung |
 | `fit` | `cover` (lấp đầy) / `contain` (vừa khung) |
 | `blend` | `screen` cho light leak / ánh sáng nền đen, `multiply` cho texture giấy |
@@ -68,7 +91,7 @@ sticker, nền), **typography-fonts** (font tiếng Việt), **color-lut** (màu
 - **Ngắt nhịp** khoảng 3–5 giây/lần (đổi cảnh, zoom, chữ mới, SFX). Đặt SFX đúng frame chuyển cảnh.
 - **Chữ** nằm trong safe_area của nền tảng; chữ trắng nên có `stroke_width` 6–10 hoặc `background` để đọc được trên mọi nền.
   Mỗi dòng ngắn, ≤ 2 dòng.
-- **Âm thanh**: voice luôn rõ nhất; nhạc nền nhỏ dưới voice; không để SFX chồng lên từ quan trọng.
+- **Âm thanh**: voice luôn rõ nhất; nhạc nền luôn có `duck: {}`; không để SFX chồng lên từ quan trọng.
 - Mọi item phải nằm trong tổng thời lượng mong muốn; không để khoảng trống đen trên track main.
 - File DaVinci (`.drfx`…) không dùng được, chỉ dùng video/ảnh/âm thanh thường (catalog đã loại sẵn).
 - Đồ hoạ/SFX canh theo sự kiện: `start = thời_điểm − peak_time` của asset.

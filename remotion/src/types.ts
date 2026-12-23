@@ -16,6 +16,11 @@ export type TimelineItem = {
 	playback_rate?: number;
 	text?: string | null;
 	volume?: number;
+	fade_in?: number; // giây, chỉ cho tiếng
+	fade_out?: number;
+	duck?: {level: number; fade: number} | null; // stage đổi thành volume_points
+	volume_points?: [number, number][]; // [giây trong item, hệ số âm lượng], do stage tính
+	denoise?: number | null; // đã xử lý khi stage
 	opacity?: number;
 	fit?: 'cover' | 'contain';
 	box?: Box | null;
@@ -26,7 +31,7 @@ export type TimelineItem = {
 	lut?: string | null; // đã được áp bằng ffmpeg khi stage; Remotion bỏ qua
 	lut_strength?: number;
 	chroma_key?: {color: string; similarity: number; blend: number} | null; // đã xử lý khi stage
-	matte?: {box?: Box | null} | null; // đã xử lý khi stage
+	matte?: {box?: Box | null; subject?: 'auto' | 'person'; glow?: Record<string, unknown> | null} | null; // đã xử lý khi stage
 	mask_gradient?: {direction: 'to bottom' | 'to top' | 'to left' | 'to right'; start: number; end: number} | null;
 	style?: Record<string, unknown>;
 	meta?: Record<string, unknown>;

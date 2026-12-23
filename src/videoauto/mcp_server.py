@@ -12,7 +12,9 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import doctor as _doctor
+from . import captions as _captions
 from . import jobs, media, render as _render, schemas
+from . import timeline as _timeline
 from .config import platforms_config
 from .pipeline import list_pipelines, load_pipeline
 from .util import VAError
@@ -119,7 +121,7 @@ def step_reopen(job: str, step: str, agent: str, reason: str) -> dict[str, Any]:
 
 @tool
 def validate(schema: str, file: str) -> dict[str, Any]:
-    """Kiểm tra file JSON theo schema (platform|brief|script|script_review|timeline|qa)."""
+    """Kiểm tra file JSON theo schema (platform|brief|script|script_review|timeline|transcript|edit_plan|qa)."""
     from pathlib import Path
     schemas.validate_file(schema, Path(file))
     return {"valid": True}
@@ -129,6 +131,45 @@ def validate(schema: str, file: str) -> dict[str, Any]:
 def probe(file: str) -> dict[str, Any]:
     """Đo thông số file media."""
     return media.probe(file)
+
+
+@tool
+def transcribe(job: str, agent: str, provider: str | None = None) -> dict[str, Any]:
+    """Chép lời file có tiếng trong ingest.json (provider: auto|elevenlabs|whisper). Ghi transcript.json."""
+    from . import transcribe as _transcribe
+    return _transcribe.transcribe(job, agent, provider=provider)
+
+
+@tool
+def transcript_show(job: str, words: str | None = None) -> dict[str, Any]:
+    """Transcript rút gọn, mỗi câu một dòng. words='s2.u3,s2.u4': mốc từng từ của các câu đó."""
+    return _captions.transcript_summary(job, words)
+
+
+@tool
+def timeline_show(job: str, track: str | None = None, item: str | None = None) -> dict[str, Any]:
+    """Timeline rút gọn, mỗi item một dòng. track: kể cả từng dòng phụ đề. item: JSON đầy đủ (nhận mẫu key*)."""
+    return _timeline.summary(job, track=track, item=item)
+
+
+@tool
+def timeline_edit(job: str, agent: str, item: str, sets: list[str] | None = None, add_to: str | None = None,
+                  delete: bool = False) -> dict[str, Any]:
+    """Sửa item bằng cặp khoá=giá trị (vd ["start=0.8", "color=#FFD60A"]); add_to=<track> để thêm; delete để xoá."""
+    return _timeline.edit(job, agent, item, sets or [], add_to=add_to, delete=delete)
+
+
+@tool
+def timeline_diff(job: str, since: int | None = None) -> dict[str, Any]:
+    """Timeline đã đổi gì so với bản trước (hoặc bản số `since`), kèm danh sách các bản."""
+    return {**_timeline.diff_versions(job, since), "history": _timeline.history(job)}
+
+
+@tool
+def captions(job: str, agent: str, sets: list[str] | None = None, fixes: list[str] | None = None,
+             max_syllables: int = _captions.MAX_SYLLABLES) -> dict[str, Any]:
+    """Tạo lại phụ đề từng từ từ transcript.json. sets: kiểu chữ (khoá=giá trị); fixes: ["nghe nhầm=đúng"]."""
+    return _captions.build(job, agent, sets, fixes, max_syllables)
 
 
 @tool
@@ -144,10 +185,12 @@ def qa(job: str, agent: str) -> dict[str, Any]:
 
 
 @tool
-def frames(job: str, every: float = 2.0) -> list[str]:
-    """Trích khung hình của bản render để agent tự xem."""
+def frames(job: str, every: float = 2.0, sheet: bool = True, at: list[float] | None = None) -> list[str]:
+    """Trích khung hình của bản render để agent tự xem. sheet: ghép 15 khung vào một ảnh; at: chỉ các giây này."""
     d = jobs.job_dir(job)
     video = d / "renders" / ("final.mp4" if (d / "renders" / "final.mp4").exists() else "preview.mp4")
+    if sheet or at:
+        return [str(p) for p in media.contact_sheets(video, d / "work" / "frames", at, every)]
     return [str(p) for p in media.extract_frames(video, d / "work" / "frames", every)]
 
 
@@ -161,12 +204,12 @@ def templates() -> dict[str, Any]:
 def assets_search(query: str = "", kind: str | None = None, category: str | None = None,
                   min_duration: float | None = None, max_duration: float | None = None,
                   orientation: str | None = None, alpha: bool | None = None, dark_bg: bool | None = None,
-                  greenscreen: bool | None = None, font_vi: bool | None = None, limit: int = 20) -> list[dict[str, Any]]:
-    """Tìm asset trong kho. Dùng trường `src` (asset:<id>) trong timeline.json."""
+                  greenscreen: bool | None = None, font_vi: bool | None = None, limit: int = 8) -> list[dict[str, Any]]:
+    """Tìm asset trong kho. Dùng trường `src` (asset:<id>) trong timeline.json; chi tiết và thumbnail: assets_show."""
     from . import assets
-    return assets.search(query, kind=kind, category=category, min_duration=min_duration, max_duration=max_duration,
-                         orientation=orientation, alpha=alpha, dark_bg=dark_bg, greenscreen=greenscreen,
-                         font_vi=font_vi, limit=limit)
+    return assets.brief(assets.search(
+        query, kind=kind, category=category, min_duration=min_duration, max_duration=max_duration,
+        orientation=orientation, alpha=alpha, dark_bg=dark_bg, greenscreen=greenscreen, font_vi=font_vi, limit=limit))
 
 
 @tool

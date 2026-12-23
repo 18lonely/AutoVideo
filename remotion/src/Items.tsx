@@ -127,10 +127,26 @@ const TextItem: React.FC<{item: TimelineItem}> = ({item}) => {
 	);
 };
 
+// Âm lượng theo thời gian: fade đầu/cuối và nhạc tự nhỏ khi có giọng.
+const volumeProp = (item: TimelineItem, base: number, fps: number, total: number) => {
+	const fadeIn = (item.fade_in ?? 0) * fps;
+	const fadeOut = (item.fade_out ?? 0) * fps;
+	const points = item.volume_points ?? [];
+	if (!base || (!fadeIn && !fadeOut && !points.length)) return base;
+	return (f: number) => {
+		let v = base;
+		if (fadeIn) v *= interpolate(f, [0, fadeIn], [0, 1], clamp);
+		if (fadeOut) v *= interpolate(f, [total - fadeOut, total], [1, 0], clamp);
+		if (points.length) v *= interpolate(f / fps, points.map((p) => p[0]), points.map((p) => p[1]), clamp);
+		return v;
+	};
+};
+
 export const ItemView: React.FC<{item: TimelineItem; trackMuted: boolean}> = ({item, trackMuted}) => {
-	const {fps} = useVideoConfig();
+	const {fps, durationInFrames} = useVideoConfig();
 	const trimBefore = Math.round((item.trim_start ?? 0) * fps);
-	const volume = trackMuted ? 0 : item.volume ?? 1;
+	const base = trackMuted ? 0 : item.volume ?? 1;
+	const volume = volumeProp(item, base, fps, durationInFrames);
 	switch (item.type) {
 		case 'color':
 			return (
@@ -152,7 +168,7 @@ export const ItemView: React.FC<{item: TimelineItem; trackMuted: boolean}> = ({i
 						trimBefore={trimBefore || undefined}
 						playbackRate={item.playback_rate ?? 1}
 						volume={volume}
-						muted={volume === 0}
+						muted={base === 0}
 						transparent={item.transparent ?? false}
 						style={{width: '100%', height: '100%', objectFit: item.fit ?? 'cover'}}
 					/>

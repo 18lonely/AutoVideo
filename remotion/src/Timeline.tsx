@@ -56,7 +56,8 @@ export const TimelineComposition: React.FC<TimelineProps> = ({timeline, fonts}) 
 								key={item.id}
 								name={`${track.id} / ${item.id}`}
 								from={Math.round(item.start * fps)}
-								durationInFrames={Math.max(1, Math.round(item.duration * fps))}
+								// tính từ mốc cuối: làm tròn riêng từng độ dài sẽ hở một khung đen giữa hai clip liền nhau
+								durationInFrames={Math.max(1, Math.round((item.start + item.duration) * fps) - Math.round(item.start * fps))}
 							>
 								<ItemView item={item} trackMuted={Boolean(track.muted)} />
 							</Sequence>

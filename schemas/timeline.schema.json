@@ -68,6 +68,30 @@
       "title": "ChromaKey",
       "type": "object"
     },
+    "Duck": {
+      "additionalProperties": false,
+      "description": "Nhạc tự nhỏ khi có giọng nói (của video hoặc file audio khác trên timeline), tự to lại khi hết giọng.",
+      "properties": {
+        "level": {
+          "default": 0.35,
+          "description": "Còn lại bao nhiêu phần âm lượng khi có giọng",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Level",
+          "type": "number"
+        },
+        "fade": {
+          "default": 0.4,
+          "description": "Số giây để nhỏ xuống / to lên",
+          "maximum": 2,
+          "minimum": 0.05,
+          "title": "Fade",
+          "type": "number"
+        }
+      },
+      "title": "Duck",
+      "type": "object"
+    },
     "MaskGradient": {
       "additionalProperties": false,
       "description": "Làm item mờ dần theo một hướng: rõ hoàn toàn đến `start`, trong suốt từ `end` (tỉ lệ 0..1 của item).",
@@ -116,9 +140,85 @@
           ],
           "default": null,
           "description": "Vùng chứa chủ thể (tỉ lệ khung). Bỏ trống = tự tìm"
+        },
+        "subject": {
+          "default": "auto",
+          "description": "person: chỉ tách người (u2net_human_seg), không lẫn đồ vật đặt trước người",
+          "enum": [
+            "auto",
+            "person"
+          ],
+          "title": "Subject",
+          "type": "string"
+        },
+        "glow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MatteGlow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Viền gradient phát sáng bám theo chủ thể"
         }
       },
       "title": "Matte",
+      "type": "object"
+    },
+    "MatteGlow": {
+      "additionalProperties": false,
+      "description": "Viền gradient phát sáng bám theo dáng chủ thể, màu chạy vòng quanh viền theo thời gian.",
+      "properties": {
+        "colors": {
+          "default": [
+            "#FFD60A",
+            "#FF4D8D",
+            "#8B5CFF",
+            "#22D3EE"
+          ],
+          "description": "Các màu gradient (hex), trải vòng quanh chủ thể",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Colors",
+          "type": "array"
+        },
+        "width": {
+          "default": 6,
+          "description": "Độ dày viền (px ở độ phân giải đầu ra)",
+          "exclusiveMinimum": 0,
+          "maximum": 40,
+          "title": "Width",
+          "type": "number"
+        },
+        "blur": {
+          "default": 22,
+          "description": "Độ toả sáng (px)",
+          "maximum": 80,
+          "minimum": 0,
+          "title": "Blur",
+          "type": "number"
+        },
+        "speed": {
+          "default": 0.35,
+          "description": "Tốc độ màu chạy quanh viền (vòng/giây)",
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Speed",
+          "type": "number"
+        },
+        "intensity": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1.5,
+          "title": "Intensity",
+          "type": "number"
+        }
+      },
+      "title": "MatteGlow",
       "type": "object"
     },
     "TimelineItem": {
@@ -217,6 +317,47 @@
           "minimum": 0,
           "title": "Volume",
           "type": "number"
+        },
+        "fade_in": {
+          "default": 0,
+          "description": "Số giây tiếng to dần ở đầu item (video/audio)",
+          "minimum": 0,
+          "title": "Fade In",
+          "type": "number"
+        },
+        "fade_out": {
+          "default": 0,
+          "description": "Số giây tiếng nhỏ dần ở cuối item (video/audio)",
+          "minimum": 0,
+          "title": "Fade Out",
+          "type": "number"
+        },
+        "duck": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Duck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cho nhạc nền (type=audio): {} = tự nhỏ khi có giọng nói"
+        },
+        "denoise": {
+          "anyOf": [
+            {
+              "maximum": 30,
+              "minimum": 3,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Lọc ồn nền cho video/audio có giọng, số dB muốn giảm (12 vừa, 20 mạnh)",
+          "title": "Denoise"
         },
         "opacity": {
           "default": 1,
