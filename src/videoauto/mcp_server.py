@@ -163,6 +163,20 @@ def voice(job: str, agent: str, voice: str | None = None, engine: str | None = N
 
 
 @tool
+def style_measure(source: str, name: str | None = None, language: str | None = None) -> dict[str, Any]:
+    """Đo nhịp cắt, lời, tiếng, màu của video mẫu (file hoặc link người dùng đưa) và trích khung hình để xem."""
+    from . import style
+    return style.measure(source, name, language)
+
+
+@tool
+def style_list() -> list[str]:
+    """Hồ sơ phong cách đã học (memory/styles)."""
+    from . import style
+    return style.profiles()
+
+
+@tool
 def transcript_show(job: str, words: str | None = None) -> dict[str, Any]:
     """Transcript rút gọn, mỗi câu một dòng. words='s2.u3,s2.u4': mốc từng từ của các câu đó."""
     return _captions.transcript_summary(job, words)

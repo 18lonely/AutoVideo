@@ -14,4 +14,6 @@ Quy tắc ghi:
 - Không ghi trùng: sửa file cũ nếu đã có quy tắc tương tự.
 - Quy tắc mâu thuẫn với yêu cầu mới của người dùng: hỏi lại người dùng, không tự quyết.
 
-(Giai đoạn 5 sẽ thêm tool tự phân tích video mẫu và tự rút quy tắc từ chênh lệch giữa timeline agent làm và bản người dùng sửa.)
+Hồ sơ phong cách viết theo skill `style-learning` từ số đo của `va style measure`.
+
+(Sẽ thêm tool tự rút quy tắc từ chênh lệch giữa timeline agent làm và bản người dùng sửa.)

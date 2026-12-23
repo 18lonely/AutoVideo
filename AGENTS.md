@@ -92,6 +92,7 @@ Phỏng theo [karpathy-guidelines](https://github.com/multica-ai/andrej-karpathy
 | Template chuyển động | `uv run va templates` |
 | Xem / sửa timeline (không đọc cả file) | `uv run va timeline <job>` · `uv run va edit <job> <item> khoá=giá_trị --agent <id>` |
 | Giọng đọc AI (VoiceStudio) | `uv run va voices` · `uv run va voice <job> --voice <giọng> --agent <id>` |
+| Học phong cách từ video mẫu | `uv run va style measure <file\|link> --name <tên>` · `uv run va style list` |
 | Sinh phụ đề từng từ | `uv run va captions <job> --agent <id>` |
 | Timeline đã đổi gì | `uv run va diff <job> [--list] [--from N]` |
 | Người dùng tự xem và sửa bằng giao diện tiếng Việt | `uv run va editor [<job>]` |

@@ -70,6 +70,19 @@
       "title": "Keyterms",
       "type": "array"
     },
+    "style_profile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Hồ sơ phong cách người dùng chọn (tên trong `va style list`)",
+      "title": "Style Profile"
+    },
     "notes": {
       "default": "",
       "title": "Notes",

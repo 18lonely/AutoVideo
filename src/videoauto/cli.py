@@ -33,6 +33,8 @@ app.add_typer(schema_app, name="schema")
 app.add_typer(agents_app, name="agents")
 assets_app = typer.Typer(no_args_is_help=True, help="Catalog tài nguyên: quét (chỉ đọc), tìm kiếm, gắn nhãn.")
 app.add_typer(assets_app, name="assets")
+style_app = typer.Typer(no_args_is_help=True, help="Học phong cách từ video mẫu.")
+app.add_typer(style_app, name="style")
 
 AgentOpt = typer.Option(None, "--agent", "-a", help="Agent ID lấy từ `va agent-id` (hoặc biến môi trường VA_AGENT)")
 
@@ -217,6 +219,24 @@ def voice_cmd(job: str, agent: Optional[str] = AgentOpt,
     from . import voice
     out(voice.make(job, jobs.check_agent_id(agent), voice_, engine, speed, pause,
                    [x.strip() for x in redo.split(",") if x.strip()] if redo else None, file))
+
+
+# ---------------------------------------------------------------- phong cách
+
+@style_app.command("measure")
+def style_measure(source: str = typer.Argument(..., help="File video hoặc link người dùng đưa"),
+                  name: Optional[str] = typer.Option(None, help="Tên ngắn của phong cách (bắt buộc với link)"),
+                  language: Optional[str] = typer.Option(None, help="vi | en; bỏ trống = tự nhận")) -> None:
+    """Đo nhịp cắt, lời, tiếng, màu của một video và trích khung hình để xem."""
+    from . import style
+    out(style.measure(source, name, language))
+
+
+@style_app.command("list")
+def style_list() -> None:
+    """Hồ sơ phong cách đã học (memory/styles)."""
+    from . import style
+    out(style.profiles())
 
 
 # ---------------------------------------------------------------- timeline

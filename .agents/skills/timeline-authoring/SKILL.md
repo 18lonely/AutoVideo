@@ -30,7 +30,7 @@ Không đọc hay ghi lại cả `timeline.json` khi chỉ sửa vài chỗ:
 
 `platform.json` (kích thước, fps, safe_area), `script.json`, `voice.json` (nếu có), `ingest.json` (pipeline footage),
 `edit_plan.json` (pipeline footage, nếu có; cách đổi sang timeline ở cuối skill `footage-editing`),
-`memory/rules/`.
+`memory/rules/`, `memory/styles/<style_profile>.md` (nếu brief có; sau khi render thì so lại theo skill `style-learning`).
 
 Có `voice.json` (giọng đọc) thì giọng quyết định nhịp: đặt một item `{"id": "voice", "type": "audio", "src":
 "audio/voice.wav", "start": 0, "duration": <voice.json duration>}` ở track `voice`, hình và chữ của mỗi segment bắt đầu theo

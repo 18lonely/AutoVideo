@@ -20,7 +20,8 @@ Hỏi người dùng những trường họ chưa nói. **Không tự điền th
 | `avoid` | Chủ đề cần tránh |
 | `inputs` | Đường dẫn tuyệt đối tới footage / kịch bản / audio có sẵn |
 | `keyterms` | Tên riêng có trong lời nói (thương hiệu, sản phẩm, tên người) đúng chính tả. Pipeline footage: hỏi người dùng, giúp bước transcript chép đúng |
-| `notes` | Ghi chú thêm, phong cách tham chiếu |
+| `style_profile` | Hồ sơ phong cách muốn theo. Đưa `uv run va style list` cho người dùng chọn; chưa có mà họ có video mẫu thì làm skill **style-learning** trước. Không theo mẫu nào thì bỏ trống |
+| `notes` | Ghi chú thêm |
 
 Đưa brief cho người dùng xác nhận → `va step done <job> brief --agent <id> --approved-by user`.
 
@@ -29,7 +30,7 @@ Nếu người dùng chưa có ý tưởng: đề xuất 5–10 ý tưởng (m�
 
 ## Bước script → `script.json`
 
-Đọc trước: `brief.json`, `platform.json`, `memory/rules/` (nếu có).
+Đọc trước: `brief.json`, `platform.json`, `memory/rules/` (nếu có), `memory/styles/<style_profile>.md` (nếu brief có).
 
 ### Cấu trúc giữ chân
 

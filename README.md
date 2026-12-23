@@ -68,6 +68,12 @@ Dùng [VoiceStudio](https://github.com/debpalash/VoiceStudio), chạy trên máy
 Khi làm video, để ứng dụng mở; agent sẽ đưa danh sách giọng cho bạn chọn. Có file tự thu thì đưa đường dẫn cho agent, không
 cần VoiceStudio. Model OmniVoice có giấy phép phi thương mại (CC-BY-NC): chỉ dùng cho video cá nhân.
 
+## Học phong cách từ video mẫu
+
+Nói với agent: *"Học phong cách video này: <link hoặc đường dẫn file>"*, kèm điều bạn thích ở nó. Agent đo nhịp cắt, tốc độ nói,
+màu, xem khung hình rồi viết hồ sơ vào `memory/styles/` để bạn duyệt. Khi làm video mới, bạn chọn hồ sơ muốn theo.
+Đưa 2–3 video cùng phong cách thì hồ sơ chính xác hơn. Máy không nghe được nhạc hay SFX, nên bạn tả giúp phần đó.
+
 ## Kho tài nguyên
 
 - Kho mới: `D:\VideoAssets` (xem `_HUONG_DAN.md` trong đó).

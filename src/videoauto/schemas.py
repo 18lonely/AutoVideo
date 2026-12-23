@@ -64,7 +64,16 @@ class Brief(_Base):
     inputs: list[str] = Field(default=[], description="Đường dẫn tuyệt đối tới footage/kịch bản/audio người dùng đưa")
     keyterms: list[str] = Field(default=[], description="Tên riêng/thuật ngữ trong lời nói (thương hiệu, sản phẩm) "
                                 "để chép lời đúng chính tả")
+    style_profile: str | None = Field(default=None, description="Hồ sơ phong cách người dùng chọn (tên trong `va style list`)")
     notes: str = ""
+
+    @field_validator("style_profile")
+    @classmethod
+    def _known_style(cls, v: str | None) -> str | None:
+        from .style import profiles
+        if v is not None and v not in profiles():
+            raise ValueError(f"không có hồ sơ '{v}' trong memory/styles. Có: {', '.join(profiles()) or '(chưa có)'}")
+        return v
 
 
 # ---------------------------------------------------------------- script
