@@ -184,6 +184,20 @@ def style_list() -> list[str]:
 
 
 @tool
+def scenes(job: str, agent: str) -> dict[str, Any]:
+    """Nhận ảnh minh hoạ trong input/scenes/ (s1.png, s2.png...) cho từng đoạn kịch bản. Ghi scenes.json."""
+    from . import whiteboard
+    return whiteboard.collect(job, agent)
+
+
+@tool
+def whiteboard_draw(job: str, agent: str, hand: bool = True) -> dict[str, Any]:
+    """Vẽ tay từng ảnh trong scenes.json, khớp thời lượng từng đoạn. Ghi whiteboard.json. Chạy CPU thì lâu."""
+    from . import whiteboard
+    return whiteboard.draw(job, agent, hand)
+
+
+@tool
 def transcript_show(job: str, words: str | None = None) -> dict[str, Any]:
     """Transcript rút gọn, mỗi câu một dòng. words='s2.u3,s2.u4': mốc từng từ của các câu đó."""
     return _captions.transcript_summary(job, words)

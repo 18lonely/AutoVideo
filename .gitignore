@@ -16,6 +16,9 @@ node_modules/
 remotion/out/
 remotion/build/
 
+# Công cụ bên ngoài cài riêng (`va whiteboard install`)
+tools/
+
 # Dữ liệu chạy (mỗi video một thư mục, không đưa vào git)
 jobs/
 

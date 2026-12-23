@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "WhiteboardClip": {
+      "additionalProperties": false,
+      "properties": {
+        "segment_id": {
+          "title": "Segment Id",
+          "type": "string"
+        },
+        "src": {
+          "description": "Clip vẽ tay, tương đối so với thư mục job",
+          "title": "Src",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "duration": {
+          "exclusiveMinimum": 0,
+          "title": "Duration",
+          "type": "number"
+        }
+      },
+      "required": [
+        "segment_id",
+        "src",
+        "start",
+        "duration"
+      ],
+      "title": "WhiteboardClip",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Do `va whiteboard draw` sinh ra.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "duration": {
+      "exclusiveMinimum": 0,
+      "title": "Duration",
+      "type": "number"
+    },
+    "clips": {
+      "items": {
+        "$ref": "#/$defs/WhiteboardClip"
+      },
+      "minItems": 1,
+      "title": "Clips",
+      "type": "array"
+    }
+  },
+  "required": [
+    "duration",
+    "clips"
+  ],
+  "title": "Whiteboard",
+  "type": "object"
+}

@@ -511,6 +511,35 @@ class Voice(_Base):
     segments: list[VoiceSegment] = Field(min_length=1)
 
 
+# ---------------------------------------------------------------- scenes / whiteboard (pipeline whiteboard)
+
+class Scene(_Base):
+    segment_id: str
+    image: str = Field(min_length=1, description="Đường dẫn ảnh, tương đối so với thư mục job")
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+
+
+class Scenes(_Base):
+    """Do `va scenes` sinh ra từ ảnh trong input/scenes/."""
+    version: Literal[1] = 1
+    scenes: list[Scene] = Field(min_length=1)
+
+
+class WhiteboardClip(_Base):
+    segment_id: str
+    src: str = Field(description="Clip vẽ tay, tương đối so với thư mục job")
+    start: float = Field(ge=0)
+    duration: float = Field(gt=0)
+
+
+class Whiteboard(_Base):
+    """Do `va whiteboard draw` sinh ra."""
+    version: Literal[1] = 1
+    duration: float = Field(gt=0)
+    clips: list[WhiteboardClip] = Field(min_length=1)
+
+
 # ---------------------------------------------------------------- qa
 
 class QACheck(_Base):
@@ -537,6 +566,8 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "transcript": Transcript,
     "edit_plan": EditPlan,
     "voice": Voice,
+    "scenes": Scenes,
+    "whiteboard": Whiteboard,
     "qa": QAReport,
 }
 

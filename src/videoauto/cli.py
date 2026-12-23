@@ -33,6 +33,8 @@ app.add_typer(schema_app, name="schema")
 app.add_typer(agents_app, name="agents")
 assets_app = typer.Typer(no_args_is_help=True, help="Catalog tài nguyên: quét (chỉ đọc), tìm kiếm, gắn nhãn.")
 app.add_typer(assets_app, name="assets")
+whiteboard_app = typer.Typer(no_args_is_help=True, help="Video vẽ tay.")
+app.add_typer(whiteboard_app, name="whiteboard")
 style_app = typer.Typer(no_args_is_help=True, help="Học phong cách từ video mẫu.")
 app.add_typer(style_app, name="style")
 
@@ -219,6 +221,30 @@ def voice_cmd(job: str, agent: Optional[str] = AgentOpt,
     from . import voice
     out(voice.make(job, jobs.check_agent_id(agent), voice_, engine, speed, pause,
                    [x.strip() for x in redo.split(",") if x.strip()] if redo else None, file))
+
+
+# ---------------------------------------------------------------- vẽ tay
+
+@app.command("scenes")
+def scenes_cmd(job: str, agent: Optional[str] = AgentOpt) -> None:
+    """Nhận ảnh minh hoạ trong input/scenes/ (s1.png, s2.png...) cho từng đoạn kịch bản. Ghi scenes.json."""
+    from . import whiteboard
+    out(whiteboard.collect(job, jobs.check_agent_id(agent)))
+
+
+@whiteboard_app.command("draw")
+def whiteboard_draw(job: str, agent: Optional[str] = AgentOpt,
+                    hand: bool = typer.Option(True, "--hand/--no-hand", help="Hiện bàn tay cầm bút")) -> None:
+    """Vẽ tay từng ảnh trong scenes.json, khớp thời lượng từng đoạn. Ghi whiteboard.json."""
+    from . import whiteboard
+    out(whiteboard.draw(job, jobs.check_agent_id(agent), hand))
+
+
+@whiteboard_app.command("install")
+def whiteboard_install() -> None:
+    """Cài công cụ vẽ tay vào tools/whiteboard (tải khoảng 1 GB, một lần mỗi máy)."""
+    from . import whiteboard
+    out(whiteboard.install())
 
 
 # ---------------------------------------------------------------- học từ chỗ người dùng sửa

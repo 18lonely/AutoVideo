@@ -68,6 +68,19 @@ Dùng [VoiceStudio](https://github.com/debpalash/VoiceStudio), chạy trên máy
 Khi làm video, để ứng dụng mở; agent sẽ đưa danh sách giọng cho bạn chọn. Có file tự thu thì đưa đường dẫn cho agent, không
 cần VoiceStudio. Model OmniVoice có giấy phép phi thương mại (CC-BY-NC): chỉ dùng cho video cá nhân.
 
+## Video vẽ tay
+
+Cài một lần mỗi máy (tải khoảng 1 GB, để trong `tools/`, không đưa vào git):
+
+```powershell
+uv run va whiteboard install
+```
+
+Agent viết mô tả hình cho từng đoạn kịch bản. Bạn tạo ảnh bằng công cụ bất kỳ (ChatGPT, Gemini...), bỏ vào
+`jobs/<id>/input/scenes/` với tên `s1.png`, `s2.png`..., agent lo phần còn lại. Dùng
+[whiteboard-animation-vi](https://github.com/letuandat131/whiteboard-animation-vi); ảnh bàn tay của nó không có giấy phép phát hành lại,
+nên chỉ dùng cho video cá nhân.
+
 ## Học phong cách từ video mẫu
 
 Nói với agent: *"Học phong cách video này: <link hoặc đường dẫn file>"*, kèm điều bạn thích ở nó. Agent đo nhịp cắt, tốc độ nói,

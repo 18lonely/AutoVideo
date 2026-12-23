@@ -81,7 +81,7 @@ def run_doctor(save: bool = True) -> dict[str, Any]:
         "git": _version(["git", "--version"]),
         "remotion_installed": (ROOT / "remotion" / "node_modules" / "remotion").exists(),
     }
-    from . import voice
+    from . import voice, whiteboard
     nvidia = _nvidia()
     voicestudio = voice.running()
     encoders = _hw_encoders()
@@ -93,6 +93,7 @@ def run_doctor(save: bool = True) -> dict[str, Any]:
         "hw_encoders": encoders,
         "voicestudio": {"url": voice.options()["url"], "running": voicestudio},
         "recommended_encoder": next((e for e in ("h264_nvenc", "h264_amf", "h264_qsv") if encoders.get(e)), "libx264"),
+        "whiteboard_installed": whiteboard.installed(),
         "paths": {
             "asset_root": {"path": str(s.asset_root), "exists": s.asset_root.exists(),
                            "free_gb": _disk_free_gb(s.asset_root)},
