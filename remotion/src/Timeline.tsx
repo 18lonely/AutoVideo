@@ -8,6 +8,7 @@ import {
 	staticFile,
 	type CalculateMetadataFunction,
 } from 'remotion';
+import {CameraLayer} from './Camera';
 import {ItemView} from './Items';
 import {ShakeFrame} from './Shake';
 import {planTransitions} from './motion.ts';
@@ -52,21 +53,22 @@ export const TimelineComposition: React.FC<TimelineProps> = ({timeline, fonts}) 
 		<>
 			{timeline.tracks
 				.filter((track) => !track.hidden)
-				.map((track) => (
-					<AbsoluteFill key={track.id}>
-						{planTransitions(track.items).map(({item, enter, exit, tail}) => (
-							<Sequence
-								key={item.id}
-								name={`${track.id} / ${item.id}`}
-								from={Math.round(item.start * fps)}
-								// tính từ mốc cuối: làm tròn riêng từng độ dài sẽ hở một khung đen giữa hai clip liền nhau
-								durationInFrames={Math.max(1, Math.round((item.start + item.duration + tail) * fps) - Math.round(item.start * fps))}
-							>
-								<ItemView item={item} trackMuted={Boolean(track.muted)} enter={enter} exit={exit} tail={tail} />
-							</Sequence>
-						))}
-					</AbsoluteFill>
-				))}
+				.map((track) => {
+					const items = planTransitions(track.items).map(({item, enter, exit, tail}) => (
+						<Sequence
+							key={item.id}
+							name={`${track.id} / ${item.id}`}
+							from={Math.round(item.start * fps)}
+							// tính từ mốc cuối: làm tròn riêng từng độ dài sẽ hở một khung đen giữa hai clip liền nhau
+							durationInFrames={Math.max(1, Math.round((item.start + item.duration + tail) * fps) - Math.round(item.start * fps))}
+						>
+							<ItemView item={item} trackMuted={Boolean(track.muted)} enter={enter} exit={exit} tail={tail} />
+						</Sequence>
+					));
+					return timeline.camera
+						? <CameraLayer key={track.id} camera={timeline.camera} front={(timeline.camera.front ?? []).includes(track.id)}>{items}</CameraLayer>
+						: <AbsoluteFill key={track.id}>{items}</AbsoluteFill>;
+				})}
 		</>
 	);
 	return (

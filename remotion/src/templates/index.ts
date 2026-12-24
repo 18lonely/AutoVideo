@@ -7,12 +7,14 @@ import {BulletList} from './BulletList';
 import {CountUp} from './CountUp';
 import {DotBurst} from './DotBurst';
 import {DrawLine} from './DrawLine';
+import {EmojiPop} from './EmojiPop';
 import {FlowBoard} from './FlowBoard';
 import {GlowChart} from './GlowChart';
 import {KineticTitle} from './KineticTitle';
 import {KineticWord} from './KineticWord';
 import {LineChart} from './LineChart';
 import {LowerThird} from './LowerThird';
+import {LyricText} from './LyricText';
 import {PhraseText} from './PhraseText';
 import {ProgressRing} from './ProgressRing';
 import {RiseStack} from './RiseStack';
@@ -31,12 +33,14 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	CountUp,
 	DotBurst,
 	DrawLine,
+	EmojiPop,
 	FlowBoard,
 	GlowChart,
 	KineticTitle,
 	KineticWord,
 	LineChart,
 	LowerThird,
+	LyricText,
 	PhraseText,
 	ProgressRing,
 	RiseStack,

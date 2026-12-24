@@ -73,7 +73,7 @@ export const KIND: Record<string, string> = {video: 'Video', image: 'Ảnh', aud
 const TEMPLATE: Record<string, string> = {
 	LowerThird: 'Thanh tên', PhraseText: 'Cụm chữ', SloganText: 'Khẩu hiệu', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
 	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách', StackText: 'Chữ 3 tầng', DotBurst: 'Vòng chấm nổ', GlowChart: 'Biểu đồ phát sáng',
-	RiseStack: 'Chữ xếp chồng', WaveText: 'Chữ sóng', DrawLine: 'Nét vẽ tay',
+	RiseStack: 'Chữ xếp chồng', WaveText: 'Chữ sóng', LyricText: 'Cụm lời', EmojiPop: 'Emoji', DrawLine: 'Nét vẽ tay',
 };
 export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 

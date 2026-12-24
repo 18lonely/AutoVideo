@@ -237,7 +237,7 @@ def _item_changes(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
         x, y = fa.get(k), fb.get(k)
         if x == y:
             continue
-        if k == "props.words":
+        if k == "props.words" and x and y:
             x, y = caption_text(a), caption_text(b)
             if x == y:
                 out.append("đổi mốc từ")
@@ -254,7 +254,7 @@ def diff(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     a, b = index(old), index(new)
     lines: list[str] = []
     captions: list[str] = []
-    for k in ("width", "height", "fps", "background", "shake"):
+    for k in ("width", "height", "fps", "background", "shake", "camera"):
         if old.get(k) != new.get(k):
             lines.append(f"~ {k}: {_short(old.get(k))} → {_short(new.get(k))}")
     for iid in [*a, *(i for i in b if i not in a)]:

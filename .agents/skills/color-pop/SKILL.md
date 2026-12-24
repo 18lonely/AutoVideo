@@ -74,3 +74,14 @@ Chỉ khi người dùng muốn rung lắc, giật theo nhạc remix. Đặt ở
 - `hits` = `[giây, lực 0..1]`, lấy từ `va beats` trừ `trim_start`. Phách chính 0,65–0,85, đầu ô nhịp và lúc nhạc bung 1, nửa phách chỉ khi trống thật mạnh (0,45).
 - Trước lúc nhạc bung để đứng yên. Cú trùng chỗ cắt hình thì dùng đúng giây của chỗ cắt.
 - `wave: 0` = chỉ rung, không uốn sóng. Chữ khó đọc thì giảm `move`, `wave` trước, đừng bỏ bớt phách.
+
+## Máy quay 3D và icon (`camera`, `EmojiPop`)
+
+```json
+"camera": {"front": ["chu", "icon"], "moves": [{"t": 0, "len": 0.9, "ease": "linear", "zoom": 1.07}, {"t": 0.899, "zoom": 1.12, "ry": -10},
+  {"t": 1.787, "zoom": 1.08, "ry": 10}, {"t": 4.459, "len": 0, "zoom": 1.5, "ry": -18}, {"t": 4.46, "len": 0.5, "zoom": 1.06, "ry": -6}]}
+```
+- Mỗi 2 phách đổi một góc, trái phải luân phiên, `ry` 8–15. Chỗ cắt hình: nhảy thẳng (`len: 0`) tới góc mạnh rồi hãm về trong 0,5 giây.
+- Khung tự phóng để không hở mép, nên thứ nằm sát mép ảnh sẽ bị cắt: chữ, nét vẽ trong cảnh giữ trong x 0,15–0,8. Track chữ và icon để trong `front`.
+- Chữ chạy theo đường trong cảnh thì không để trong `front`, và lúc đó giữ `ry` dưới 6.
+- Icon: tối đa 2 cái cùng lúc, đúng nghĩa câu hát, không đè chữ, không vướng mặt kể cả lúc bay ra. Kiểm tra bằng khung hình lúc vào, giữa và lúc ra.

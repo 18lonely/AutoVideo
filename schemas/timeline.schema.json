@@ -38,6 +38,116 @@
       "title": "Box",
       "type": "object"
     },
+    "Camera": {
+      "additionalProperties": false,
+      "description": "Máy quay 3D cho cả khung. Khung tự phóng thêm vừa đủ để không hở mép.",
+      "properties": {
+        "moves": {
+          "items": {
+            "$ref": "#/$defs/CameraMove"
+          },
+          "minItems": 1,
+          "title": "Moves",
+          "type": "array"
+        },
+        "front": {
+          "default": [],
+          "description": "id các track chữ, icon: nghiêng theo nhưng không bị phóng to ra khỏi khung",
+          "items": {
+            "type": "string"
+          },
+          "title": "Front",
+          "type": "array"
+        }
+      },
+      "required": [
+        "moves"
+      ],
+      "title": "Camera",
+      "type": "object"
+    },
+    "CameraMove": {
+      "additionalProperties": false,
+      "description": "Từ giây `t`, máy quay đi từ tư thế đang có tới tư thế này trong `len` giây. Trường bỏ trống = về tư thế thẳng.",
+      "properties": {
+        "t": {
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "len": {
+          "default": 0.45,
+          "description": "0 = nhảy thẳng tới (dùng ở chỗ cắt hình)",
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Len",
+          "type": "number"
+        },
+        "ease": {
+          "default": "out",
+          "description": "out = giật nhanh rồi hãm; linear = trôi đều",
+          "enum": [
+            "out",
+            "smooth",
+            "linear"
+          ],
+          "title": "Ease",
+          "type": "string"
+        },
+        "zoom": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Zoom",
+          "type": "number"
+        },
+        "rx": {
+          "default": 0,
+          "description": "Ngửa/cúi (độ)",
+          "maximum": 20,
+          "minimum": -20,
+          "title": "Rx",
+          "type": "number"
+        },
+        "ry": {
+          "default": 0,
+          "description": "Nghiêng 3D trái/phải (độ)",
+          "maximum": 25,
+          "minimum": -25,
+          "title": "Ry",
+          "type": "number"
+        },
+        "rz": {
+          "default": 0,
+          "description": "Xoay khung (độ)",
+          "maximum": 15,
+          "minimum": -15,
+          "title": "Rz",
+          "type": "number"
+        },
+        "x": {
+          "default": 0.5,
+          "description": "Điểm nhìn ngang 0..1",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0.5,
+          "description": "Điểm nhìn dọc 0..1",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "t"
+      ],
+      "title": "CameraMove",
+      "type": "object"
+    },
     "ChromaKey": {
       "additionalProperties": false,
       "description": "Tách phông màu (mặc định xanh lá) thành trong suốt.",
@@ -1033,6 +1143,18 @@
       ],
       "default": null,
       "description": "Giật khung hình theo nhạc"
+    },
+    "camera": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Camera"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Máy quay: zoom, nghiêng 3D"
     },
     "tracks": {
       "description": "Track sau nằm đè lên track trước",

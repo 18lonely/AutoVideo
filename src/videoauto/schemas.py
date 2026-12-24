@@ -410,6 +410,32 @@ class Shake(_Base):
         return v
 
 
+class CameraMove(_Base):
+    """Từ giây `t`, máy quay đi từ tư thế đang có tới tư thế này trong `len` giây. Trường bỏ trống = về tư thế thẳng."""
+    t: float = Field(ge=0)
+    len: float = Field(default=0.45, ge=0, le=20, description="0 = nhảy thẳng tới (dùng ở chỗ cắt hình)")
+    ease: Literal["out", "smooth", "linear"] = Field(default="out", description="out = giật nhanh rồi hãm; linear = trôi đều")
+    zoom: float = Field(default=1, ge=1, le=3)
+    rx: float = Field(default=0, ge=-20, le=20, description="Ngửa/cúi (độ)")
+    ry: float = Field(default=0, ge=-25, le=25, description="Nghiêng 3D trái/phải (độ)")
+    rz: float = Field(default=0, ge=-15, le=15, description="Xoay khung (độ)")
+    x: float = Field(default=0.5, ge=0, le=1, description="Điểm nhìn ngang 0..1")
+    y: float = Field(default=0.5, ge=0, le=1, description="Điểm nhìn dọc 0..1")
+
+
+class Camera(_Base):
+    """Máy quay 3D cho cả khung. Khung tự phóng thêm vừa đủ để không hở mép."""
+    moves: list[CameraMove] = Field(min_length=1)
+    front: list[str] = Field(default=[], description="id các track chữ, icon: nghiêng theo nhưng không bị phóng to ra khỏi khung")
+
+    @field_validator("moves")
+    @classmethod
+    def _in_order(cls, v: list[CameraMove]) -> list[CameraMove]:
+        if any(b.t < a.t for a, b in zip(v, v[1:])):
+            raise ValueError("moves phải tăng dần theo thời gian")
+        return v
+
+
 class Timeline(_Base):
     version: Literal[1] = 1
     width: int = Field(gt=0)
@@ -417,6 +443,7 @@ class Timeline(_Base):
     fps: int = Field(gt=0, le=60)
     background: str = "#000000"
     shake: Shake | None = Field(default=None, description="Giật khung hình theo nhạc")
+    camera: Camera | None = Field(default=None, description="Máy quay: zoom, nghiêng 3D")
     tracks: list[Track] = Field(min_length=1, description="Track sau nằm đè lên track trước")
     meta: dict[str, Any] = {}
 

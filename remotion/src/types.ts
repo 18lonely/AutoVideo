@@ -63,6 +63,9 @@ export type Track = {
 
 export type Shake = {hits: [number, number][]; move?: number; wave?: number};
 
+export type CameraMove = {t: number; len?: number; ease?: 'out' | 'smooth' | 'linear'; zoom?: number; rx?: number; ry?: number; rz?: number; x?: number; y?: number};
+export type Camera = {moves: CameraMove[]; front?: string[]};
+
 export type TimelineData = {
 	version: 1;
 	width: number;
@@ -70,6 +73,7 @@ export type TimelineData = {
 	fps: number;
 	background?: string;
 	shake?: Shake | null;
+	camera?: Camera | null;
 	tracks: Track[];
 	meta?: Record<string, unknown>;
 };

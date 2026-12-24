@@ -249,6 +249,37 @@
       "draw": {"type": "number", "description": "Số giây vẽ xong nét, mặc định 0.45"}
     }
   },
+  "LyricText": {
+    "description": "Một cụm lời nhiều dòng: từng từ, từng chữ cái hoặc từng dòng vào đúng lúc hát/nói, cả cụm ra so le. Vào và ra đều có chuyển động, chọn riêng.",
+    "props": {
+      "rows": {"type": "object[]", "required": true, "description": "Các dòng: [{words: [{t: chữ, s: giây vào (trong item)}], alt (true = dùng alt_font), color, scale, x (lệch ngang, em), glow (đèn neon), enter, by (riêng dòng này)}]"},
+      "enter": {"type": "string", "description": "rise (trồi lên, mặc định) | flip (lật ngang 3D) | swing (xoay dọc 3D) | pop (nảy) | slam (đập từ gần vào) | drop (rơi xuống) | slide (trượt từ trái)"},
+      "by": {"type": "string", "description": "word (từng từ, mặc định) | letter (từng chữ cái) | row (cả dòng). Dòng alt luôn đi cả từ"},
+      "exit": {"type": "string", "description": "fly (bay lên, mặc định) | flip (lật đi) | shrink (thu nhỏ) | burst (nổ tung) | whip (vụt sang phải) | fall (rơi) | zoom (phóng qua máy quay) | dissolve (tan dần) | none"},
+      "enter_len": {"type": "number", "description": "Giây vào của mỗi từ, mặc định 0.3"},
+      "exit_len": {"type": "number", "description": "Giây ra của cả cụm, nằm ở cuối item, mặc định 0.3"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 140"},
+      "leading": {"type": "number", "description": "Khoảng cách dòng theo cỡ chữ, mặc định 1.06"},
+      "align": {"type": "string", "description": "left | center (mặc định) | right"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "alt_font": {"type": "string", "description": "Font cho dòng alt (viết tay, mảnh): asset:<id> hoặc đường dẫn"}
+    }
+  },
+  "EmojiPop": {
+    "description": "Emoji vector làm hình dán: vào nảy, nhún theo phách, ra có chuyển động; count > 1 là một đàn nhỏ bay lên. Đặt box quanh chỗ cần trang trí.",
+    "props": {
+      "icon": {"type": "string", "required": true, "description": "Một emoji, ví dụ 💖"},
+      "enter": {"type": "string", "description": "pop (nảy, mặc định) | drop (rơi xuống) | spin (xoay vào) | fly (bay từ trái)"},
+      "exit": {"type": "string", "description": "shrink (thu nhỏ, mặc định) | fly (bay đi) | fall (rơi) | spin (xoay ra)"},
+      "idle": {"type": "string", "description": "wiggle (lắc theo phách, mặc định) | pulse (phập phồng) | float (trôi nhẹ) | none"},
+      "beat": {"type": "number", "description": "Số giây một phách nhạc, mặc định 0.5"},
+      "beat_at": {"type": "number", "description": "Giây (trong item) có một phách, mặc định 0"},
+      "tilt": {"type": "number", "description": "Độ nghiêng sẵn, mặc định 0"},
+      "count": {"type": "number", "description": "Số emoji; trên 1 thì cả đàn bay lên trong box, mặc định 1"},
+      "outline": {"type": "number", "description": "Viền trắng theo cỡ emoji, mặc định 0.035; 0 = không viền"}
+    }
+  },
   "WaveText": {
     "description": "Lời bài hát uốn sóng: từng từ bật lên đúng lúc hát tới, cả câu lượn sóng, mỗi phách nhạc sóng dội mạnh rồi lắng. Mỗi câu hát một item.",
     "props": {
