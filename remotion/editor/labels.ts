@@ -47,14 +47,15 @@ export const BLEND: [string, string][] = [
 
 export const OPTIONS: Record<string, [string, string][]> = {
 	'KineticTitle.style': [['pop', 'Bật nảy'], ['rise', 'Trồi lên'], ['blur', 'Nhoè rồi rõ']],
-	'PhraseText.enter': [['cut', 'Bật thẳng'], ['letters', 'Từng chữ cái'], ['words', 'Từng từ'], ['blur', 'Nhoè rồi rõ']],
-	'PhraseText.exit': [['none', 'Không'], ['fade', 'Mờ dần'], ['slide', 'Trượt ngang'], ['drop', 'Rơi xuống']],
+	'PhraseText.enter': [['cut', 'Bật thẳng'], ['letters', 'Từng chữ cái'], ['words', 'Từng từ'], ['blur', 'Nhoè rồi rõ'], ['whip', 'Trượt nhoè từ trái']],
+	'PhraseText.exit': [['none', 'Không'], ['fade', 'Mờ dần'], ['slide', 'Trượt ngang'], ['drop', 'Rơi xuống'], ['whip', 'Trượt nhoè sang phải']],
 	'PhraseText.align': [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']],
 	'SloganText.shape': [['flat', 'Thẳng'], ['bend', 'Bẻ chữ V'], ['slant', 'Nghiêng một chiều']],
-	'WordCaption.mode': [['karaoke', 'Tô từng từ'], ['phrase', 'Chỉ tô cụm chính']],
+	'WordCaption.mode': [['karaoke', 'Tô từng từ'], ['phrase', 'Chỉ tô cụm chính'], ['single', 'Từng từ một']],
 	'BulletList.marker': [['number', 'Số thứ tự'], ['check', 'Dấu ✓'], ['cross', 'Dấu ✕'], ['dot', 'Dấu chấm']],
 	...Object.fromEntries(['CountUp', 'ProgressRing', 'BarChart', 'LineChart', 'GlowChart'].map((c) => [`${c}.number_format`, [['vi', '1.000.000 và 2,5'], ['en', '1,000,000 và 2.5']]])),
 	'StackText.reveal': [['tilt', 'Nghiêng rồi thẳng'], ['block', 'Khối sáng thành chữ']],
+	'RiseStack.align': [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']],
 	'AlongLine.side': [['below', 'Dưới đường'], ['above', 'Trên đường']],
 };
 
@@ -72,6 +73,7 @@ export const KIND: Record<string, string> = {video: 'Video', image: 'Ảnh', aud
 const TEMPLATE: Record<string, string> = {
 	LowerThird: 'Thanh tên', PhraseText: 'Cụm chữ', SloganText: 'Khẩu hiệu', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
 	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách', StackText: 'Chữ 3 tầng', DotBurst: 'Vòng chấm nổ', GlowChart: 'Biểu đồ phát sáng',
+	RiseStack: 'Chữ xếp chồng', DrawLine: 'Nét vẽ tay',
 };
 export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 

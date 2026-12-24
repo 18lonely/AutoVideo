@@ -28,13 +28,15 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 |---|---|
 | `AlongLine` | Chữ chạy xiên theo đường nét trong cảnh (chân xe…), có keyframe bám camera — xem skill **text-in-scene** |
 | `KineticTitle` | Hook, câu chốt: từng từ bật lên (`style`: pop / rise / blur), tô màu từ khoá, `line_scale` phân cấp cỡ chữ từng dòng (vd `[0.6, 1.75, 1.05]`: dòng dẫn nhỏ, cụm chính thật to) |
-| `PhraseText` | Một cụm chữ vào/ra theo lời nói, bóng mềm, không viền. `enter`: cut / letters / words / blur; `exit`: none / fade / slide / drop (0,35 giây cuối item). Xếp chồng câu dẫn nhỏ + từ khoá to = nhiều item, mỗi item một `box`, font, `start` — xem skill **typography-fonts** |
+| `PhraseText` | Một cụm chữ vào/ra theo lời nói, bóng mềm, không viền. `enter`: cut / letters / words / blur / whip (trượt nhoè); `exit`: none / fade / slide / drop / whip (0,27–0,35 giây cuối item); `glow` = đèn neon. Xếp chồng câu dẫn nhỏ + từ khoá to = nhiều item, mỗi item một `box`, font, `start` — xem skill **typography-fonts** |
 | `SloganText` | Khẩu hiệu quảng cáo 2 dòng: dòng chính chuyển màu có cạnh nổi, `shape`: flat / bend (chữ V, chủ thể ở giữa) / slant (cảnh có đường chéo), lao ngang vào có nhoè — xem skill **typography-fonts** |
 | `StackText` | Người nói trước máy: cụm 3 tầng so le `lead` (mảnh) / `text` (đậm, chuyển màu ngang) / `tail` (hẹp), từng từ hiện theo `times`; `reveal: block` = khối sáng thành chữ, mỗi video một lần — xem skill **typography-fonts** |
+| `RiseStack` | Từng từ trồi từ dưới lên, xếp khít thành chồng: liệt kê 2–4 ý, hoặc chữ sau người — xem `muoi-kieu-chu.md` của skill **typography-fonts** |
+| `DrawLine` | Nét bút tự vẽ qua các điểm, trang trí hai bên hoặc sau chủ thể. Không đặt `box` |
 | `DotBurst` | Vành chấm phát sáng nở ra lúc vào cảnh, tối đa 3 lần mỗi video. Không đặt `box` |
 | `GlowChart` | Bằng chứng bằng số trên footage: thẻ kính viền sáng, `marks` = thứ tự mốc hiện số, `focus` = mốc vàng. Chỉ dùng số thật; hậu tố ngắn |
 | `LowerThird` | Tên người nói, nguồn, mốc thời gian; tự thu về 0,5 giây trước khi hết item |
-| `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json`. `mode: "phrase"` + `highlight`: dòng đứng yên, chỉ cụm quan trọng đổi màu khi nói tới |
+| `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json`. `mode: "phrase"` + `highlight`: dòng đứng yên, chỉ cụm quan trọng đổi màu khi nói tới. `mode: "single"`: mỗi lúc một từ ở giữa box |
 | `CountUp` | Một con số lớn chạy lên: `value`, `prefix`/`suffix` ("$", "+", " triệu"), `title` chú thích |
 | `ProgressRing` | Một tỉ lệ phần trăm: `percent`, `title`. Đặt trong `box` gần vuông |
 | `BarChart` | So sánh 2–6 mục: `labels`, `values`, `highlight` tô nổi mục chính |

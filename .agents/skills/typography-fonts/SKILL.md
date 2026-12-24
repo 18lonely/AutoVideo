@@ -88,4 +88,9 @@ Dùng khi người nói trước máy, hoặc hồ sơ `nguoi-noi-xanh-ngoc`. M�
 - `times`: mỗi từ một mốc, đếm liền dẫn → chính → đuôi, tính theo giây trong item. Tầng chính một dòng, không tự co: trên 14 ký tự thì giảm `font_size`.
 - Là ngoại lệ của luật tối đa 2 họ font: tầng đuôi dùng font hẹp riêng.
 
+## Mười kiểu chữ động
+
+Từng từ một, trượt nhoè, neon, đổi từ, chữ xếp chồng, hai từ đè nhau, chữ sau người, nét vẽ tay, zoom giật, zoom chậm: đọc `muoi-kieu-chu.md` cùng
+thư mục khi người dùng muốn chữ động mạnh hoặc chọn hồ sơ `muoi-kieu-chu-dong`. Mỗi video chọn 3–4 kiểu.
+
 Sau render, xem khung hình: thấy ô vuông/thiếu dấu → font không đủ tiếng Việt, đổi font có `font_vi`.

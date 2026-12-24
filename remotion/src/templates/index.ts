@@ -6,6 +6,7 @@ import {BarChart} from './BarChart';
 import {BulletList} from './BulletList';
 import {CountUp} from './CountUp';
 import {DotBurst} from './DotBurst';
+import {DrawLine} from './DrawLine';
 import {FlowBoard} from './FlowBoard';
 import {GlowChart} from './GlowChart';
 import {KineticTitle} from './KineticTitle';
@@ -14,6 +15,7 @@ import {LineChart} from './LineChart';
 import {LowerThird} from './LowerThird';
 import {PhraseText} from './PhraseText';
 import {ProgressRing} from './ProgressRing';
+import {RiseStack} from './RiseStack';
 import {SloganText} from './SloganText';
 import {StackText} from './StackText';
 import {SystemDiagram} from './SystemDiagram';
@@ -27,6 +29,7 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	BulletList,
 	CountUp,
 	DotBurst,
+	DrawLine,
 	FlowBoard,
 	GlowChart,
 	KineticTitle,
@@ -35,6 +38,7 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	LowerThird,
 	PhraseText,
 	ProgressRing,
+	RiseStack,
 	SloganText,
 	StackText,
 	SystemDiagram,

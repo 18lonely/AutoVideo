@@ -156,6 +156,45 @@ def test_phrase_text_and_phrase_captions():
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
                     reason="cần ffmpeg + Remotion")
+def test_ten_text_effects():
+    """Trượt nhoè vào từ trái ra bên phải, neon có quầng sáng, từng từ một ở cùng chỗ, chữ xếp chồng đẩy nhau lên, nét bút vẽ từ đầu đến cuối."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Mười kiểu chữ", A)["id"]
+    d = jobs.job_dir(jid)
+    whip = {"text": "HHHH", "enter": "whip", "exit": "whip", "color": "#00ff00", "font_size": 100, "shadow": False}
+    specs = [("PhraseText", whip), ("PhraseText", {**whip, "glow": True}),
+             ("WordCaption", {"mode": "single", "color": "#00ff00", "stroke_width": 0, "font_size": 90,
+                              "words": [{"t": "HH", "s": 0.2, "e": 0.6}, {"t": "HHHH", "s": 1, "e": 1.5}]}),
+             ("RiseStack", {"font_size": 100, "words": [{"t": "HHHH", "s": 0.2, "color": "#00ff00"}, {"t": "HHHH", "s": 1, "color": "#0000ff"}]}),
+             ("DrawLine", {"points": [[0.1, 0.5], [0.5, 0.3], [0.9, 0.5]], "color": "#00ff00", "draw": 1})]
+    write(d, "timeline.json", {"version": 1, "width": 600, "height": 600, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [{"id": f"i{n}", "type": "component", "component": c, "start": n * 2, "duration": 2, "props": p}
+                                                  for n, (c, p) in enumerate(specs)]}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+
+    def spots(sec, ch=1, least=150):
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        return [(i % im.width / im.width, i // im.width / im.height) for i, px in enumerate(im.get_flattened_data())
+                if px[ch] > least and px[2 if ch == 1 else 1] < 110]
+
+    def mid(pts, axis=0):
+        return sum(p[axis] for p in pts) / len(pts)
+
+    assert mid(spots(0.1, least=60)) < 0.45 and mid(spots(1)) == pytest.approx(0.5, abs=0.02) and mid(spots(1.9, least=60)) > 0.55
+    assert len(spots(0.1, least=230)) < len(spots(1, least=230)) * 0.5  # đang trượt thì nhoè
+    assert len(spots(3, least=25)) > len(spots(1, least=25)) * 1.3  # quầng sáng quanh chữ
+    assert not spots(4.1)
+    one, gap, two = spots(4.4), spots(4.8), spots(5.5)
+    assert len(gap) == pytest.approx(len(one), rel=0.02) and len(two) == pytest.approx(len(one) * 2, rel=0.1)  # giữ từ cũ đến khi có từ mới
+    assert mid(two) == pytest.approx(mid(one), abs=0.02) and mid(two, 1) == pytest.approx(mid(one, 1), abs=0.02)
+    assert not spots(6.1) and mid(spots(6.3), 1) > mid(spots(6.8), 1) + 0.02  # đang trồi lên
+    assert not spots(6.8, 2) and mid(spots(7.8), 1) < mid(spots(6.8), 1) - 0.04 < mid(spots(7.8, 2), 1) - 0.1  # từ sau đẩy từ trước lên
+    first, last = spots(8.3), spots(9.3)
+    assert min(x for x, _ in first) < 0.12 and max(x for x, _ in first) < 0.5 and max(x for x, _ in last) > 0.88
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
 def test_system_diagram_follows_its_times():
     """Khối hiện đúng giây, dời đúng chỗ, đỏ khi quá tải; gói dữ liệu chạy từ khối này sang khối kia."""
     from PIL import Image

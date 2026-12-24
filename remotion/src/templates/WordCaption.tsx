@@ -14,7 +14,7 @@ type Props = {
 	font_family?: string;
 	stroke_width?: number;
 	uppercase?: boolean;
-	mode?: 'karaoke' | 'phrase';
+	mode?: 'karaoke' | 'phrase' | 'single';
 	highlight?: string[];
 	shadow?: boolean;
 };
@@ -44,7 +44,8 @@ export const WordCaption: React.FC<TemplateProps<Props>> = ({props}) => {
 	const {fps} = useVideoConfig();
 	const t = frame / fps;
 	const enter = spring({frame, fps, config: {damping: 14, stiffness: 220}, durationInFrames: Math.round(0.25 * fps)});
-	const phrase = mode === 'phrase' ? phraseTimes(words, highlight) : null; // dòng đứng yên, chỉ đổi màu cụm quan trọng
+	const single = mode === 'single'; // mỗi lúc một từ, bật thẳng ở cùng một chỗ
+	const phrase = mode === 'phrase' || single ? phraseTimes(words, highlight) : null; // dòng đứng yên, chỉ đổi màu cụm quan trọng
 	// Từ đang nói: từ cuối cùng đã bắt đầu (giữ sáng cả lúc ngắt hơi giữa hai từ)
 	let active = -1;
 	words.forEach((w, i) => {
@@ -72,6 +73,7 @@ export const WordCaption: React.FC<TemplateProps<Props>> = ({props}) => {
 			}}
 		>
 			{words.map((w, i) => {
+				if (single && i !== active) return null;
 				const on = phrase ? t >= phrase[i] : i === active;
 				const pop = on && !phrase ? spring({frame: frame - Math.round(w.s * fps), fps, config: {damping: 10, stiffness: 260}}) : 0;
 				return (
