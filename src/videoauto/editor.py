@@ -182,6 +182,11 @@ def fonts(query: str) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------- kho và file riêng của video
 
+# Hiệu ứng ánh sáng luôn hoà kiểu screen: clip quá sáng (chớp trắng, bokeh) không có cờ dark_bg nhưng vẫn là nền đen
+_LIGHT_FX = tuple(f"video/transitions/{x}" for x in ("light-leak", "film-burn", "light-wipe", "flash", "bokeh", "flame",
+                                                     "letters")) + ("video/overlays/light-leak", "video/overlays/particles")
+
+
 def _preset(kind: str, category: str, flags: list[str]) -> dict[str, Any]:
     """Thiết lập để hiệu ứng trong kho hiện đúng. Chỉ xét nền đen/phông xanh với nhóm hiệu ứng: ảnh thường tối màu
     hay nhiều cây xanh cũng mang cờ đó."""
@@ -189,6 +194,8 @@ def _preset(kind: str, category: str, flags: list[str]) -> dict[str, Any]:
         return {"chroma_key": {}}
     if "alpha" in flags:
         return {"transparent": True} if kind == "video" else {}
+    if category in _LIGHT_FX:
+        return {"blend": "screen"}
     if "dark_bg" in flags and (category.startswith(("video/transitions", "video/overlays", "image/overlays"))
                                or category == "image/png-elements/smoke"):
         return {"blend": "screen"}

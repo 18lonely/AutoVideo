@@ -99,7 +99,7 @@ def _content(item: dict[str, Any]) -> str:
         return f'"{caption_text(item)}"'
     if item["type"] == "component":
         p = item.get("props", {})
-        text = p.get("text") or p.get("title")
+        text = p.get("text") or p.get("title") or " ".join(x["t"] for r in p.get("rows", []) for x in r.get("parts") or r.get("words", []))
         return f"{item['component']}" + (f' "{_short(text)}"' if text else "")
     if item["type"] == "text":
         return f'"{_short(item["text"])}"'

@@ -41,8 +41,9 @@ Dùng để canh đúng điểm cắt: `start = thời_điểm_cắt − peak_ti
 | Nhóm | Số lượng | Dùng khi |
 |---|---|---|
 | `audio/sfx/*` (whoosh, hit-impact, riser, glitch, paper, camera, fire, ambience, atmosphere, mixed) | ~340 | Xem skill **sfx-sound-design** |
-| `video/transitions/*` (light-leak, film-burn, light-wipe, greenscreen, greenscreen-paper, vehicle-swipe, ink) | ~120 | Xem skill **transitions-overlays** |
-| `video/overlays/*` (light-leak, dust, minimal-motion) | ~54 | Phủ chất phim, chuyển động nền tối giản |
+| `video/transitions/*` (light-leak, film-burn, light-wipe, flash, bokeh, flame, letters, greenscreen, greenscreen-paper, vehicle-swipe, ink) | ~195 (72 bản dọc) | Xem skill **transitions-overlays** |
+| `video/overlays/*` (light-leak, dust, minimal-motion, particles) | ~68 (14 bản dọc) | Phủ chất phim, hạt, chuyển động nền tối giản |
+| `video/backgrounds-motion` | 32 (dọc) | Nền động cho chữ, số liệu, trích dẫn |
 | `video/emoji-animated` | 21 | Emoji 3D động có alpha |
 | `image/overlays/*` (energy-fx, particles, light-fx, hud-tech, lens-flare, glow, lightning…) | ~1.250 | Phủ hiệu ứng; phần lớn nền đen → blend screen |
 | `image/png-elements/*` (brush, smoke, fire-explosion, arrows, borders, circle-ring, icons, social-icons, silhouettes, y2k, chrome-3d, flora, 3d-objects, comic…) | ~3.500 | Xem skill **graphic-elements** |
@@ -57,6 +58,7 @@ Dùng để canh đúng điểm cắt: `start = thời_điểm_cắt − peak_ti
 | `not-asset/*` | 70 | Video hướng dẫn, ảnh cài đặt, preview macro DaVinci — bị ẩn khỏi tìm kiếm |
 
 Asset nhân vật/logo game (Fortnite, GTA, PUBG, Call of Duty) có bản quyền của hãng game: chỉ dùng cho nội dung về game.
+Clip dọc trong `D:\VideoAssets\video` (gói Pro Edit Pack) chưa rõ giấy phép: hỏi người dùng trước khi dùng cho video thương mại.
 
 ## Thêm tài nguyên mới
 

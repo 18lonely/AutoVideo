@@ -102,6 +102,10 @@ cong đơn giản. Từ nối nhỏ, trắng, thẳng (`PhraseText` `enter: cut`
 - `flash` chỉ cho từ mạnh nhất, tối đa 3–4 lần mỗi 10 giây, luôn kèm `enter: cut`. Từ khoá khác để `enter: letters`. Nhấn vào người: tách bản `matte` tại giây đó, đoạn sau có `animation_in: "flash"`.
 - Đọc từ trên xuống, trái sang phải: từ nối trước ở trên vòng chữ, phần sau ở ngực.
 
+## Thẻ kính xanh (`MixText`, `StepTitle`, `GlassCards`, `BlurVeil`)
+
+Người nói trước máy chia ý 1, 2, 3, hoặc hồ sơ `nguoi-noi-the-kinh-xanh`: đọc `the-kinh-xanh.md` cùng thư mục.
+
 ## Mười kiểu chữ động
 
 Từng từ một, trượt nhoè, neon, đổi từ, chữ xếp chồng, hai từ đè nhau, chữ sau người, nét vẽ tay, zoom giật, zoom chậm: đọc `muoi-kieu-chu.md` cùng

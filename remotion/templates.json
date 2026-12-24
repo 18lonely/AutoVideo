@@ -249,37 +249,6 @@
       "draw": {"type": "number", "description": "Số giây vẽ xong nét, mặc định 0.45"}
     }
   },
-  "LyricText": {
-    "description": "Một cụm lời nhiều dòng: từng từ, từng chữ cái hoặc từng dòng vào đúng lúc hát/nói, cả cụm ra so le. Vào và ra đều có chuyển động, chọn riêng.",
-    "props": {
-      "rows": {"type": "object[]", "required": true, "description": "Các dòng: [{words: [{t: chữ, s: giây vào (trong item)}], alt (true = dùng alt_font), color, scale, x (lệch ngang, em), glow (đèn neon), enter, by (riêng dòng này)}]"},
-      "enter": {"type": "string", "description": "rise (trồi lên, mặc định) | flip (lật ngang 3D) | swing (xoay dọc 3D) | pop (nảy) | slam (đập từ gần vào) | drop (rơi xuống) | slide (trượt từ trái)"},
-      "by": {"type": "string", "description": "word (từng từ, mặc định) | letter (từng chữ cái) | row (cả dòng). Dòng alt luôn đi cả từ"},
-      "exit": {"type": "string", "description": "fly (bay lên, mặc định) | flip (lật đi) | shrink (thu nhỏ) | burst (nổ tung) | whip (vụt sang phải) | fall (rơi) | zoom (phóng qua máy quay) | dissolve (tan dần) | none"},
-      "enter_len": {"type": "number", "description": "Giây vào của mỗi từ, mặc định 0.3"},
-      "exit_len": {"type": "number", "description": "Giây ra của cả cụm, nằm ở cuối item, mặc định 0.3"},
-      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
-      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 140"},
-      "leading": {"type": "number", "description": "Khoảng cách dòng theo cỡ chữ, mặc định 1.06"},
-      "align": {"type": "string", "description": "left | center (mặc định) | right"},
-      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
-      "alt_font": {"type": "string", "description": "Font cho dòng alt (viết tay, mảnh): asset:<id> hoặc đường dẫn"}
-    }
-  },
-  "EmojiPop": {
-    "description": "Emoji vector làm hình dán: vào nảy, nhún theo phách, ra có chuyển động; count > 1 là một đàn nhỏ bay lên. Đặt box quanh chỗ cần trang trí.",
-    "props": {
-      "icon": {"type": "string", "required": true, "description": "Một emoji, ví dụ 💖"},
-      "enter": {"type": "string", "description": "pop (nảy, mặc định) | drop (rơi xuống) | spin (xoay vào) | fly (bay từ trái)"},
-      "exit": {"type": "string", "description": "shrink (thu nhỏ, mặc định) | fly (bay đi) | fall (rơi) | spin (xoay ra)"},
-      "idle": {"type": "string", "description": "wiggle (lắc theo phách, mặc định) | pulse (phập phồng) | float (trôi nhẹ) | none"},
-      "beat": {"type": "number", "description": "Số giây một phách nhạc, mặc định 0.5"},
-      "beat_at": {"type": "number", "description": "Giây (trong item) có một phách, mặc định 0"},
-      "tilt": {"type": "number", "description": "Độ nghiêng sẵn, mặc định 0"},
-      "count": {"type": "number", "description": "Số emoji; trên 1 thì cả đàn bay lên trong box, mặc định 1"},
-      "outline": {"type": "number", "description": "Viền trắng theo cỡ emoji, mặc định 0.035; 0 = không viền"}
-    }
-  },
   "SceneText": {
     "description": "Cả câu là một cảnh 3D thật (three.js): từng từ ở độ sâu riêng, mặt chữ bẻ cong trong không gian, nét nhoè theo ống kính, bóng đổ, máy quay chung. Đặt item KHÔNG có box.",
     "props": {
@@ -400,6 +369,59 @@
       "title_y": {"type": "number", "description": "Tâm tiêu đề theo chiều cao khung, mặc định 0.125"},
       "note_y": {"type": "number", "description": "Tâm câu chốt, mặc định 0.745"},
       "font_file": {"type": "string", "description": "Font chữ: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"}
+    }
+  },
+  "MixText": {
+    "description": "Một câu trộn ba giọng chữ: dẫn nhỏ trắng, nhấn rất đậm chuyển màu trái sang phải, mềm có chân nghiêng; phần quan trọng nhất nằm trong ô nền quét ra. Hợp lời người nói trước máy, câu chốt.",
+    "props": {
+      "rows": {"type": "object[]", "required": true, "description": "Các dòng: [{parts: [{t: chữ, s: giây hiện (trong item), v: lead (dẫn, mặc định) | key (nhấn) | soft (mềm), box: blue | white (ô nền, tối đa một ô mỗi cụm), roll: true = chữ số lăn từ 0 tới số đích trong khoảng 0,5 giây}], x (lệch ngang, em), scale}]"},
+      "tone": {"type": "string", "description": "light (chữ trắng cho nền tối, mặc định) | dark (chữ xanh đen cho nền sáng, màn nhoè sáng)"},
+      "font_file": {"type": "string", "description": "Font giọng nhấn, rất đậm: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"},
+      "lead_font": {"type": "string", "description": "Font giọng dẫn, đậm vừa: asset:<id> hoặc đường dẫn"},
+      "soft_font": {"type": "string", "description": "Font giọng mềm, có chân nghiêng: asset:<id> hoặc đường dẫn"},
+      "color_from": {"type": "string", "description": "Màu đầu bên trái của chữ chuyển màu, mặc định #FFFFFF (tone dark: #2460FC)"},
+      "color_to": {"type": "string", "description": "Màu cuối bên phải, mặc định #78B4FC (tone dark: #4884F0)"},
+      "box_color": {"type": "string", "description": "Màu ô nền xanh, mặc định #3C60C0"},
+      "align": {"type": "string", "description": "left | center (mặc định)"},
+      "font_size": {"type": "number", "description": "Cỡ giọng nhấn px, mặc định 88; hai giọng kia theo tỉ lệ"}
+    }
+  },
+  "StepTitle": {
+    "description": "Đầu mục đánh số: số chỉ có nét viền rồi đổ màu từ trái sang, vạch dọc kéo xuống, bên phải là câu dẫn và tên ý. Hợp video chia ý 1, 2, 3; đặt cùng một chỗ cho mọi ý.",
+    "props": {
+      "number": {"type": "string", "required": true, "description": "Số thứ tự, 1–2 ký tự"},
+      "title": {"type": "string", "required": true, "description": "Tên ý, 2–4 từ"},
+      "lead": {"type": "string", "description": "Câu dẫn nhỏ phía trên, 2–4 từ"},
+      "times": {"type": "number[]", "description": "Giây (trong item) hiện câu dẫn, tên ý; mặc định 0 và sau câu dẫn 0,35 giây"},
+      "voice": {"type": "string", "description": "Giọng của tên ý: soft (có chân nghiêng, mặc định) | key (rất đậm, chuyển màu)"},
+      "font_file": {"type": "string", "description": "Font giọng nhấn, rất đậm: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"},
+      "lead_font": {"type": "string", "description": "Font giọng dẫn, đậm vừa: asset:<id> hoặc đường dẫn"},
+      "soft_font": {"type": "string", "description": "Font giọng mềm, có chân nghiêng: asset:<id> hoặc đường dẫn"},
+      "color_from": {"type": "string", "description": "Màu đầu bên trái của chữ chuyển màu, mặc định #FFFFFF (tone dark: #2460FC)"},
+      "color_to": {"type": "string", "description": "Màu cuối bên phải, mặc định #78B4FC (tone dark: #4884F0)"},
+      "font_size": {"type": "number", "description": "Cỡ tên ý px, mặc định 88; số to gấp 2,35 lần"}
+    }
+  },
+  "GlassCards": {
+    "description": "Hàng 1–4 thẻ kính trắng xanh có icon nét và nhãn, mỗi thẻ vào đúng lúc nói tới; có thể làm mờ thẻ không nói tới, hoặc nhấc lên bục xếp hạng. Hợp liệt kê, so sánh vai trò trên footage người nói.",
+    "props": {
+      "cards": {"type": "object[]", "required": true, "description": "Thẻ: [{icon (tên trong remotion/src/icons.ts), label (1–3 từ), sub (dòng nhỏ), at: giây vào (trong item), rank: 1 | 2 | 3 (bục xếp hạng, chỉ dùng thứ hạng thật), rank_at: giây bục mọc, into: thứ tự thẻ nhận (1 = đầu tiên), into_at: giây thẻ này trượt vào thẻ nhận rồi biến mất}]. Có rank thì box cao thêm 2,5 lần cỡ chữ"},
+      "focus": {"type": "object[]", "description": "Thẻ đang được nói: [{t, card: thứ tự thẻ (1 = đầu tiên; bỏ trống = mọi thẻ sáng lại)}]"},
+      "icon_color": {"type": "string", "description": "Màu icon, dòng nhỏ và số hạng, mặc định #183CA8"},
+      "color": {"type": "string", "description": "Màu nhãn, mặc định #182460"},
+      "font_size": {"type": "number", "description": "Cỡ nhãn px, mặc định 40"},
+      "font_file": {"type": "string", "description": "Font nhãn: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"},
+      "sub_font": {"type": "string", "description": "Font dòng nhỏ: asset:<id> hoặc đường dẫn"}
+    }
+  },
+  "BlurVeil": {
+    "description": "Màn nhoè phủ mọi track nằm dưới. light/dark: nhoè sáng hoặc xanh đêm để đặt câu chốt lên trên. none: chỉ nhoè; đặt bản matte của người ở track trên thì nền nhoè, người nét. Đặt item KHÔNG có box.",
+    "props": {
+      "tone": {"type": "string", "description": "none (chỉ nhoè, mặc định) | light (sáng) | dark (xanh đêm)"},
+      "blur": {"type": "number", "description": "Độ nhoè px, mặc định 26 (light, dark: 46)"},
+      "tint": {"type": "number", "description": "Độ đậm lớp màu 0..1, mặc định 0.72"},
+      "fade_in": {"type": "number", "description": "Số giây nhoè dần, mặc định 0.25"},
+      "fade_out": {"type": "number", "description": "Số giây nét lại, mặc định 0.2"}
     }
   }
 }

@@ -173,7 +173,10 @@ def test_library_presets(web, monkeypatch):
         base = {"kind": kind, "path": "D:/kho/x.mp4", "id": "1", "src": "asset:1", "duration": 1.0}
         return [{**base, "category": c, "flags": f} for c, f in (
             ("video/transitions/light-leak", ["dark_bg"]), ("video/transitions/greenscreen", ["greenscreen"]),
-            ("video/transitions/vehicle-swipe", ["alpha"]), ("video/footage/broll", ["dark_bg", "greenscreen"]))]
+            ("video/transitions/vehicle-swipe", ["alpha"]), ("video/footage/broll", ["dark_bg", "greenscreen"]),
+            ("video/transitions/flash", []), ("video/overlays/particles", []),
+            ("video/backgrounds-motion", ["dark_bg"]))]
     monkeypatch.setattr("videoauto.assets.search", fake)
     rows = web.get("/api/library?kind=video").json()
-    assert [r["preset"] for r in rows] == [{"blend": "screen"}, {"chroma_key": {}}, {"transparent": True}, {}]
+    assert [r["preset"] for r in rows] == [{"blend": "screen"}, {"chroma_key": {}}, {"transparent": True}, {},
+                                            {"blend": "screen"}, {"blend": "screen"}, {}]

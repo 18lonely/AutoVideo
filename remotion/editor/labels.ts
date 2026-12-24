@@ -26,6 +26,8 @@ export const FIELD: Record<string, string> = {
 	lead: 'Câu dẫn', tail: 'Phần đuôi', reveal: 'Cách từ chính hiện', side_color: 'Màu hai đầu', mid_color: 'Màu giữa', lead_color: 'Màu câu dẫn', tail_color: 'Màu phần đuôi',
 	lead_font: 'Font câu dẫn', tail_font: 'Font phần đuôi', word_font: 'Font chữ lớn', title_font: 'Font tiêu đề', gap: 'Khoảng cách chấm', spread: 'Số giây nở ra',
 	marks: 'Mốc hiện số (thứ tự)', focus: 'Mốc chính (thứ tự)', focus_color: 'Màu mốc chính',
+	number: 'Số thứ tự', tone: 'Tông', voice: 'Kiểu tên ý', soft_font: 'Font chữ mềm', sub_font: 'Font dòng nhỏ', color_from: 'Màu bên trái', color_to: 'Màu bên phải',
+	box_color: 'Màu ô nền', icon_color: 'Màu icon', blur: 'Độ nhoè',
 	taper: 'To dần về cuối', radius: 'Bán kính', angle: 'Vị trí trên vòng (độ)', skew: 'Độ nghiêng', track: 'Hàng', width: 'Rộng khung', height: 'Cao khung', fps: 'Khung/giây',
 };
 
@@ -57,6 +59,10 @@ export const OPTIONS: Record<string, [string, string][]> = {
 	'StackText.reveal': [['tilt', 'Nghiêng rồi thẳng'], ['block', 'Khối sáng thành chữ']],
 	'RiseStack.align': [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']],
 	'ArcText.enter': [['letters', 'Từng chữ cái'], ['cut', 'Bật thẳng']],
+	'MixText.tone': [['light', 'Chữ trắng (nền tối)'], ['dark', 'Chữ xanh đen (nền sáng)']],
+	'MixText.align': [['center', 'Giữa'], ['left', 'Trái']],
+	'StepTitle.voice': [['soft', 'Có chân, nghiêng'], ['key', 'Rất đậm']],
+	'BlurVeil.tone': [['none', 'Chỉ nhoè'], ['light', 'Sáng'], ['dark', 'Xanh đêm']],
 	'AlongLine.side': [['below', 'Dưới đường'], ['above', 'Trên đường']],
 };
 
@@ -75,6 +81,7 @@ const TEMPLATE: Record<string, string> = {
 	LowerThird: 'Thanh tên', PhraseText: 'Cụm chữ', SloganText: 'Khẩu hiệu', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
 	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách', StackText: 'Chữ 3 tầng', DotBurst: 'Vòng chấm nổ', GlowChart: 'Biểu đồ phát sáng',
 	RiseStack: 'Chữ xếp chồng', ArcText: 'Chữ uốn cong', SceneText: 'Chữ trong không gian', WaveText: 'Chữ sóng', LyricText: 'Cụm lời', EmojiPop: 'Emoji', DrawLine: 'Nét vẽ tay',
+	MixText: 'Câu trộn kiểu chữ', StepTitle: 'Đầu mục số', GlassCards: 'Thẻ kính', BlurVeil: 'Màn nhoè',
 };
 export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 

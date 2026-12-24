@@ -42,18 +42,26 @@ không lệch: hình clip trước chạy tiếp sau điểm cắt (tắt tiến
 - Phần chạy tiếp lấy ngay sau chỗ cắt của clip trước: nếu ở đó là câu vấp hay ekip thì dùng thời lượng ngắn (≤ 0,3 giây) hoặc cắt thẳng.
 - `transition` thay cho `animation_out` của clip trước và `animation_in` của clip sau.
 
-## 1. Chuyển cảnh ánh sáng nền đen (cờ `dark_bg`)
+## 1. Chuyển cảnh ánh sáng nền đen
 
-`video/transitions/light-leak` (26), `film-burn` (24, rất ngắn 0,6–1,2s), `light-wipe` (10, 0,7s).
+`video/transitions/light-leak` (49), `film-burn` (40, rất ngắn 0,2–1,2s), `light-wipe` (10, 0,7s), `flash` (7, chớp trắng),
+`bokeh` (10, 0,13–0,37s), `flame` (8, tàn lửa 4 màu, 1,33s), `letters` (8, ký tự chạy phát sáng, 2–2,8s).
+
+**Video dọc: thêm `--orientation vertical`** để lấy bản 9:16 (đủ khung, không bị cắt hai bên). `light-wipe` chỉ có bản ngang;
+`flash`, `bokeh`, `flame`, `letters` chỉ có bản dọc.
 
 ```json
 {"id": "tr1", "type": "video", "src": "asset:<id>", "start": 3.42, "duration": 0.9,
  "blend": "screen", "fit": "cover"}
 ```
-- **Luôn `blend: "screen"`**: nền đen biến mất, chỉ còn ánh sáng.
+- **Luôn `blend: "screen"`** cho cả nhóm này, kể cả clip không có cờ `dark_bg` (clip quá sáng không được gắn cờ, thiếu
+  `screen` sẽ che kín hình). Vì vậy lọc bằng `--category`, đừng lọc bằng `--dark-bg`.
 - Canh khung sáng nhất vào điểm cắt: `start = điểm_cắt − peak_time`. Ánh sáng che chỗ nối giữa clip A và B.
+  Clip dọc có ghi "Khung sáng nhất ở giây ..." trong mô tả: dùng số đó thay `peak_time` (`peak_time` của clip ngắn sai tới
+  0,1 giây, của `flame` xanh dương và đỏ sai hẳn vì chớp ở đầu).
 - Kèm 1 whoosh (canh `peak_time` của whoosh cũng vào điểm cắt).
 - Light leak: cảm xúc, vlog, du lịch. Film burn: cổ điển, điện ảnh, nhịp nhanh. Light wipe: hiện đại, gọn.
+  Flash: đúng phách nhạc, tiết lộ. Bokeh: ấm, rất nhanh. Flame: thể thao, xe, game. Letters: công nghệ, mã hoá.
 
 ## 2. Chuyển cảnh phông xanh (cờ `greenscreen`)
 
@@ -82,8 +90,10 @@ Kèm SFX drive-by whoosh. Hợp nội dung vui, đời thường.
 |---|---|---|
 | Bụi/hạt phim | `video/overlays/dust` | `blend: screen`, `opacity` 0,4–0,7, phủ cả đoạn |
 | Light leak phim (cam/xanh) | `video/overlays/light-leak` | `blend: screen`, phủ đoạn cảm xúc |
+| Tàn lửa, mảnh vỡ nổ/xoáy (dọc, 5 màu; `flames` 4 màu) | `video/overlays/particles` | `blend: screen`, phủ lên cảnh hoặc đặt sau chữ. Đầu clip có chớp sáng: canh vào điểm nhấn, hoặc bỏ bằng `trim_start` ghi trong mô tả |
 | Tuyết rơi | tìm `snow` (video gốc kho) | `blend: screen` |
 | Chuyển động tối giản kiểu Dan Koe | `video/overlays/minimal-motion` | Nền cho câu trích dẫn; nền đen → có thể dùng làm nền chính |
+| Nền động dọc: lưới, tổ ong, mạch điện (đen và trắng), sợi sáng, xước phim, mạng hạt | `video/backgrounds-motion` | Làm nền chính, để `blend` bình thường. Dài 5–10 giây và không có tuỳ chọn lặp: cảnh dài hơn thì đặt nhiều item nối tiếp, chọn chỗ nối ở điểm cắt |
 | Ảnh khói/lửa/hạt/flare nền đen | `image/overlays/*`, `image/png-elements/smoke` có cờ `dark_bg` | `blend: screen` + `animation_in: fade` hoặc `zoom-in` |
 | Texture giấy/grunge | `image/textures/*` | `blend: multiply` (giấy sáng) hoặc `overlay`, `opacity` 0,3–0,6 |
 

@@ -15,8 +15,8 @@ import {KineticTitle} from './KineticTitle';
 import {KineticWord} from './KineticWord';
 import {LineChart} from './LineChart';
 import {LowerThird} from './LowerThird';
-import {LyricText} from './LyricText';
 import {PhraseText} from './PhraseText';
+import {LyricText} from './LyricText';
 import {ProgressRing} from './ProgressRing';
 import {RiseStack} from './RiseStack';
 import {SceneText} from './SceneText';
@@ -25,6 +25,10 @@ import {StackText} from './StackText';
 import {SystemDiagram} from './SystemDiagram';
 import {WaveText} from './WaveText';
 import {WordCaption} from './WordCaption';
+import {MixText} from './MixText';
+import {StepTitle} from './StepTitle';
+import {GlassCards} from './GlassCards';
+import {BlurVeil} from './BlurVeil';
 import type {TemplateProps} from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -43,8 +47,8 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	KineticWord,
 	LineChart,
 	LowerThird,
-	LyricText,
 	PhraseText,
+	LyricText,
 	ProgressRing,
 	RiseStack,
 	SceneText,
@@ -53,4 +57,8 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	SystemDiagram,
 	WaveText,
 	WordCaption,
+	MixText,
+	StepTitle,
+	GlassCards,
+	BlurVeil,
 };
