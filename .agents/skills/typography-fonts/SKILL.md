@@ -88,6 +88,20 @@ Dùng khi người nói trước máy, hoặc hồ sơ `nguoi-noi-xanh-ngoc`. M�
 - `times`: mỗi từ một mốc, đếm liền dẫn → chính → đuôi, tính theo giây trong item. Tầng chính một dòng, không tự co: trên 14 ký tự thì giảm `font_size`.
 - Là ngoại lệ của luật tối đa 2 họ font: tầng đuôi dùng font hẹp riêng.
 
+## Từ khoá uốn quanh người (`ArcText`), chớp bóng trắng (`flash`)
+
+Hồ sơ `chu-cong-quanh-nguoi` thì dùng chữ 3D `SceneText`, đọc `chu-3d.md` cùng thư mục: người dùng đã chê bản phẳng này là thiếu chiều sâu. `ArcText` chỉ cho một từ
+cong đơn giản. Từ nối nhỏ, trắng, thẳng (`PhraseText` `enter: cut`); từ khoá to, một màu nhấn, uốn cong.
+
+```json
+{"id": "key", "type": "component", "component": "ArcText", "start": 0.71, "duration": 0.8, "animation_in": "flash",
+ "props": {"text": "QUẢNG CÁO", "x": 0.51, "y": 0.43, "radius": 0.31, "font_size": 132, "color": "#D00000", "enter": "cut", "font_file": "asset:33f2fdbd90de"}}
+```
+- `x`, `y` = giữa đầu người, đo bằng `va frames <file> --grid`; clip có `keyframes` thì tính theo vị trí **sau** khi phóng, dời. Không đặt `box`.
+- Vòng trên (`angle` 0): đặt ở track giữa clip gốc và bản `matte` để tóc che chân chữ. Vòng dưới (`angle` 180): đặt trên bản `matte`, nằm ở ngực.
+- `flash` chỉ cho từ mạnh nhất, tối đa 3–4 lần mỗi 10 giây, luôn kèm `enter: cut`. Từ khoá khác để `enter: letters`. Nhấn vào người: tách bản `matte` tại giây đó, đoạn sau có `animation_in: "flash"`.
+- Đọc từ trên xuống, trái sang phải: từ nối trước ở trên vòng chữ, phần sau ở ngực.
+
 ## Mười kiểu chữ động
 
 Từng từ một, trượt nhoè, neon, đổi từ, chữ xếp chồng, hai từ đè nhau, chữ sau người, nét vẽ tay, zoom giật, zoom chậm: đọc `muoi-kieu-chu.md` cùng

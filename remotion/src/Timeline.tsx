@@ -9,6 +9,7 @@ import {
 	type CalculateMetadataFunction,
 } from 'remotion';
 import {CameraLayer} from './Camera';
+import {rememberFont} from './fontUrls';
 import {ItemView} from './Items';
 import {ShakeFrame} from './Shake';
 import {planTransitions} from './motion.ts';
@@ -29,6 +30,7 @@ export const calculateTimelineMetadata: CalculateMetadataFunction<TimelineProps>
 
 // Nạp font riêng (style.font_file) trước khi render khung đầu tiên.
 export const useFonts = (fonts: FontRef[]) => {
+	fonts.forEach((f) => rememberFont(f.family, staticFile(f.src)));
 	const [handle] = useState(() => (fonts.length ? delayRender('Nạp font') : null));
 	useEffect(() => {
 		if (handle === null) return;

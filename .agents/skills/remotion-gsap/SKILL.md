@@ -32,6 +32,8 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 | `SloganText` | Khẩu hiệu quảng cáo 2 dòng: dòng chính chuyển màu có cạnh nổi, `shape`: flat / bend (chữ V, chủ thể ở giữa) / slant (cảnh có đường chéo), lao ngang vào có nhoè — xem skill **typography-fonts** |
 | `StackText` | Người nói trước máy: cụm 3 tầng so le `lead` (mảnh) / `text` (đậm, chuyển màu ngang) / `tail` (hẹp), từng từ hiện theo `times`; `reveal: block` = khối sáng thành chữ, mỗi video một lần — xem skill **typography-fonts** |
 | `RiseStack` | Từng từ trồi từ dưới lên, xếp khít thành chồng: liệt kê 2–4 ý, hoặc chữ sau người — xem `muoi-kieu-chu.md` của skill **typography-fonts** |
+| `SceneText` | Chữ 3D thật (three.js) nằm trong cảnh quay: mỗi từ một độ sâu, bẻ cong trong không gian, vòng trước/sau người, máy quay, nét nhoè, khối có bề dày. Không đặt `box` — cách đặt ở `chu-3d.md` của skill **typography-fonts** |
+| `ArcText` | Bản phẳng, đơn giản hơn của `SceneText`. Từ khoá uốn quanh đầu người: `x`, `y` = giữa đầu, `radius`, `angle` (0 đỉnh, 180 dưới cằm), `taper` to dần. Không đặt `box`. Hợp với `animation_in: "flash"` — xem skill **typography-fonts** |
 | `DrawLine` | Nét bút tự vẽ qua các điểm, trang trí hai bên hoặc sau chủ thể. Không đặt `box` |
 | `DotBurst` | Vành chấm phát sáng nở ra lúc vào cảnh, tối đa 3 lần mỗi video. Không đặt `box` |
 | `GlowChart` | Bằng chứng bằng số trên footage: thẻ kính viền sáng, `marks` = thứ tự mốc hiện số, `focus` = mốc vàng. Chỉ dùng số thật; hậu tố ngắn |

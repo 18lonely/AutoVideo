@@ -1,6 +1,7 @@
 // Phải khớp với src/videoauto/schemas.py (Timeline). Python kiểm tra schema trước khi render.
 
 export type Animation = 'none' | 'fade' | 'slide-up' | 'pop' | 'zoom-in';
+export type AnimationIn = Animation | 'flash';
 
 export type Box = {x: number; y: number; w: number; h: number};
 
@@ -34,7 +35,7 @@ export type TimelineItem = {
 	box?: Box | null;
 	blend?: 'normal' | 'screen' | 'multiply' | 'overlay' | 'lighten' | 'plus-lighter';
 	transparent?: boolean;
-	animation_in?: Animation;
+	animation_in?: AnimationIn;
 	animation_out?: Animation;
 	lut?: string | null; // đã được áp bằng ffmpeg khi stage; Remotion bỏ qua
 	lut_strength?: number;

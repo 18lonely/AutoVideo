@@ -2,6 +2,7 @@
 // và khai báo props trong remotion/templates.json (Python dùng file đó để kiểm tra timeline.json).
 import type React from 'react';
 import {AlongLine} from './AlongLine';
+import {ArcText} from './ArcText';
 import {BarChart} from './BarChart';
 import {BulletList} from './BulletList';
 import {CountUp} from './CountUp';
@@ -18,6 +19,7 @@ import {LyricText} from './LyricText';
 import {PhraseText} from './PhraseText';
 import {ProgressRing} from './ProgressRing';
 import {RiseStack} from './RiseStack';
+import {SceneText} from './SceneText';
 import {SloganText} from './SloganText';
 import {StackText} from './StackText';
 import {SystemDiagram} from './SystemDiagram';
@@ -28,6 +30,7 @@ import type {TemplateProps} from './types';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	AlongLine,
+	ArcText,
 	BarChart,
 	BulletList,
 	CountUp,
@@ -44,6 +47,7 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	PhraseText,
 	ProgressRing,
 	RiseStack,
+	SceneText,
 	SloganText,
 	StackText,
 	SystemDiagram,

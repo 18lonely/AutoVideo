@@ -834,12 +834,14 @@
         },
         "animation_in": {
           "default": "none",
+          "description": "flash = bóng trắng chớp hai lần quanh chữ hoặc chủ thể đã tách nền",
           "enum": [
             "none",
             "fade",
             "slide-up",
             "pop",
-            "zoom-in"
+            "zoom-in",
+            "flash"
           ],
           "title": "Animation In",
           "type": "string"

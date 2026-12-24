@@ -253,7 +253,7 @@ const Picture: React.FC<{item: TimelineItem; set: Put; look: Put}> = ({item, set
 	return (
 		<div className="group"><h3>Hình</h3>
 			<Pick label="Lúc hiện" value={item.animation_in ?? 'none'} options={ANIM} onChange={(v) => set('animation_in', v)} />
-			<Pick label="Lúc ẩn" value={item.animation_out ?? 'none'} options={ANIM.filter(([v]) => v !== 'zoom-in')} onChange={(v) => set('animation_out', v)} />
+			<Pick label="Lúc ẩn" value={item.animation_out ?? 'none'} options={ANIM.filter(([v]) => v !== 'zoom-in' && v !== 'flash')} onChange={(v) => set('animation_out', v)} />
 			<Num label="Độ rõ" slider value={(item.opacity ?? 1) * 100} min={0} max={100} step={5} unit="%" onChange={(v) => v !== undefined && set('opacity', v / 100)} />
 			{(item.type === 'video' || item.type === 'image') && <Pick label="Lấp khung" value={item.fit ?? 'cover'} options={[['cover', 'Lấp đầy, cắt phần thừa'], ['contain', 'Vừa khung, thấy hết hình']]} onChange={(v) => set('fit', v)} />}
 			<Pick label="Hoà trộn" value={item.blend ?? 'normal'} options={BLEND} onChange={(v) => set('blend', v === 'normal' ? undefined : v)} />

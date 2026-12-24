@@ -73,7 +73,7 @@ Track sau nằm **đè lên** track trước. `width/height/fps` phải trùng `
 | `fit` | `cover` (lấp đầy) / `contain` (vừa khung) |
 | `blend` | `screen` cho light leak / ánh sáng nền đen, `multiply` cho texture giấy |
 | `transparent` | `true` cho video có kênh alpha (MOV ProRes 4444) |
-| `animation_in/out` | `none` · `fade` · `slide-up` · `pop` · `zoom-in` (zoom-in = Ken Burns chậm cho ảnh) |
+| `animation_in/out` | `none` · `fade` · `slide-up` · `pop` · `zoom-in` (zoom-in = Ken Burns chậm cho ảnh). Riêng `animation_in` có `flash`: bóng trắng chớp hai lần trong 0,17 giây, cho chữ hoặc hình đã tách nền (`matte`, `transparent`, `chroma_key`) |
 | `rotation`, `flip_h`, `flip_v` | Xoay (độ); lật trái–phải, trên–dưới (video, ảnh) |
 | `crop` | `{"x": 0.2, "y": 0, "w": 0.6, "h": 1}`: phần hình nguồn giữ lại (0–1), rồi mới lấp khung theo `fit` |
 | `keyframes` | Mốc chuyển động, xem mục "Chuyển động" bên dưới |

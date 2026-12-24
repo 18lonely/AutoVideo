@@ -268,6 +268,11 @@ def _stage(d: Path) -> Path:
     return props
 
 
+def gl_args(tl: Timeline) -> list[str]:
+    """Cảnh chữ 3D (three.js) vẽ bằng GPU: nhanh gần gấp ba. Timeline khác giữ nguyên cách render cũ."""
+    return ["--gl=angle"] if any(i.component == "SceneText" for t in tl.tracks for i in t.items) else []
+
+
 def render(job_id: str, agent: str, preview: bool = False) -> Path:
     agent = check_agent_id(agent)
     require_lock(job_id, agent)
@@ -279,7 +284,7 @@ def render(job_id: str, agent: str, preview: bool = False) -> Path:
     out = d / "renders" / ("preview.mp4" if preview else "final.mp4")
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = [_npx(), "remotion", "render", "src/index.ts", COMPOSITION, str(out),
-           f"--props={props}", f"--public-dir={public}", "--codec=h264", "--log=error"]
+           f"--props={props}", f"--public-dir={public}", "--codec=h264", "--log=error", *gl_args(tl)]
     if preview:
         cmd += ["--scale=0.5", "--crf=28"]
     log_event(job_id, agent, "tool.render.start", preview=preview)

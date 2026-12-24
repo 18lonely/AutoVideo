@@ -26,11 +26,11 @@ export const FIELD: Record<string, string> = {
 	lead: 'Câu dẫn', tail: 'Phần đuôi', reveal: 'Cách từ chính hiện', side_color: 'Màu hai đầu', mid_color: 'Màu giữa', lead_color: 'Màu câu dẫn', tail_color: 'Màu phần đuôi',
 	lead_font: 'Font câu dẫn', tail_font: 'Font phần đuôi', word_font: 'Font chữ lớn', title_font: 'Font tiêu đề', gap: 'Khoảng cách chấm', spread: 'Số giây nở ra',
 	marks: 'Mốc hiện số (thứ tự)', focus: 'Mốc chính (thứ tự)', focus_color: 'Màu mốc chính',
-	taper: 'To dần về cuối', skew: 'Độ nghiêng', track: 'Hàng', width: 'Rộng khung', height: 'Cao khung', fps: 'Khung/giây',
+	taper: 'To dần về cuối', radius: 'Bán kính', angle: 'Vị trí trên vòng (độ)', skew: 'Độ nghiêng', track: 'Hàng', width: 'Rộng khung', height: 'Cao khung', fps: 'Khung/giây',
 };
 
 export const ANIM: [string, string][] = [
-	['none', 'Không'], ['fade', 'Mờ dần'], ['slide-up', 'Trượt lên'], ['pop', 'Bật nảy'], ['zoom-in', 'Phóng chậm'],
+	['none', 'Không'], ['fade', 'Mờ dần'], ['slide-up', 'Trượt lên'], ['pop', 'Bật nảy'], ['zoom-in', 'Phóng chậm'], ['flash', 'Chớp bóng trắng'],
 ];
 
 export const TRANSITIONS: [string, string][] = [
@@ -56,6 +56,7 @@ export const OPTIONS: Record<string, [string, string][]> = {
 	...Object.fromEntries(['CountUp', 'ProgressRing', 'BarChart', 'LineChart', 'GlowChart'].map((c) => [`${c}.number_format`, [['vi', '1.000.000 và 2,5'], ['en', '1,000,000 và 2.5']]])),
 	'StackText.reveal': [['tilt', 'Nghiêng rồi thẳng'], ['block', 'Khối sáng thành chữ']],
 	'RiseStack.align': [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']],
+	'ArcText.enter': [['letters', 'Từng chữ cái'], ['cut', 'Bật thẳng']],
 	'AlongLine.side': [['below', 'Dưới đường'], ['above', 'Trên đường']],
 };
 
@@ -73,12 +74,12 @@ export const KIND: Record<string, string> = {video: 'Video', image: 'Ảnh', aud
 const TEMPLATE: Record<string, string> = {
 	LowerThird: 'Thanh tên', PhraseText: 'Cụm chữ', SloganText: 'Khẩu hiệu', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
 	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách', StackText: 'Chữ 3 tầng', DotBurst: 'Vòng chấm nổ', GlowChart: 'Biểu đồ phát sáng',
-	RiseStack: 'Chữ xếp chồng', WaveText: 'Chữ sóng', LyricText: 'Cụm lời', EmojiPop: 'Emoji', DrawLine: 'Nét vẽ tay',
+	RiseStack: 'Chữ xếp chồng', ArcText: 'Chữ uốn cong', SceneText: 'Chữ trong không gian', WaveText: 'Chữ sóng', LyricText: 'Cụm lời', EmojiPop: 'Emoji', DrawLine: 'Nét vẽ tay',
 };
 export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 
 export const itemName = (i: TimelineItem, src: Sources): string => {
-	if (isCaption(i) || i.component === 'WaveText') return words(i).map((w) => w.t).join(' ');
+	if (isCaption(i) || i.component === 'WaveText' || i.component === 'SceneText') return words(i).map((w) => w.t).join(' ');
 	const t = i.text ?? (i.props?.text as string) ?? (i.props?.title as string);
 	if (t) return t.replace(/\n/g, ' ');
 	if (i.src) return (src[i.src]?.name ?? i.src.split(/[\\/]/).pop() ?? i.src).replace(/\.\w+$/, '');
@@ -100,7 +101,7 @@ export const agentName = (id: string | null) => {
 	return `${name} (${rest.join('-')})`;
 };
 
-const VALUE: Record<string, string> = {'(mặc định)': 'mặc định', true: 'có', false: 'không', none: 'không', fade: 'mờ dần', 'slide-up': 'trượt lên', pop: 'bật nảy', 'zoom-in': 'phóng chậm', '{}': 'bật'};
+const VALUE: Record<string, string> = {'(mặc định)': 'mặc định', true: 'có', false: 'không', none: 'không', fade: 'mờ dần', 'slide-up': 'trượt lên', pop: 'bật nảy', 'zoom-in': 'phóng chậm', flash: 'chớp bóng trắng', '{}': 'bật'};
 
 /** "~ hook: start 0.15 → 0; props.color ..." → {sign, id, parts} bằng tiếng Việt. */
 export const readChange = (line: string) => {

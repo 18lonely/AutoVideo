@@ -140,6 +140,7 @@ class ScriptReview(_Base):
 # ---------------------------------------------------------------- timeline
 
 Animation = Literal["none", "fade", "slide-up", "pop", "zoom-in"]
+AnimationIn = Literal["none", "fade", "slide-up", "pop", "zoom-in", "flash"]
 
 
 class Box(_Base):
@@ -296,7 +297,7 @@ class TimelineItem(_Base):
     box: Box | None = Field(default=None, description="Không có = phủ toàn khung")
     blend: Literal["normal", "screen", "multiply", "overlay", "lighten", "plus-lighter"] = "normal"
     transparent: bool = Field(default=False, description="Video có kênh alpha (ví dụ MOV ProRes 4444)")
-    animation_in: Animation = "none"
+    animation_in: AnimationIn = Field(default="none", description="flash = bóng trắng chớp hai lần quanh chữ hoặc chủ thể đã tách nền")
     animation_out: Animation = "none"
     lut: str | None = Field(default=None, description="LUT .cube cho video/ảnh: đường dẫn hoặc asset:<id>")
     lut_strength: float = Field(default=1, ge=0, le=1, description="Độ mạnh LUT (0..1)")
@@ -333,6 +334,8 @@ class TimelineItem(_Base):
             raise ValueError(f"item {self.id}: matte chỉ cho video/image, không kèm chroma_key/transparent")
         if self.matte and self.matte.areas and self.type != "image":
             raise ValueError(f"item {self.id}: matte.areas chỉ dùng cho image")
+        if self.animation_in == "flash" and (self.type == "color" or self.type == "video" and not (self.matte or self.transparent or self.chroma_key)):
+            raise ValueError(f"item {self.id}: flash cần chữ hoặc hình có nền trong suốt (matte, transparent, chroma_key)")
         if self.mask_gradient and self.type == "audio":
             raise ValueError(f"item {self.id}: mask_gradient không dùng cho audio")
         if (self.fade_in or self.fade_out or self.denoise) and self.type not in ("video", "audio"):

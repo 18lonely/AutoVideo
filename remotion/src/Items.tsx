@@ -73,6 +73,24 @@ const useAnimation = (item: TimelineItem, {enter, exit}: Pass): React.CSSPropert
 	};
 };
 
+// Bóng trắng nhoè chớp hai lần, lệch hai phía ngược nhau, mỗi lần 1/24 giây; chính item vẫn đứng yên. Chữ: bóng đè lên trên. Người, vật đã tách nền: bóng ở sau.
+const FlashFilter: React.FC<{id: string; step: number; media: boolean}> = ({id, step, media}) => {
+	const {width} = useVideoConfig();
+	const d = (step ? -1 : 1) * width * (media ? 0.06 : 0.022);
+	const ghost = <feMergeNode in="ghost" />;
+	return (
+		<svg width={0} height={0} style={{position: 'absolute'}} aria-hidden>
+			<filter id={id} colorInterpolationFilters="sRGB" x="-0.5" y="-0.5" width="2" height="2">
+				<feFlood floodColor="#fff" />
+				<feComposite in2="SourceAlpha" operator="in" />
+				<feOffset dx={d} dy={media ? 0 : -d * 0.6} />
+				<feGaussianBlur stdDeviation={`${Math.abs(d) * 0.35} ${Math.abs(d) * 0.12}`} result="ghost" />
+				<feMerge>{media && ghost}<feMergeNode in="SourceGraphic" />{!media && ghost}</feMerge>
+			</filter>
+		</svg>
+	);
+};
+
 // Lớp ngoài cùng chỉ dùng khi có chuyển cảnh; bình thường không bọc để blend vẫn hoà với các track dưới.
 const Frame: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode}> = ({item, pass, children}) => {
 	const frame = useCurrentFrame();
@@ -93,7 +111,12 @@ const Frame: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode
 
 const Placed: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode}> = ({item, pass, children}) => {
 	const anim = useAnimation(item, pass);
-	const {width, height} = useVideoConfig();
+	const {width, height, fps} = useVideoConfig();
+	const id = `flash-${useId().replace(/[^\w-]/g, '')}`;
+	const step = Math.floor(useCurrentFrame() / Math.max(1, Math.round(fps / 24)));
+	const flash = item.animation_in === 'flash' && !pass.enter && (step === 0 || step === 2);
+	const inner = <>{flash && <FlashFilter id={id} step={step} media={item.type === 'video' || item.type === 'image'} />}{children}</>;
+	if (flash) anim.filter = `url(#${id})`;
 	const blend = item.blend && item.blend !== 'normal' ? item.blend : undefined;
 	const g = item.mask_gradient;
 	const mask = g
@@ -114,11 +137,11 @@ const Placed: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNod
 					...anim,
 				}}
 			>
-				{children}
+				{inner}
 			</div>
 		);
 	}
-	return <AbsoluteFill style={{mixBlendMode: blend, ...anim}}>{children}</AbsoluteFill>;
+	return <AbsoluteFill style={{mixBlendMode: blend, ...anim}}>{inner}</AbsoluteFill>;
 };
 
 // Chỉnh màu trên chính hình của item, không ảnh hưởng lớp khác.

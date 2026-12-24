@@ -280,6 +280,67 @@
       "outline": {"type": "number", "description": "Viền trắng theo cỡ emoji, mặc định 0.035; 0 = không viền"}
     }
   },
+  "SceneText": {
+    "description": "Cả câu là một cảnh 3D thật (three.js): từng từ ở độ sâu riêng, mặt chữ bẻ cong trong không gian, nét nhoè theo ống kính, bóng đổ, máy quay chung. Đặt item KHÔNG có box.",
+    "props": {
+      "words": {"type": "object[]", "required": true, "description": "Từng từ: {t: chữ, s: giây hiện, at: [x, y, z] giữa chân chữ, rot: [rx, ry, rz] độ — hoặc path: [[x, y, z]...] để uốn theo đường cong, lean: [đầu, cuối] độ ngả ra sau; size px (bỏ trống với path = vừa khít đường), color, light: true = font light_font, thick: bề dày theo cỡ chữ (0.2), enter: drift|flash|letters|tumble|cut, from: [dx, dy, dz] chỗ trôi vào}. x, y 0..1 = chỗ nhìn thấy trên khung; z là độ sâu: 0 = mặt khung, dương = gần máy quay, trông to gấp 1/(1-z) (0.5 = gấp đôi, -1 = còn một nửa)"},
+      "camera": {"type": "object[]", "description": "Máy quay: [{t, x, y (dời), z (tiến tới), focus (độ sâu lấy nét)}]; có đường đi của người trong cảnh thì ghi vào đây để chữ dính theo cảnh"},
+      "fov": {"type": "number", "description": "Góc nhìn dọc (độ), mặc định 55; lớn hơn thì phối cảnh mạnh hơn"},
+      "lens": {"type": "number", "description": "Độ mở ống kính, mặc định 0.02; 0 = mọi thứ đều nét"},
+      "shadow": {"type": "number", "description": "Độ đậm bóng đổ lên từ phía sau 0..1, mặc định 0.6"},
+      "color": {"type": "string", "description": "Màu mặc định của các từ, #ffffff"},
+      "part": {"type": "string", "description": "back | front: chỉ vẽ phần sau hoặc trước mặt phẳng người, để chữ vòng quanh người"},
+      "person_z": {"type": "number", "description": "Độ sâu của người khi dùng part, mặc định 0"},
+      "font_file": {"type": "string", "required": true, "description": "Font từ khoá, rất đậm: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"},
+      "light_font": {"type": "string", "description": "Font từ nối (light: true): asset:<id> hoặc đường dẫn"}
+    }
+  },
+  "ArcText": {
+    "description": "Từ khoá uốn quanh một vòng tròn, thường là đầu người: từng chữ cái xoay theo vòng, có thể to dần về cuối. Đặt item KHÔNG có box (toạ độ tính trên toàn khung).",
+    "props": {
+      "text": {"type": "string", "required": true, "description": "Từ khoá, 1–3 từ"},
+      "x": {"type": "number", "description": "Tâm vòng tròn theo chiều ngang 0..1 (giữa đầu người), mặc định 0.5"},
+      "y": {"type": "number", "description": "Tâm vòng tròn theo chiều dọc 0..1, mặc định 0.35"},
+      "radius": {"type": "number", "description": "Bán kính theo bề rộng khung, mặc định 0.32; lớn thì chữ ít cong hơn"},
+      "angle": {"type": "number", "description": "Giữa chữ nằm ở đâu trên vòng, độ: 0 đỉnh (mặc định), -60 bên trái, 60 bên phải, 180 dưới (chữ tự lật để không lộn đầu)"},
+      "taper": {"type": "number", "description": "Cỡ chữ cái cuối / chữ cái đầu, mặc định 1; 2–3 = tiến về phía máy quay"},
+      "enter": {"type": "string", "description": "letters (từng chữ cái nối nhau rồi giãn ra, mặc định) | cut (hiện cả từ, dùng khi item có animation_in flash)"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "font_size": {"type": "number", "description": "Cỡ chữ trung bình px, mặc định 200"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt), nên chọn loại rất đậm"}
+    }
+  },
+  "LyricText": {
+    "description": "Một cụm lời nhiều dòng: từng từ, từng chữ cái hoặc từng dòng vào đúng lúc hát/nói, cả cụm ra so le. Vào và ra đều có chuyển động, chọn riêng.",
+    "props": {
+      "rows": {"type": "object[]", "required": true, "description": "Các dòng: [{words: [{t: chữ, s: giây vào (trong item)}], alt (true = dùng alt_font), color, scale, x (lệch ngang, em), glow (đèn neon), enter, by (riêng dòng này)}]"},
+      "enter": {"type": "string", "description": "rise (trồi lên, mặc định) | flip (lật ngang 3D) | swing (xoay dọc 3D) | pop (nảy) | slam (đập từ gần vào) | drop (rơi xuống) | slide (trượt từ trái)"},
+      "by": {"type": "string", "description": "word (từng từ, mặc định) | letter (từng chữ cái) | row (cả dòng). Dòng alt luôn đi cả từ"},
+      "exit": {"type": "string", "description": "fly (bay lên, mặc định) | flip (lật đi) | shrink (thu nhỏ) | burst (nổ tung) | whip (vụt sang phải) | fall (rơi) | zoom (phóng qua máy quay) | dissolve (tan dần) | none"},
+      "enter_len": {"type": "number", "description": "Giây vào của mỗi từ, mặc định 0.3"},
+      "exit_len": {"type": "number", "description": "Giây ra của cả cụm, nằm ở cuối item, mặc định 0.3"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 140"},
+      "leading": {"type": "number", "description": "Khoảng cách dòng theo cỡ chữ, mặc định 1.06"},
+      "align": {"type": "string", "description": "left | center (mặc định) | right"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"},
+      "alt_font": {"type": "string", "description": "Font cho dòng alt (viết tay, mảnh): asset:<id> hoặc đường dẫn"}
+    }
+  },
+  "EmojiPop": {
+    "description": "Emoji vector làm hình dán: vào nảy, nhún theo phách, ra có chuyển động; count > 1 là một đàn nhỏ bay lên. Đặt box quanh chỗ cần trang trí.",
+    "props": {
+      "icon": {"type": "string", "required": true, "description": "Một emoji, ví dụ 💖"},
+      "enter": {"type": "string", "description": "pop (nảy, mặc định) | drop (rơi xuống) | spin (xoay vào) | fly (bay từ trái)"},
+      "exit": {"type": "string", "description": "shrink (thu nhỏ, mặc định) | fly (bay đi) | fall (rơi) | spin (xoay ra)"},
+      "idle": {"type": "string", "description": "wiggle (lắc theo phách, mặc định) | pulse (phập phồng) | float (trôi nhẹ) | none"},
+      "beat": {"type": "number", "description": "Số giây một phách nhạc, mặc định 0.5"},
+      "beat_at": {"type": "number", "description": "Giây (trong item) có một phách, mặc định 0"},
+      "tilt": {"type": "number", "description": "Độ nghiêng sẵn, mặc định 0"},
+      "count": {"type": "number", "description": "Số emoji; trên 1 thì cả đàn bay lên trong box, mặc định 1"},
+      "outline": {"type": "number", "description": "Viền trắng theo cỡ emoji, mặc định 0.035; 0 = không viền"}
+    }
+  },
   "WaveText": {
     "description": "Lời bài hát uốn sóng: từng từ bật lên đúng lúc hát tới, cả câu lượn sóng, mỗi phách nhạc sóng dội mạnh rồi lắng. Mỗi câu hát một item.",
     "props": {
