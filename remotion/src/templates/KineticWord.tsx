@@ -20,7 +20,7 @@ const back = Easing.out(Easing.back(1.7));
 
 /** t: giây kể từ lúc chữ vào. dur: chữ ở lại bao lâu (0,25 giây cuối dùng để ra). */
 export const Word: React.FC<WordProps & {t: number; dur: number}> = ({
-	text, act = 'slam', fall, font_size = 220, color = '#F3F6EC', depth_color = '#07201B', align = 'left', font_family, t, dur,
+	text, act = 'slam', fall, font_size = 220, color = '#FFFFFF', depth_color = '#1257C4', align = 'left', font_family, t, dur,
 }) => {
 	const p = (at: number, len: number, easing: (n: number) => number = Easing.out(Easing.cubic)) => interpolate(t, [at, at + len], [0, 1], {...clamp, easing});
 	const out = p(dur - 0.25, 0.25, Easing.in(Easing.cubic));

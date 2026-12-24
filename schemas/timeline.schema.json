@@ -839,7 +839,13 @@
             "cube-left",
             "cube-up",
             "flip",
-            "circle"
+            "circle",
+            "portal",
+            "strips",
+            "glide-up",
+            "velocity",
+            "collapse",
+            "pixels"
           ],
           "title": "Type",
           "type": "string"
@@ -849,6 +855,21 @@
           "maximum": 3,
           "minimum": 0.1,
           "title": "Duration",
+          "type": "number"
+        },
+        "x": {
+          "default": 0.5,
+          "description": "portal: điểm lao vào, 0..1 theo khung",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
           "type": "number"
         }
       },

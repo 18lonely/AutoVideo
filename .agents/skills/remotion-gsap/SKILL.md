@@ -39,7 +39,7 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 | `ProgressRing` | Một tỉ lệ phần trăm: `percent`, `title`. Đặt trong `box` gần vuông |
 | `BarChart` | So sánh 2–6 mục: `labels`, `values`, `highlight` tô nổi mục chính |
 | `LineChart` | Xu hướng 3–12 mốc thời gian: `labels`, `values` |
-| `SystemDiagram` | Cảnh sơ đồ 3D: khối emoji có bề dày, dây, gói dữ liệu, máy quay (`camera`), chữ lớn (`words`). Mỗi ý một item có `background`, đặt liền nhau trên track main rồi nối bằng `transition`; mốc giây theo lời đọc. Khối 250x230px: chừa trên y < 0.27 cho chữ lớn, dưới y > 0.84 cho phụ đề |
+| `SystemDiagram` | Cảnh sơ đồ 3D: khối chip có icon nét (tên trong `remotion/src/icons.ts`, không dùng emoji), dây, gói dữ liệu, nền bảng mạch (`pattern: circuit`), máy quay (`camera`), chữ lớn (`words`). Mỗi ý một item có `background`, đặt liền nhau trên track main rồi nối bằng `transition`; mốc giây theo lời đọc. Khối 250x230px: chừa trên y < 0.27 cho chữ lớn, dưới y > 0.84 cho phụ đề |
 | `KineticWord` | Một từ lớn diễn đúng nghĩa (`act`: tall, wide, balance, stretch, split, turn, slam; `fall` = rơi). Chọn `act` theo nghĩa của từ, không chọn ngẫu nhiên |
 | `BulletList` | 2–5 bước/lợi ích/sai lầm: `text` mỗi dòng một ý, `marker` (number, check, cross, dot), `times` = giây từng dòng hiện |
 

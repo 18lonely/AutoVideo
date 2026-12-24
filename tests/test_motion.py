@@ -108,11 +108,11 @@ def test_3d_and_circle_transitions():
     from PIL import Image
     jid = jobs.create_job("motion", "Chuyển cảnh 3D", A)["id"]
     d = jobs.job_dir(jid)
-    kinds = ["cube-left", "cube-up", "flip", "circle"]
+    kinds = ["cube-left", "cube-up", "flip", "circle", "portal", "strips", "glide-up"]
     red, blue = "#ff0000", "#0000ff"
     items = [{"id": f"s{n}", "type": "component", "component": "SystemDiagram", "start": n, "duration": 1,
               "props": {"nodes": [], "background": blue if n % 2 else red},
-              **({"transition": {"type": kinds[n - 1], "duration": 0.6}} if n else {})} for n in range(5)]
+              **({"transition": {"type": kinds[n - 1], "duration": 0.6}} if n else {})} for n in range(8)]
     write(d, "timeline.json", {"version": 1, "width": 400, "height": 400, "fps": 30, "tracks": [
         {"id": "main", "kind": "video", "items": items}]})
     frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
@@ -126,5 +126,44 @@ def test_3d_and_circle_transitions():
     assert (side(2.3, 0.5, 0.3), side(2.3, 0.5, 0.7)) == ("blue", "red")
     assert side(3.1, 0.5, 0.5) == "red" and side(3.5, 0.5, 0.5) == "blue" and side(3.3, 0.05, 0.5) == "none"
     assert (side(4.3, 0.5, 0.5), side(4.3, 0.03, 0.03)) == ("red", "blue")
-    for n, new in enumerate(["blue", "red", "blue", "red"], 1):
+    assert (side(5.3, 0.5, 0.5), side(5.3, 0.03, 0.03)) == ("blue", "red")
+    assert (side(6.3, 0.04, 0.5), side(6.3, 0.96, 0.5)) == ("red", "blue")
+    assert (side(7.2, 0.5, 0.97), side(7.2, 0.5, 0.04)) == ("blue", "red")
+    for n, new in enumerate(["blue", "red", "blue", "red", "blue", "red", "blue"], 1):
         assert {side(n + 0.8, x, y) for x in (0.02, 0.98) for y in (0.02, 0.98)} == {new}, kinds[n - 1]
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_velocity_collapse_and_pixels_transitions():
+    """velocity cắt giữa chừng và không bao giờ hở mép; collapse thu cảnh cũ thành ô vuông trên nền; pixels tràn từ góc
+    trên trái. Mốc bắt đầu lẻ khung để bắt lỗi hở một khung đen do làm tròn."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Chuyển cảnh Cinetic", A)["id"]
+    d = jobs.job_dir(jid)
+    red, blue, green = "#ff0000", "#0000ff", "#00ff00"
+    starts = [0, 1.12, 2.12, 3.62, 5.0]
+    items = [{"id": f"s{n}", "type": "color", "start": starts[n], "duration": round(starts[n + 1] - starts[n], 3),
+              "style": {"color": blue if n % 2 else red},
+              **({"transition": {"type": kind, "duration": dur}} if kind else {})}
+             for n, (kind, dur) in enumerate([(None, 0), ("velocity", 0.45), ("collapse", 0.85), ("pixels", 0.85)])]
+    write(d, "timeline.json", {"version": 1, "width": 360, "height": 640, "fps": 30, "background": green, "tracks": [
+        {"id": "main", "kind": "video", "items": items}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=1 / 30)
+
+    def side(f, x, y):
+        im = Image.open(frames[f]).convert("RGB")
+        r, g, b = im.getpixel((int(x * (im.width - 1)), int(y * (im.height - 1))))
+        return "red" if r > 150 and b < 100 else "blue" if b > 150 and r < 100 else "ground" if g > 150 else "none"
+
+    corners = [(x, y) for x in (0.02, 0.98) for y in (0.02, 0.98)]
+    for f in range(30, 60):  # velocity: chỉ có cảnh cũ hoặc cảnh mới, phủ kín
+        assert len({side(f, *c) for c in corners}) == 1 and side(f, 0.02, 0.5) in ("red", "blue"), f
+    assert (side(37, 0.5, 0.5), side(43, 0.5, 0.5)) == ("red", "blue")
+    f = 64 + 20  # collapse: ô vuông cảnh cũ ở giữa, nền ở quanh
+    assert (side(f, 0.5, 0.5), side(f, 0.1, 0.5), side(f, 0.5, 0.2)) == ("blue", "ground", "ground")
+    assert all(side(f, 0.5, 0.5) in ("red", "blue") for f in range(60, 110))
+    assert side(64 + 27, 0.02, 0.02) == "red"
+    f = 109 + 11  # pixels: góc trên trái đã là cảnh mới, góc dưới phải còn cảnh cũ
+    assert (side(f, 0.02, 0.02), side(f, 0.98, 0.98)) == ("blue", "red")
+    assert {side(109 + 28, *c) for c in corners} == {"blue"}

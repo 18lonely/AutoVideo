@@ -38,6 +38,7 @@ Font ghi `PERSONAL USE` / `Trial` trong tên: chỉ dùng cho video cá nhân (d
   khung hình sáng hoặc rối thì lót nền tối dần phía dưới chữ (mẫu bên dưới).
 - Tối đa 2 họ font trong một video (1 tiêu đề + 1 nội dung).
 - Nằm trong safe area; không đặt chữ đè lên mặt người.
+- `CC Ultimatum` có cờ `font_vi` nhưng vẽ "Ử/ử" thành "Ư/ư": tránh chữ này hoặc dùng font khác (Montserrat, Cocogoose, URW DIN đủ).
 - Nhấn từ khoá bằng màu (vàng `#FFD60A`, đỏ `#E63946`) thay vì thêm font mới.
 
 ## Cụm chữ xếp chồng theo lời nói (`PhraseText`)

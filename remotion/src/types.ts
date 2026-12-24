@@ -10,7 +10,7 @@ export type Keyframe = {
 };
 export type Crop = {x: number; y: number; w: number; h: number};
 export type Grade = {brightness?: number; contrast?: number; saturation?: number; temperature?: number; tint?: number}; // -1..1
-export type Transition = {type: 'dissolve' | 'fade-black' | 'push-left' | 'push-right' | 'push-up' | 'push-down' | 'wipe' | 'zoom' | 'close' | 'cube-left' | 'cube-up' | 'flip' | 'circle'; duration: number};
+export type Transition = {type: 'dissolve' | 'fade-black' | 'push-left' | 'push-right' | 'push-up' | 'push-down' | 'wipe' | 'zoom' | 'close' | 'cube-left' | 'cube-up' | 'flip' | 'circle' | 'portal' | 'strips' | 'glide-up' | 'velocity' | 'collapse' | 'pixels'; duration: number; x?: number; y?: number};
 
 export type TimelineItem = {
 	id: string;

@@ -28,7 +28,15 @@ không lệch: hình clip trước chạy tiếp sau điểm cắt (tắt tiến
 | `cube-left` / `cube-up` | Xoay khối 3D: sang ý mới cùng chủ đề (0,6 giây, kèm whoosh) |
 | `flip` | Lật mặt sau 3D: điều bất ngờ, mặt trái của vấn đề |
 | `circle` | Vòng tròn mở từ giữa: mở ra câu trả lời |
+| `portal` | Lao vào điểm `x`, `y` (0..1) rồi cảnh mới mở ra từ đó: đi vào bên trong một khối, đào sâu (0,9–1 giây). Đặt điểm đúng vào icon/khối đang nói |
+| `strips` | Các dải đứng buông so le từ trái sang: sang danh sách, hàng máy, nhịp nhanh (1 giây) |
+| `glide-up` | Cảnh mới lướt lên phủ, cảnh cũ lùi và tối dần: sang ý kế tiếp (0,9 giây) |
+| `velocity` | Cảnh cũ trôi sang trái nhanh dần, cắt ở khung nhanh nhất, cảnh mới vào cùng hướng rồi hãm lại: nhịp nhanh, năng lượng cao (0,35–0,45 giây, kèm whoosh). Điểm cắt nằm ở 45% `duration`: canh whoosh vào đó |
+| `collapse` | Cả khung thu thành ô vuông nhỏ giữa nền rồi cắt sang cảnh mới: khép một phần, trước câu chốt (0,8–1 giây). Nền là `background` của timeline (mặc định đen), đặt theo màu video. Chữ sát mép bị cắt: đừng dùng khi chữ ở đó còn phải đọc |
+| `pixels` | Cảnh mới tràn từ góc trên trái bằng ô vuông lớn: công nghệ, game, trước/sau (0,8–1 giây) |
 
+- Mượt nhất là không cắt: đặt nhiều khu trong một `SystemDiagram`, máy quay lùi nhẹ rồi lướt sang khu kế (khoảng 1,2 giây).
+- `flip` có một nhịp mỏng dính lộ nền giữa chừng: tránh khi cần liền mạch.
 - Dùng được cho cả item `component` phủ khung có nền (`SystemDiagram` có `background`).
 - Phần chạy tiếp lấy ngay sau chỗ cắt của clip trước: nếu ở đó là câu vấp hay ekip thì dùng thời lượng ngắn (≤ 0,3 giây) hoặc cắt thẳng.
 - `transition` thay cho `animation_out` của clip trước và `animation_in` của clip sau.

@@ -21,7 +21,7 @@ export const samplePose = (keys: Keyframe[] | null | undefined, t: number): Pose
 	rotate: sampleKey(keys, 'rotate', t), opacity: sampleKey(keys, 'opacity', t), volume: sampleKey(keys, 'volume', t),
 });
 
-export type Pass = {type: Transition['type']; at: number; duration: number}; // at: giây trong item
+export type Pass = {type: Transition['type']; at: number; duration: number; x?: number; y?: number}; // at: giây trong item
 /** enter: chuyển cảnh lúc vào. exit: chuyển cảnh của clip sau. tail: số giây hình phải chạy tiếp sau khi hết clip. */
 export type Planned = {item: TimelineItem; enter?: Pass; exit?: Pass; tail: number};
 
@@ -41,11 +41,11 @@ export const planTransitions = (items: TimelineItem[]): Planned[] => {
 		const a = b.transition ? before(items, b) : undefined;
 		if (!a || !b.transition) continue;
 		any = true;
-		const {type = 'dissolve'} = b.transition;
+		const {type = 'dissolve', x, y} = b.transition;
 		const duration = Math.min(b.transition.duration ?? 0.5, b.duration);
-		plan.get(b)!.enter = {type, at: 0, duration};
+		plan.get(b)!.enter = {type, at: 0, duration, x, y};
 		const pa = plan.get(a)!;
-		pa.exit = {type, at: b.start - a.start, duration};
+		pa.exit = {type, at: b.start - a.start, duration, x, y};
 		pa.tail = Math.max(0, b.start + duration - a.start - a.duration);
 	}
 	const out = [...plan.values()];
@@ -55,6 +55,54 @@ export const planTransitions = (items: TimelineItem[]): Planned[] => {
 type Look = {opacity?: number; transform?: string; transformOrigin?: string; clipPath?: string};
 const PUSH: Record<string, [number, number]> = {'push-left': [1, 0], 'push-right': [-1, 0], 'push-up': [0, 1], 'push-down': [0, -1]};
 const smooth = (p: number) => p * p * (3 - 2 * p);
+// Vào êm, giữa nhanh, ra êm: hợp với chuyển động lớn 0,7–1 giây
+const sweep = (p: number) => (p < 0.5 ? 8 * p ** 4 : 1 - (2 - 2 * p) ** 4 / 2);
+const STRIPS = 9;
+/** Các dải đứng buông xuống lần lượt từ trái sang phải. */
+const strips = (p: number) => {
+	const drop = (i: number) => sweep(Math.max(0, Math.min(1, p * 1.7 - (i / (STRIPS - 1)) * 0.7))) * 100;
+	const edge = Array.from({length: STRIPS}, (_, i) => `${(i / STRIPS) * 100}% ${drop(i)}%, ${((i + 1) / STRIPS) * 100}% ${drop(i)}%`);
+	return `polygon(0% 0%, ${edge.join(', ')}, 100% 0%)`;
+};
+// Ba chuyển cảnh dưới đây viết lại theo Cinetic (VelocityCut, FrameCollapse, PixelStair), MIT, xem remotion/LICENSE.cinetic.
+type Size = {width: number; height: number};
+const mix = (p: number, a: number, b: number) => a + (b - a) * p;
+const VELOCITY_CUT = 0.45; // cắt ở khung nhanh nhất
+/** Dịch sang ngang `x` (phần khung), phóng vừa đủ để không hở mép. */
+const drift = (x: number): Look => ({transform: `translateX(${x * 100}%) scale(${1 + 2 * Math.abs(x)})`});
+const COLLAPSE_CUT = 0.92; // cắt sang cảnh mới trước khi hết hẳn, để làm tròn khung không hở một khung đen
+const SIDES = [0.28, 0.47, 0.58, 0.66, 0.7, 0.74, 0.76, 0.79, 0.8]; // hai bên khép trước
+const ENDS = [0, 0, 0.035, 0.19, 0.32, 0.39, 0.46, 0.49, 0.54]; // trên dưới khép sau hai nhịp
+/** Cả khung thu lại thành ô vuông giữa nền; hình bên trong thu ít hơn nên vẫn đọc được. */
+const collapse = (p: number, {width, height}: Size): Look => {
+	const k = Math.min(1, p / COLLAPSE_CUT) * 30;
+	const at = (keys: number[]) => (k < 8 ? mix(k % 1, keys[Math.floor(k)], keys[Math.floor(k) + 1]) : mix((k - 8) / 22, keys[8], 1));
+	const side = 0.43 * Math.min(width, height);
+	const [w, h] = [mix(at(SIDES), 1, side / width), mix(at(ENDS), 1, side / height)];
+	const s = Math.max(w, h) ** 0.45;
+	return {clipPath: `inset(${50 * (1 - h / s)}% ${50 * (1 - w / s)}%)`, transform: `scale(${s})`};
+};
+const noise = (n: number) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
+const STAIR: [number, number][] = [[0, 0], [0.25, 0.12], [0.35, 0.42], [0.5, 0.68], [0.7, 0.88], [1, 1]]; // [thời gian, phần đã phủ]
+/** Cảnh mới tràn từ góc trên trái bằng các ô vuông lớn, mép lởm chởm, nhảy 13 nấc. */
+const stair = (p: number, {width, height}: Size) => {
+	const t = (Math.floor(p * 13) + 1) / 13;
+	const n = Math.max(1, STAIR.findIndex((s) => t <= s[0]));
+	const [[t0, v0], [t1, v1]] = [STAIR[n - 1], STAIR[n]];
+	const front = mix(mix((t - t0) / (t1 - t0), v0, v1), -0.17, 1.17);
+	const c = Math.max(width, height) / 32;
+	const [cols, rows] = [Math.ceil(width / c), Math.ceil(height / c)];
+	let d = '';
+	for (let j = 0; j < rows; j++) {
+		for (let i = 0; i < cols; i++) {
+			const v = (j / rows - i / cols) * 3; // vị trí dọc theo mép
+			const rag = 0.11 * (0.65 * Math.sin(v * 4.1 + 8.5) + 0.35 * Math.sin(v * 9.7 + 15.5)) + 0.03 * (noise(i * 7.31 + j * 19.7) - 0.5);
+			if ((i + 0.5) / cols / 2 + (j + 0.5) / rows / 2 + rag < front) d += `M${i * c} ${j * c}h${c + 0.5}v${c + 0.5}h${-c - 0.5}Z`;
+		}
+	}
+	return d ? `path('${d}')` : 'inset(100%)';
+};
+const spot = ({x = 0.5, y = 0.5}: Pass) => `${x * 100}% ${y * 100}%`;
 const DEEP = 'perspective(2200px)';
 // Xoay khối: hai mặt dính nhau ở một cạnh, cạnh đó luôn nằm sát màn hình nên không hở. k = 0 phẳng, 1 khuất hẳn.
 const CUBE: Record<string, {out: (k: number) => Look; in: (k: number) => Look}> = {
@@ -68,8 +116,8 @@ const CUBE: Record<string, {out: (k: number) => Look; in: (k: number) => Look}> 
 	},
 };
 
-/** Hình dạng của clip ở giây `t` khi đang chuyển cảnh. */
-export const transitionLook = ({enter, exit}: Pick<Planned, 'enter' | 'exit'>, t: number): Look => {
+/** Hình dạng của clip ở giây `t` khi đang chuyển cảnh. `size` là cỡ khung (px). */
+export const transitionLook = ({enter, exit}: Pick<Planned, 'enter' | 'exit'>, t: number, size: Size = {width: 1080, height: 1920}): Look => {
 	const progress = (p: Pass) => Math.max(0, Math.min(1, (t - p.at) / p.duration));
 	if (enter && t < enter.duration) {
 		const p = progress(enter);
@@ -82,6 +130,15 @@ export const transitionLook = ({enter, exit}: Pick<Planned, 'enter' | 'exit'>, t
 		}
 		if (CUBE[enter.type]) return CUBE[enter.type].in(1 - smooth(p));
 		if (enter.type === 'flip') return p < 0.5 ? {opacity: 0} : {transform: `${DEEP} rotateY(${-180 * (1 - smooth(p))}deg)`};
+		if (enter.type === 'strips') return {clipPath: strips(p), transform: `translateY(${(1 - sweep(p)) * -6}%)`};
+		if (enter.type === 'glide-up') return {transform: `translateY(${(1 - sweep(p)) * 100}%)`};
+		if (enter.type === 'velocity') return p < VELOCITY_CUT ? {opacity: 0} : drift(0.08 * (1 - (p - VELOCITY_CUT) / (1 - VELOCITY_CUT)) ** 4);
+		if (enter.type === 'collapse') return p < COLLAPSE_CUT ? {opacity: 0} : {};
+		if (enter.type === 'pixels') return {clipPath: stair(p, size)};
+		if (enter.type === 'portal') { // cảnh mới mở ra từ điểm (x, y) khi cảnh cũ đã lao tới gần
+			const k = sweep(Math.max(0, (p - 0.25) / 0.75));
+			return {clipPath: `circle(${k * 125}% at ${spot(enter)})`, transformOrigin: spot(enter), transform: `scale(${0.55 + 0.45 * k})`};
+		}
 		if (enter.type === 'circle') return {clipPath: `circle(${smooth(p) * 72}% at 50% 50%)`};
 		if (enter.type === 'fade-black') return {opacity: Math.max(0, p * 2 - 1)};
 		if (enter.type === 'zoom') return {opacity: smooth(p), transform: `scale(${1.4 - 0.4 * smooth(p)})`};
@@ -93,6 +150,11 @@ export const transitionLook = ({enter, exit}: Pick<Planned, 'enter' | 'exit'>, t
 		if (push) return {transform: `translate(${-push[0] * smooth(p) * 100}%, ${-push[1] * smooth(p) * 100}%)`};
 		if (CUBE[exit.type]) return CUBE[exit.type].out(smooth(p));
 		if (exit.type === 'flip') return p < 0.5 ? {transform: `${DEEP} rotateY(${180 * smooth(p)}deg)`} : {opacity: 0};
+		if (exit.type === 'strips') return {transform: `translateY(${sweep(p) * 10}%)`};
+		if (exit.type === 'glide-up') return {transform: `translateY(${sweep(p) * -30}%) scale(${1 - 0.08 * sweep(p)})`, opacity: 1 - 0.6 * sweep(p)};
+		if (exit.type === 'velocity') return drift(-0.1 * (2 ** (5 * Math.min(1, p / VELOCITY_CUT)) - 1) / 31);
+		if (exit.type === 'collapse') return collapse(p, size);
+		if (exit.type === 'portal') return {transformOrigin: spot(exit), transform: `scale(${1 + 5 * sweep(p)})`};
 		if (exit.type === 'fade-black') return {opacity: Math.max(0, 1 - p * 2)};
 		if (exit.type === 'zoom') return {transform: `scale(${1 + 0.6 * smooth(p)})`};
 	}

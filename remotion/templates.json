@@ -38,8 +38,8 @@
       "act": {"type": "string", "description": "slam (đập vào, mặc định) | tall (kéo cao) | wide (kéo rộng) | turn (từng chữ xoay 3D) | balance (đung đưa rồi đứng yên) | stretch (co giãn) | split (tách rời từng chữ)"},
       "fall": {"type": "number", "description": "Giây (từ lúc chữ vào) các chữ cái rơi xuống; bỏ trống = không rơi"},
       "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 220"},
-      "color": {"type": "string", "description": "Màu chữ, mặc định #F3F6EC"},
-      "depth_color": {"type": "string", "description": "Màu bề dày khối chữ, mặc định #07201B"},
+      "color": {"type": "string", "description": "Màu chữ, mặc định #FFFFFF"},
+      "depth_color": {"type": "string", "description": "Màu bề dày khối chữ, mặc định #1257C4"},
       "align": {"type": "string", "description": "left (mặc định) | center | right"},
       "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"}
     }
@@ -56,15 +56,16 @@
     }
   },
   "SystemDiagram": {
-    "description": "Cảnh sơ đồ hệ thống 3D: khối emoji có bề dày, dây nối, gói dữ liệu chạy, máy quay nghiêng, chữ lớn; khối quá tải (đỏ), hỏng (xám), lật thẻ theo mốc giây. Hợp video giải thích kiến trúc, quy trình.",
+    "description": "Cảnh sơ đồ hệ thống 3D: khối chip có bề dày, icon nét, dây nối, gói dữ liệu chạy, máy quay nghiêng, chữ lớn; khối quá tải (đỏ), hỏng (xám), lật thẻ theo mốc giây. Hợp video giải thích kiến trúc, quy trình.",
     "props": {
-      "nodes": {"type": "object[]", "required": true, "description": "Khối: {id, x, y (tâm, 0..1), kind: card (mặc định)|note (nhãn)|panel (bảng)|emoji, emoji, label, sub, color, scale, at, out, states: [{t, state: ok|hot|warn|off|sleep|dim}], moves: [{t, x, y, scale}], flips: [{t, emoji, label, sub}] (lật thẻ đổi mặt), rows (panel): [{text, at, strike}]}. Mốc thời gian là giây trong item"},
+      "nodes": {"type": "object[]", "required": true, "description": "Khối: {id, x, y (tâm, 0..1), kind: card (mặc định)|note (nhãn)|panel (bảng)|icon, icon (tên trong remotion/src/icons.ts), label, sub, color, scale, at, out, states: [{t, state: ok|hot|warn|off|sleep|dim}], moves: [{t, x, y, scale}], flips: [{t, icon, label, sub}] (lật thẻ đổi mặt), rows (panel): [{text, at, strike}]}. Mốc thời gian là giây trong item"},
       "links": {"type": "object[]", "description": "Dây nối: {from, to, at, out, bend (độ cong, vd 0.3), dashed, color}; tự ẩn khi một đầu ẩn"},
-      "flows": {"type": "object[]", "description": "Gói dữ liệu chạy: {path: [id khối...], start, end, rate (gói/giây, mặc định 2), hop (giây qua mỗi dây, mặc định 0.6), color, label, emoji}"},
+      "flows": {"type": "object[]", "description": "Gói dữ liệu chạy: {path: [id khối...], start, end, rate (gói/giây, mặc định 2), hop (giây qua mỗi dây, mặc định 0.6), color, label, icon}"},
       "camera": {"type": "object[]", "description": "Máy quay 3D: [{t, len (giây di chuyển, mặc định 0.9), rx, ry, rz (độ nghiêng), zoom, x, y (điểm nhìn 0..1)}]"},
       "words": {"type": "object[]", "description": "Chữ lớn đè lên cảnh, props như KineticWord cộng {x, y (0..1), at, out}"},
       "background": {"type": "string", "description": "Màu nền; có nền thì dùng làm cảnh phủ khung và đặt transition được"},
       "board": {"type": "string", "description": "Màu mặt bàn dưới các khối, thấy rõ khi máy quay nghiêng"},
+      "pattern": {"type": "string", "description": "circuit = hoạ tiết mạch điện có tín hiệu chạy trên mặt bàn (cần board)"},
       "word_font": {"type": "string", "description": "Font chữ lớn: asset:<id> hoặc đường dẫn"},
       "font_file": {"type": "string", "description": "Font nhãn: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"}
     }

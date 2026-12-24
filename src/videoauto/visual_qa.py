@@ -51,7 +51,7 @@ def _meant_black(tl: Timeline) -> list[tuple[float, float]]:
         end = i.start + i.duration
         if i.type == "color" and _dark(i.style.get("color")):
             out.append((i.start, end))
-        if i.transition and i.transition.type == "fade-black":
+        if i.transition and i.transition.type in ("fade-black", "collapse"):
             out.append((i.start, i.start + i.transition.duration))
         if i.animation_in == "fade":
             out.append((i.start, i.start + FADE_SEC))

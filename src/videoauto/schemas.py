@@ -250,8 +250,11 @@ class Transition(_Base):
     """Chuyển cảnh từ clip liền trước trên cùng track sang item này, bắt đầu đúng điểm cắt. Không đổi thời gian của
     clip nào: hình clip trước chạy tiếp (tắt tiếng), hết file thì đứng ở khung cuối."""
     type: Literal["dissolve", "fade-black", "push-left", "push-right", "push-up", "push-down", "wipe", "zoom",
-                  "close", "cube-left", "cube-up", "flip", "circle"] = "dissolve"
+                  "close", "cube-left", "cube-up", "flip", "circle", "portal",
+                  "strips", "glide-up", "velocity", "collapse", "pixels"] = "dissolve"
     duration: float = Field(default=0.5, ge=0.1, le=3)
+    x: float = Field(default=0.5, ge=0, le=1, description="portal: điểm lao vào, 0..1 theo khung")
+    y: float = Field(default=0.5, ge=0, le=1)
 
 
 class TimelineItem(_Base):

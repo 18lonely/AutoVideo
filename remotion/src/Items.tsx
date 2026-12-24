@@ -76,9 +76,9 @@ const useAnimation = (item: TimelineItem, {enter, exit}: Pass): React.CSSPropert
 // Lớp ngoài cùng chỉ dùng khi có chuyển cảnh; bình thường không bọc để blend vẫn hoà với các track dưới.
 const Frame: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode}> = ({item, pass, children}) => {
 	const frame = useCurrentFrame();
-	const {fps} = useVideoConfig();
+	const {fps, width, height} = useVideoConfig();
 	const inner = <Placed item={item} pass={pass}>{children}</Placed>;
-	return pass.enter || pass.exit ? <AbsoluteFill style={transitionLook(pass, frame / fps)}>{inner}</AbsoluteFill> : inner;
+	return pass.enter || pass.exit ? <AbsoluteFill style={transitionLook(pass, frame / fps, {width, height})}>{inner}</AbsoluteFill> : inner;
 };
 
 const Placed: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode}> = ({item, pass, children}) => {
