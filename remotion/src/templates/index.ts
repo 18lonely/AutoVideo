@@ -19,6 +19,7 @@ import {RiseStack} from './RiseStack';
 import {SloganText} from './SloganText';
 import {StackText} from './StackText';
 import {SystemDiagram} from './SystemDiagram';
+import {WaveText} from './WaveText';
 import {WordCaption} from './WordCaption';
 import type {TemplateProps} from './types';
 
@@ -42,5 +43,6 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	SloganText,
 	StackText,
 	SystemDiagram,
+	WaveText,
 	WordCaption,
 };

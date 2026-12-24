@@ -50,4 +50,27 @@ Cần: 1–3 **ảnh** nhiều mảng màu tươi tách bạch, và một file n
 - Mỗi lúc **chỉ một** vùng (hoặc một nhóm) có màu: vùng mới bật thì vùng cũ tắt. Đổi cứng, không fade, không `animation_in`.
 - Từ ảnh thứ hai: bật màu vùng đầu ngay khi ảnh vào, không cần đoạn trắng đen chờ.
 - Không chọn vùng vốn xám, đen, trắng đục (đường nhựa, bàn đen): bật màu mà không thấy gì. Hai phách liền nhau chọn hai vùng xa nhau hoặc khác màu.
-- Không thêm SFX, chuyển cảnh, chữ: nhạc và màu đã là nhịp.
+- Không thêm SFX, chuyển cảnh, chữ: nhạc và màu đã là nhịp. Người dùng muốn có lời bài hát thì làm mục dưới.
+
+## Lời bài hát uốn sóng (`WaveText`)
+
+1. Chép lời từ chính file nhạc bằng Whisper, cắt sát chỗ bắt đầu hát, chép ít nhất 3 lần (cắt khác nhau, các lần điệp khúc lặp lại). Nhạc không lời làm
+   Whisper bịa ra "Hãy subscribe cho kênh…": bỏ kết quả đó, cắt lại.
+2. Từ nào các lần chép nghe khác nhau thì **hỏi người dùng**, không tự chọn theo nghĩa.
+3. Mốc mỗi từ kéo về nửa phách gần nhất (`va beats`): máy đo sớm khoảng 0,05 giây, còn giọng thường nằm đúng lưới. Từ đầu câu hay bị dồn về cuối câu trước:
+   lấy mốc ở lần chép tự do.
+4. Mỗi câu một item 3–7 từ, tối đa 3 dòng, hết đúng lúc câu sau bắt đầu. Cùng một `box` cho cả video, đặt trên mảng tối, không che mặt.
+5. Kiểu chữ theo hồ sơ người dùng đã duyệt, không để cả bài một kiểu: đọc `memory/styles/muoi-kieu-chu-dong.md` và `memory/rules/text-integrated-with-subject.md`
+   trước, mỗi câu một kiểu, từ khoá to màu nhấn, từ phụ nhỏ trắng. `WaveText` chỉ cho câu kể. Chữ sau người: bản tách phải đổi trắng đen/có màu đúng lúc với
+   ảnh dưới, và gồm cả vật mà chữ trồi qua (màn hình, bàn). `whip` bắt đầu sớm 0,18 giây để rõ nét đúng lúc hát.
+
+## Giật khung hình theo nhạc (`shake`)
+
+Chỉ khi người dùng muốn rung lắc, giật theo nhạc remix. Đặt ở cấp ngoài cùng của `timeline.json`, tác động lên cả khung, kể cả chữ:
+
+```json
+"shake": {"hits": [[0.899, 1], [1.343, 0.8], [1.787, 0.7]], "move": 0.018, "wave": 0.022}
+```
+- `hits` = `[giây, lực 0..1]`, lấy từ `va beats` trừ `trim_start`. Phách chính 0,65–0,85, đầu ô nhịp và lúc nhạc bung 1, nửa phách chỉ khi trống thật mạnh (0,45).
+- Trước lúc nhạc bung để đứng yên. Cú trùng chỗ cắt hình thì dùng đúng giây của chỗ cắt.
+- `wave: 0` = chỉ rung, không uốn sóng. Chữ khó đọc thì giảm `move`, `wave` trước, đừng bỏ bớt phách.

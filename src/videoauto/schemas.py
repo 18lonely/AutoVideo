@@ -395,12 +395,28 @@ class Track(_Base):
     hidden: bool = False
 
 
+class Shake(_Base):
+    """Giật cả khung hình theo nhạc: mỗi cú khung dời, nghiêng, uốn sóng ngang rồi lắng trong khoảng 0,3 giây."""
+    hits: list[tuple[Annotated[float, Field(ge=0)], Annotated[float, Field(gt=0, le=1)]]] = Field(
+        min_length=1, description="[giây trên timeline, lực 0..1] của từng cú, theo thứ tự thời gian (lấy từ `va beats`)")
+    move: float = Field(default=0.018, ge=0, le=0.1, description="Khung dời xa nhất, theo bề rộng khung")
+    wave: float = Field(default=0.022, ge=0, le=0.1, description="Độ uốn sóng ngang, theo bề rộng khung; 0 = chỉ rung")
+
+    @field_validator("hits")
+    @classmethod
+    def _in_order(cls, v: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        if any(b[0] <= a[0] for a, b in zip(v, v[1:])):
+            raise ValueError("hits phải tăng dần theo thời gian")
+        return v
+
+
 class Timeline(_Base):
     version: Literal[1] = 1
     width: int = Field(gt=0)
     height: int = Field(gt=0)
     fps: int = Field(gt=0, le=60)
     background: str = "#000000"
+    shake: Shake | None = Field(default=None, description="Giật khung hình theo nhạc")
     tracks: list[Track] = Field(min_length=1, description="Track sau nằm đè lên track trước")
     meta: dict[str, Any] = {}
 

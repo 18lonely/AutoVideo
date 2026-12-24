@@ -1,4 +1,6 @@
 """Giữ màu cục bộ: matte.areas chọn vùng bất kỳ trong ảnh bằng điểm chấm."""
+import shutil
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -6,8 +8,10 @@ import pytest
 from PIL import Image, ImageDraw
 from pydantic import ValidationError
 
-from videoauto import matte
-from videoauto.schemas import TimelineItem
+from helpers import write
+from videoauto import jobs, matte, render
+from videoauto.config import ROOT
+from videoauto.schemas import Timeline, TimelineItem
 from videoauto.util import VAError
 
 BASE = {"id": "a", "type": "image", "start": 0, "duration": 1, "src": "x.png"}
@@ -81,3 +85,33 @@ def test_missed_area_is_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(matte, "_sam_image", lambda *a: (Image.open(src), Sam()))
     with pytest.raises(VAError, match="không tìm được vùng"):
         matte.area_matte(src, tmp_path / "o.png", [{"points": [(0.5, 0.5)], "exclude": []}], 100)
+
+
+def test_shake_schema():
+    base = {"version": 1, "width": 100, "height": 100, "fps": 30, "tracks": [{"id": "t", "kind": "video", "items": [BASE]}]}
+    Timeline.model_validate({**base, "shake": {"hits": [[0.5, 1], [0.9, 0.6]]}})
+    for hits in ([], [[0.9, 1], [0.5, 1]], [[0.5, 1.5]], [[0.5, 0]]):
+        with pytest.raises(ValidationError):
+            Timeline.model_validate({**base, "shake": {"hits": hits}})
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "@remotion" / "gsap").exists()),
+                    reason="cần ffmpeg + remotion")
+def test_shake_jerks_on_the_hit_then_settles():
+    A = "claude-shake"
+    st = jobs.create_job("motion", "Giật khung", A)
+    jid, d = st["id"], jobs.job_dir(st["id"])
+    im = Image.new("RGB", (540, 960), (90, 90, 90))
+    ImageDraw.Draw(im).rectangle([240, 0, 299, 959], fill=(255, 255, 255))  # vạch dọc: méo và dời là thấy ngay
+    im.save(d / "input" / "vach.png")
+    write(d, "timeline.json", {"version": 1, "width": 540, "height": 960, "fps": 30, "background": "#ff0000", "shake": {"hits": [[0.5, 1]]},
+                               "tracks": [{"id": "v", "kind": "video", "items": [{"id": "a", "type": "image", "src": "input/vach.png", "start": 0, "duration": 1.5}]}]})
+    out = render.render(jid, A)
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(out), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                         capture_output=True).stdout
+    f = np.frombuffer(raw, np.uint8).reshape(-1, 960, 540, 3).astype(int)
+    mid = [np.array([np.where(r[:, 1] > 180)[0].mean() for r in x[5::10]]) for x in f]  # tâm vạch theo từng hàng
+    still = [np.ptp(m) < 2 and abs(m.mean() - 269.5) < 2 for m in mid]
+    assert all(still[:15]) and all(still[36:])                       # trước cú trống và khi đã lắng: đứng yên
+    assert abs(mid[15].mean() - 269.5) > 5 and np.ptp(mid[15]) > 12  # đúng khung có trống: dời và uốn sóng
+    assert not any(((x[..., 0] > 150) & (x[..., 1] < 70)).any() for x in f)  # mép không hở nền đỏ

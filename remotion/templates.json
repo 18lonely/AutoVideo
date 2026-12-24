@@ -249,6 +249,20 @@
       "draw": {"type": "number", "description": "Số giây vẽ xong nét, mặc định 0.45"}
     }
   },
+  "WaveText": {
+    "description": "Lời bài hát uốn sóng: từng từ bật lên đúng lúc hát tới, cả câu lượn sóng, mỗi phách nhạc sóng dội mạnh rồi lắng. Mỗi câu hát một item.",
+    "props": {
+      "words": {"type": "object[]", "required": true, "description": "Từng từ: [{t: chữ, s: giây bật lên (trong item)}]"},
+      "beat": {"type": "number", "required": true, "description": "Số giây một phách nhạc = 60 / BPM (va beats)"},
+      "beat_at": {"type": "number", "description": "Giây (trong item) có một phách mạnh, để sóng dội đúng nhịp, mặc định 0"},
+      "color": {"type": "string", "description": "Màu chữ đã hát, mặc định #ffffff"},
+      "active_color": {"type": "string", "description": "Màu từ đang hát, mặc định #FFD60A"},
+      "amplitude": {"type": "number", "description": "Độ cao sóng theo cỡ chữ, mặc định 0.22"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px, mặc định 100"},
+      "stroke_width": {"type": "number", "description": "Viền đen px, mặc định 10"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt)"}
+    }
+  },
   "RiseStack": {
     "description": "Từng từ trồi từ dưới lên có nhoè dọc rồi xếp khít thành chồng, từ mới đẩy từ trước nhích lên. Hợp liệt kê 2–4 ý, hoặc đặt sau người.",
     "props": {

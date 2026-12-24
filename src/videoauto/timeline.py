@@ -254,9 +254,9 @@ def diff(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     a, b = index(old), index(new)
     lines: list[str] = []
     captions: list[str] = []
-    for k in ("width", "height", "fps", "background"):
+    for k in ("width", "height", "fps", "background", "shake"):
         if old.get(k) != new.get(k):
-            lines.append(f"~ {k}: {old.get(k)} → {new.get(k)}")
+            lines.append(f"~ {k}: {_short(old.get(k))} → {_short(new.get(k))}")
     for iid in [*a, *(i for i in b if i not in a)]:
         if iid not in b:
             line = f"- {iid} ({a[iid][0]}): {_content(a[iid][1])}"

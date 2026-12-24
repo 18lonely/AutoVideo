@@ -448,3 +448,32 @@ def test_flow_board_key_moments():
     assert not xs(2.1, "warn", *under)
     drawing, drawn = xs(2.3, "warn", *under), xs(2.8, "warn", *under)
     assert max(drawing) < max(drawn) - 0.02 and min(drawing) == pytest.approx(min(drawn), abs=0.02)
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "@remotion" / "gsap").exists()),
+                    reason="cần ffmpeg + @remotion/gsap")
+def test_wave_text_follows_words_and_beats():
+    import numpy as np
+    from PIL import Image
+    st = jobs.create_job("motion", "Chữ sóng", A)
+    jid, d = st["id"], jobs.job_dir(st["id"])
+    words = [{"t": "HHHHHH", "s": 0.2}, {"t": "HHHHHH", "s": 1.0}]
+    write(d, "timeline.json", {"version": 1, "width": 800, "height": 300, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [
+            {"id": "w", "type": "component", "component": "WaveText", "start": 0, "duration": 3,
+             "props": {"words": words, "beat": 0.5, "font_size": 70, "stroke_width": 0, "color": "#0000ff", "active_color": "#ff0000"}}]}]})
+    out = render.render(jid, A)
+    px = [np.asarray(Image.open(p).convert("RGB")).astype(int) for p in media.extract_frames(out, d / "work" / "f", every_sec=0.1)]
+    red = [int(((f[..., 0] > 120) & (f[..., 2] < 100)).sum()) for f in px]
+    blue = [int(((f[..., 2] > 120) & (f[..., 0] < 100)).sum()) for f in px]
+    assert red[1] == 0 and red[5] > 500 and blue[5] == 0   # từ đầu bật đúng 0,2 giây, từ sau chưa hiện
+    assert blue[9] == 0 and blue[13] > 500 and red[13] > 500  # 1,0 giây: từ đầu đổi màu đã hát, từ sau thành màu đang hát
+
+    def tops(f):  # mép trên của chữ theo từng cột: đường sóng
+        on = f.max(-1) > 120
+        cols = np.where(on.sum(0) > 20)[0]
+        return on[:, cols].argmax(0)
+
+    at_beat, between = tops(px[20]), tops(px[24])
+    assert at_beat.max() - at_beat.min() > 14                    # các chữ cao thấp khác nhau
+    assert np.ptp(at_beat) > np.ptp(between) * 1.3               # đúng phách sóng cao hơn hẳn giữa hai phách

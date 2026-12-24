@@ -73,12 +73,12 @@ export const KIND: Record<string, string> = {video: 'Video', image: 'Ảnh', aud
 const TEMPLATE: Record<string, string> = {
 	LowerThird: 'Thanh tên', PhraseText: 'Cụm chữ', SloganText: 'Khẩu hiệu', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
 	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách', StackText: 'Chữ 3 tầng', DotBurst: 'Vòng chấm nổ', GlowChart: 'Biểu đồ phát sáng',
-	RiseStack: 'Chữ xếp chồng', DrawLine: 'Nét vẽ tay',
+	RiseStack: 'Chữ xếp chồng', WaveText: 'Chữ sóng', DrawLine: 'Nét vẽ tay',
 };
 export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 
 export const itemName = (i: TimelineItem, src: Sources): string => {
-	if (isCaption(i)) return words(i).map((w) => w.t).join(' ');
+	if (isCaption(i) || i.component === 'WaveText') return words(i).map((w) => w.t).join(' ');
 	const t = i.text ?? (i.props?.text as string) ?? (i.props?.title as string);
 	if (t) return t.replace(/\n/g, ' ');
 	if (i.src) return (src[i.src]?.name ?? i.src.split(/[\\/]/).pop() ?? i.src).replace(/\.\w+$/, '');

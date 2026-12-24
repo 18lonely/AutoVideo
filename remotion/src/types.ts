@@ -61,12 +61,15 @@ export type Track = {
 	hidden?: boolean;
 };
 
+export type Shake = {hits: [number, number][]; move?: number; wave?: number};
+
 export type TimelineData = {
 	version: 1;
 	width: number;
 	height: number;
 	fps: number;
 	background?: string;
+	shake?: Shake | null;
 	tracks: Track[];
 	meta?: Record<string, unknown>;
 };

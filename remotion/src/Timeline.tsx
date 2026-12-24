@@ -9,6 +9,7 @@ import {
 	type CalculateMetadataFunction,
 } from 'remotion';
 import {ItemView} from './Items';
+import {ShakeFrame} from './Shake';
 import {planTransitions} from './motion.ts';
 import type {FontRef, TimelineData, TimelineProps} from './types';
 
@@ -46,8 +47,9 @@ export const useFonts = (fonts: FontRef[]) => {
 export const TimelineComposition: React.FC<TimelineProps> = ({timeline, fonts}) => {
 	useFonts(fonts ?? []);
 	const fps = timeline.fps;
-	return (
-		<AbsoluteFill style={{backgroundColor: timeline.background ?? '#000000'}}>
+	const background = timeline.background ?? '#000000';
+	const layers = (
+		<>
 			{timeline.tracks
 				.filter((track) => !track.hidden)
 				.map((track) => (
@@ -65,6 +67,11 @@ export const TimelineComposition: React.FC<TimelineProps> = ({timeline, fonts}) 
 						))}
 					</AbsoluteFill>
 				))}
+		</>
+	);
+	return (
+		<AbsoluteFill style={{backgroundColor: background}}>
+			{timeline.shake ? <ShakeFrame shake={timeline.shake} background={background}>{layers}</ShakeFrame> : layers}
 		</AbsoluteFill>
 	);
 };

@@ -37,6 +37,7 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 | `GlowChart` | Bằng chứng bằng số trên footage: thẻ kính viền sáng, `marks` = thứ tự mốc hiện số, `focus` = mốc vàng. Chỉ dùng số thật; hậu tố ngắn |
 | `LowerThird` | Tên người nói, nguồn, mốc thời gian; tự thu về 0,5 giây trước khi hết item |
 | `WordCaption` | Phụ đề tô sáng từng từ theo nhịp nói (karaoke). Mỗi item một dòng ngắn, `words` = `[{t, s, e}]` tính theo giây trong item, lấy từ `transcript.json`/`voice.json`. `mode: "phrase"` + `highlight`: dòng đứng yên, chỉ cụm quan trọng đổi màu khi nói tới. `mode: "single"`: mỗi lúc một từ ở giữa box |
+| `WaveText` | Lời bài hát uốn sóng: từ bật lên đúng lúc hát, sóng dội theo phách (`beat` = 60 / BPM, `beat_at` = giây có phách trong item). Mỗi câu một item, item sau nối ngay item trước. Cách lấy lời và mốc: skill **color-pop** |
 | `CountUp` | Một con số lớn chạy lên: `value`, `prefix`/`suffix` ("$", "+", " triệu"), `title` chú thích |
 | `ProgressRing` | Một tỉ lệ phần trăm: `percent`, `title`. Đặt trong `box` gần vuông |
 | `BarChart` | So sánh 2–6 mục: `labels`, `values`, `highlight` tô nổi mục chính |

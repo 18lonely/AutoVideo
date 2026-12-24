@@ -488,6 +488,55 @@
       "title": "MatteGlow",
       "type": "object"
     },
+    "Shake": {
+      "additionalProperties": false,
+      "description": "Giật cả khung hình theo nhạc: mỗi cú khung dời, nghiêng, uốn sóng ngang rồi lắng trong khoảng 0,3 giây.",
+      "properties": {
+        "hits": {
+          "description": "[giây trên timeline, lực 0..1] của từng cú, theo thứ tự thời gian (lấy từ `va beats`)",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "minItems": 1,
+          "title": "Hits",
+          "type": "array"
+        },
+        "move": {
+          "default": 0.018,
+          "description": "Khung dời xa nhất, theo bề rộng khung",
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Move",
+          "type": "number"
+        },
+        "wave": {
+          "default": 0.022,
+          "description": "Độ uốn sóng ngang, theo bề rộng khung; 0 = chỉ rung",
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Wave",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hits"
+      ],
+      "title": "Shake",
+      "type": "object"
+    },
     "TimelineItem": {
       "additionalProperties": false,
       "properties": {
@@ -972,6 +1021,18 @@
       "default": "#000000",
       "title": "Background",
       "type": "string"
+    },
+    "shake": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Shake"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Giật khung hình theo nhạc"
     },
     "tracks": {
       "description": "Track sau nằm đè lên track trước",
