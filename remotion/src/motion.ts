@@ -102,6 +102,20 @@ const stair = (p: number, {width, height}: Size) => {
 	}
 	return d ? `path('${d}')` : 'inset(100%)';
 };
+const RAYS = 26;
+/** Các vạch mảnh toả ra từ giữa khung ở tiến độ `p`, trả về đường SVG và độ mờ. */
+export const rays = (p: number, {width, height}: Size) => {
+	const unit = Math.min(width, height);
+	const out = 1 - (1 - p) ** 2;
+	const d = Array.from({length: RAYS}, (_, i) => {
+		const angle = ((i + 0.7 * noise(i + 1)) / RAYS) * 2 * Math.PI;
+		const from = 0.2 + 0.22 * noise(i * 3.7 + 2) + 0.42 * out;
+		const to = from + (0.07 + 0.1 * noise(i * 5.3 + 3)) * Math.sin(Math.PI * p);
+		const at = (r: number) => `${(width / 2 + Math.cos(angle) * r * unit).toFixed(1)} ${(height / 2 + Math.sin(angle) * r * unit).toFixed(1)}`;
+		return `M${at(from)}L${at(to)}`;
+	}).join('');
+	return {d, opacity: 0.65 * Math.sin(Math.PI * p), width: unit / 360};
+};
 const spot = ({x = 0.5, y = 0.5}: Pass) => `${x * 100}% ${y * 100}%`;
 const DEEP = 'perspective(2200px)';
 // Xoay khối: hai mặt dính nhau ở một cạnh, cạnh đó luôn nằm sát màn hình nên không hở. k = 0 phẳng, 1 khuất hẳn.
@@ -134,6 +148,7 @@ export const transitionLook = ({enter, exit}: Pick<Planned, 'enter' | 'exit'>, t
 		if (enter.type === 'glide-up') return {transform: `translateY(${(1 - sweep(p)) * 100}%)`};
 		if (enter.type === 'velocity') return p < VELOCITY_CUT ? {opacity: 0} : drift(0.08 * (1 - (p - VELOCITY_CUT) / (1 - VELOCITY_CUT)) ** 4);
 		if (enter.type === 'collapse') return p < COLLAPSE_CUT ? {opacity: 0} : {};
+		if (enter.type === 'rays') return {opacity: smooth(Math.max(0, (p - 0.45) / 0.55)), transform: `scale(${1.05 - 0.05 * sweep(p)})`};
 		if (enter.type === 'pixels') return {clipPath: stair(p, size)};
 		if (enter.type === 'portal') { // cảnh mới mở ra từ điểm (x, y) khi cảnh cũ đã lao tới gần
 			const k = sweep(Math.max(0, (p - 0.25) / 0.75));
@@ -153,6 +168,7 @@ export const transitionLook = ({enter, exit}: Pick<Planned, 'enter' | 'exit'>, t
 		if (exit.type === 'strips') return {transform: `translateY(${sweep(p) * 10}%)`};
 		if (exit.type === 'glide-up') return {transform: `translateY(${sweep(p) * -30}%) scale(${1 - 0.08 * sweep(p)})`, opacity: 1 - 0.6 * sweep(p)};
 		if (exit.type === 'velocity') return drift(-0.1 * (2 ** (5 * Math.min(1, p / VELOCITY_CUT)) - 1) / 31);
+		if (exit.type === 'rays') return {opacity: 1 - smooth(Math.min(1, p / 0.55)), transform: `scale(${1 + 0.06 * smooth(Math.min(1, p / 0.55))})`};
 		if (exit.type === 'collapse') return collapse(p, size);
 		if (exit.type === 'portal') return {transformOrigin: spot(exit), transform: `scale(${1 + 5 * sweep(p)})`};
 		if (exit.type === 'fade-black') return {opacity: Math.max(0, 1 - p * 2)};

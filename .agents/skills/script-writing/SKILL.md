@@ -45,7 +45,8 @@ Hook → Tò mò → Câu chuyện/Giá trị → Ngắt nhịp → Lợi ích �
 - **Ngắt nhịp** khoảng mỗi 3–5 giây với video ngắn: đổi hình, góc, âm thanh, chữ, hoặc luồng thông tin. Đánh dấu
   segment `pattern_interrupt` và mô tả cách ngắt trong `visual`.
 - **Chữ trên màn hình** (`on_screen_text`): ngắn (≤ 6 từ), nhấn khoảnh khắc quan trọng, không chép nguyên lời thoại.
-- **Gợi ý hình ảnh** (`visual`): cảnh quay, B-roll, minh hoạ, đồ hoạ, emoji, SFX gợi ý.
+- **Gợi ý hình ảnh** (`visual`): cảnh quay, B-roll, minh hoạ, đồ hoạ, emoji, SFX gợi ý. Video giải thích bằng sơ đồ: đọc `minh-hoa.md`
+  (cùng thư mục) để chọn hình cho từng ý.
 - **Cảm xúc** (`emotion`): cảm xúc giọng đọc cho segment (dùng cho TTS): neutral, excited, curious, serious, warm, funny, urgent…
 - **CTA tự nhiên**, gắn với nội dung (bình luận / lưu / chia sẻ / theo dõi / nhắn tin), không ép buộc.
 - `est_duration_sec`: ước lượng ~2,5 từ/giây (tiếng Việt) hoặc ~2,7 từ/giây (tiếng Anh). Tổng gần `duration_target_sec`.

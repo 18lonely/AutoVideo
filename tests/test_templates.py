@@ -289,3 +289,92 @@ def test_stack_text_dot_burst_and_glow_chart():
     assert not pixels(7.5, yellow)
     hot = pixels(7.9, yellow)
     assert hot and min(x for x, _, _ in hot) > 0.6 and sum(y for _, y, _ in hot) / len(hot) < 0.5
+
+
+def tone_columns(frames):
+    """Hàm (giây, màu, vùng 0..1) -> hoành độ 0..1 của các điểm mang màu trạng thái đó trong FlowBoard."""
+    from colorsys import rgb_to_hsv
+
+    from PIL import Image
+    hue = {"ok": 152, "bad": 351, "warn": 42, "info": 193}  # nén video làm lệch màu, sắc độ thì gần như giữ nguyên
+
+    def is_tone(px, name):
+        h, sat, v = rgb_to_hsv(*(c / 255 for c in px))
+        return sat > 0.35 and v > 0.55 and abs((h * 360 - hue[name] + 180) % 360 - 180) < 16
+
+    def xs(sec, name, x0, y0, x1, y1):
+        im = Image.open(frames[round(sec * 10)]).convert("RGB")
+        full = im.width
+        im = im.crop([round(v * full) for v in (x0, y0, x1, y1)])
+        return [i % im.width / full + x0 for i, px in enumerate(im.get_flattened_data()) if is_tone(px, name)]
+    return xs
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_flow_board_follows_its_times():
+    """Thẻ hiện đúng giây và đổi màu theo trạng thái; thanh đo, lưới ô, dãy ký tự đúng số; thẻ không nhắc tới thì mờ."""
+    jid = jobs.create_job("motion", "Sơ đồ phẳng", A)["id"]
+    d = jobs.job_dir(jid)
+    props = {"cards": [
+        {"id": "a", "x": 0.05, "y": 0.05, "w": 0.4, "h": 0.25, "tone": "ok", "states": [{"t": 2, "tone": "bad"}]},
+        {"id": "b", "x": 0.55, "y": 0.05, "w": 0.4, "h": 0.25, "tone": "info", "at": 1},
+        {"id": "m", "x": 0.05, "y": 0.4, "w": 0.9, "h": 0.12,
+         "body": [{"kind": "meter", "points": [{"t": 1, "value": 20}, {"t": 2, "value": 90}]}]},
+        {"id": "g", "x": 0.05, "y": 0.55, "w": 0.9, "h": 0.2,
+         "body": [{"kind": "grid", "cols": 10, "rows": 1, "fill": {"t": 1, "end": 2, "count": 6, "tone": "warn"}}]},
+        {"id": "k", "x": 0.05, "y": 0.78, "w": 0.9, "h": 0.17, "body": [{"kind": "tokens", "text": "ABC", "ops": [
+            {"t": 1, "op": "insert", "i": 0, "text": "X", "tone": "ok"}, {"t": 1.5, "op": "delete", "i": 3}]}]}],
+        "links": [{"from": "a", "to": "b", "at": 2, "tone": "warn"}],
+        "beats": [{"t": 3.5, "title": "", "focus": ["a"]}]}
+    write(d, "timeline.json", {"version": 1, "width": 1080, "height": 1080, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [
+            {"id": "f", "type": "component", "component": "FlowBoard", "start": 0, "duration": 4.5, "props": props}]}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+    xs = tone_columns(frames)
+    left, right, wire = (0, 0, 0.47, 0.32), (0.53, 0, 1, 0.32), (0.46, 0.05, 0.54, 0.3)
+    assert len(xs(0, "ok", *left)) > 500 and not xs(0.8, "info", *right) and len(xs(2.5, "info", *right)) > 500
+    assert len(xs(2.8, "bad", *left)) > 500 and not xs(2.8, "ok", *left)
+    assert not xs(1.8, "warn", *wire) and len(xs(2.8, "warn", *wire)) > 50
+    bar = (0.08, 0.42, 0.82, 0.5)
+    low, high = xs(0.5, "ok", *bar), xs(2.8, "bad", *bar)
+    assert len(high) > len(low) * 2.5  # 20% -> 90%, xanh lá -> đỏ
+    cells = xs(2.8, "warn", 0.05, 0.56, 0.95, 0.74)
+    assert 0.55 < max(cells) < 0.62  # đầy 6/10 ô
+    row = (0.06, 0.8, 0.94, 0.94)
+    assert not xs(0.8, "ok", *row) and max(xs(1.45, "ok", *row)) < 0.45  # X chèn vào đầu dãy
+    assert min(xs(1.8, "bad", *row)) > 0.55 and not xs(2.8, "bad", *row)  # C (cuối dãy) đỏ rồi biến mất
+    assert not xs(4.2, "info", *right) and len(xs(4.2, "bad", *left)) > 500  # chỉ thẻ đang nói còn sáng
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_flow_board_key_moments():
+    """Thẻ lệnh bay tới đích đúng giờ, sóng tròn nở ra, thẻ nứt ở giữa, nét gạch dưới kéo từ trái sang."""
+    jid = jobs.create_job("motion", "Khoảnh khắc", A)["id"]
+    d = jobs.job_dir(jid)
+    props = {"cards": [{"id": "a", "x": 0.05, "y": 0.1, "w": 0.25, "h": 0.2}, {"id": "b", "x": 0.7, "y": 0.1, "w": 0.25, "h": 0.2},
+                       {"id": "k", "x": 0.2, "y": 0.6, "w": 0.6, "h": 0.2, "tone": "bad", "crack": 1.5}],
+             "flights": [{"t": 0.5, "from": "a", "to": "b", "text": "MUA"}],
+             "pulses": [{"t": 1.6, "card": "b", "from": "k"}],
+             "beats": [{"t": 2, "note": "*mmmmmmmm*", "tone": "warn", "underline": True}], "note_y": 0.9}
+    write(d, "timeline.json", {"version": 1, "width": 1080, "height": 1080, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [
+            {"id": "f", "type": "component", "component": "FlowBoard", "start": 0, "duration": 3, "props": props}]}]})
+    xs = tone_columns(media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1))
+    sky, below = (0, 0, 1, 0.35), (0.5, 0.31, 1, 0.55)
+
+    def middle(sec):
+        found = xs(sec, "info", *sky)
+        return (min(found) + max(found)) / 2 if found else None
+
+    assert middle(0.4) is None and middle(0.7) < 0.4 and middle(1.3) > 0.6 and middle(1.7) is None
+    assert not xs(1.5, "ok", *below)
+    early, late = xs(1.8, "ok", *below), xs(2.1, "ok", *below)
+    assert max(late) - min(late) > max(early) - min(early) > 0.05
+    seam = (0.45, 0.65, 0.55, 0.75)
+    assert not xs(1.4, "bad", *seam) and len(xs(2.5, "bad", *seam)) > 60
+    under = (0.1, 0.925, 0.9, 0.96)
+    assert not xs(2.1, "warn", *under)
+    drawing, drawn = xs(2.3, "warn", *under), xs(2.8, "warn", *under)
+    assert max(drawing) < max(drawn) - 0.02 and min(drawing) == pytest.approx(min(drawn), abs=0.02)

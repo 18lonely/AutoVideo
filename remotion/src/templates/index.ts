@@ -6,6 +6,7 @@ import {BarChart} from './BarChart';
 import {BulletList} from './BulletList';
 import {CountUp} from './CountUp';
 import {DotBurst} from './DotBurst';
+import {FlowBoard} from './FlowBoard';
 import {GlowChart} from './GlowChart';
 import {KineticTitle} from './KineticTitle';
 import {KineticWord} from './KineticWord';
@@ -26,6 +27,7 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	BulletList,
 	CountUp,
 	DotBurst,
+	FlowBoard,
 	GlowChart,
 	KineticTitle,
 	KineticWord,

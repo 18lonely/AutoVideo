@@ -845,7 +845,8 @@
             "glide-up",
             "velocity",
             "collapse",
-            "pixels"
+            "pixels",
+            "rays"
           ],
           "title": "Type",
           "type": "string"

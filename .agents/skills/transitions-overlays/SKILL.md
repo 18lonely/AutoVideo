@@ -34,6 +34,7 @@ không lệch: hình clip trước chạy tiếp sau điểm cắt (tắt tiến
 | `velocity` | Cảnh cũ trôi sang trái nhanh dần, cắt ở khung nhanh nhất, cảnh mới vào cùng hướng rồi hãm lại: nhịp nhanh, năng lượng cao (0,35–0,45 giây, kèm whoosh). Điểm cắt nằm ở 45% `duration`: canh whoosh vào đó |
 | `collapse` | Cả khung thu thành ô vuông nhỏ giữa nền rồi cắt sang cảnh mới: khép một phần, trước câu chốt (0,8–1 giây). Nền là `background` của timeline (mặc định đen), đặt theo màu video. Chữ sát mép bị cắt: đừng dùng khi chữ ở đó còn phải đọc |
 | `pixels` | Cảnh mới tràn từ góc trên trái bằng ô vuông lớn: công nghệ, game, trước/sau (0,8–1 giây) |
+| `rays` | Cảnh cũ phóng nhẹ rồi mờ, vạch mảnh toả từ giữa, cảnh mới hiện lên: sang phần mới trong video sơ đồ `FlowBoard` (0,6 giây, 3–5 lần mỗi video). Giữa chừng lộ `background` của timeline: đặt cùng màu nền cảnh. Thay đổi trong cảnh mới (nét gạch, thẻ bay) đặt sau giây 0,6 |
 
 - Mượt nhất là không cắt: đặt nhiều khu trong một `SystemDiagram`, máy quay lùi nhẹ rồi lướt sang khu kế (khoảng 1,2 giây).
 - `flip` có một nhịp mỏng dính lộ nền giữa chừng: tránh khi cần liền mạch.

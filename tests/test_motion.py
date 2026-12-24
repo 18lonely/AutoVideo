@@ -167,3 +167,34 @@ def test_velocity_collapse_and_pixels_transitions():
     f = 109 + 11  # pixels: góc trên trái đã là cảnh mới, góc dưới phải còn cảnh cũ
     assert (side(f, 0.02, 0.02), side(f, 0.98, 0.98)) == ("blue", "red")
     assert {side(109 + 28, *c) for c in corners} == {"blue"}
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
+def test_rays_transition():
+    """rays: cảnh cũ phóng nhẹ và mờ đi, giữa chừng gần như chỉ còn vạch toả ra bốn phía, rồi cảnh mới hiện đủ."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Vạch toả", A)["id"]
+    d = jobs.job_dir(jid)
+    items = [{"id": "a", "type": "color", "start": 0, "duration": 1, "style": {"color": "#ff0000"}},
+             {"id": "b", "type": "color", "start": 1, "duration": 1, "style": {"color": "#0000ff"},
+              "transition": {"type": "rays", "duration": 0.6}}]
+    write(d, "timeline.json", {"version": 1, "width": 720, "height": 1280, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "main", "kind": "video", "items": items}]})
+    frames = [Image.open(p).convert("RGB") for p in
+              media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=1 / 30)]
+    w, h = frames[0].size
+
+    def middle(f):
+        return frames[f].getpixel((w // 2, h // 2))
+
+    def grey(f):  # điểm của vạch: sáng và không ngả hẳn đỏ hay xanh dương
+        return [(i % w / w, i // w / h) for i, (r, g, b) in enumerate(frames[f].get_flattened_data()) if g > 60]
+
+    reds, blues = [middle(f)[0] for f in range(29, 49)], [middle(f)[2] for f in range(29, 49)]
+    assert reds[0] > 200 and blues[-1] > 200 and max(middle(39)) < 70  # khung giữa gần như trống
+    assert all(p >= q - 6 for p, q in zip(reds, reds[1:])) and all(p <= q + 6 for p, q in zip(blues, blues[1:]))
+    lines = grey(39)
+    assert all(sum((x > 0.5) == right and (y > 0.5) == low for x, y in lines) > 20 for right in (0, 1) for low in (0, 1))
+    assert not grey(28) and not grey(49)
+    assert min(max(frames[49].getpixel(c)) for c in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3))) > 200  # không hở mép

@@ -258,5 +258,19 @@
       "font_file": {"type": "string", "description": "Font số và nhãn: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"},
       "title_font": {"type": "string", "description": "Font tiêu đề: asset:<id> hoặc đường dẫn"}
     }
+  },
+  "FlowBoard": {
+    "description": "Sơ đồ phẳng nét mảnh trên nền tối: thẻ đứng yên, chỉ đổi màu trạng thái, chữ và nội dung (thanh đo, lưới ô, dãy ký tự) theo lời nói; dây nối mọc ra rồi chấm chạy; thẻ không nhắc tới thì mờ đi. Hợp giải thích quy trình, nguyên nhân và cách sửa. Đặt item KHÔNG có box.",
+    "props": {
+      "cards": {"type": "object[]", "required": true, "description": "Thẻ: {id, x, y (góc trên trái), w, h (0..1 theo khung), title, icon (tên trong remotion/src/icons.ts), status (góc phải), footer, tone: plain|info|warn|bad|ok, at, out, states: [{t, tone, title, status, footer}] (chỉ ghi phần đổi), crack (giây thẻ nứt đôi, không liền lại: muốn sửa thì cho thẻ out rồi đặt thẻ mới), body: danh sách khối xếp dọc}. Khối: {kind: meter, label, points: [{t, value 0..100}], suffix, warn (mặc định 50), bad (80)}; {kind: grid, cols, rows, label (tự kèm số ô đã đầy), fill: {t, end, count, tone}, cells: [{t, i, text, tone}] (tone plain = ô trống)}; {kind: tokens, text, ops: [{t, op: insert|delete, i, text, tone}]}. Không có at = có sẵn từ khung đầu. Mốc là giây trong item"},
+      "links": {"type": "object[]", "description": "Dây nối cạnh thẻ: {from, to, at, out, tone, states: [{t, tone}], dashed, flow (false = không có chấm chạy), label (nhãn giữa dây, dây ngắn thì nằm cạnh dây), shift (lệch dây sang bên, 0..1, khi có hai dây ngược chiều)}"},
+      "beats": {"type": "object[]", "description": "Nhịp kể: [{t, title, note, tone, focus: [id thẻ đang nói], underline (true = nét bút gạch dưới từ khoá của note)}]. Bọc *từ khoá* để tô màu theo tone. Tiêu đề khoảng 20 ký tự, câu chốt khoảng 28 ký tự mỗi dòng"},
+      "flights": {"type": "object[]", "description": "Thẻ lệnh bay dọc theo dây từ thẻ này sang thẻ kia: [{t, from, to, text (ngắn), tone, len (giây, mặc định 1.1), shift (như links)}]. Tới nơi lúc t + len: đặt thay đổi của thẻ đích đúng giây đó"},
+      "pulses": {"type": "object[]", "description": "Sóng tròn nở ra 1,1 giây ở khoảnh khắc chốt: [{t, card, from (id thẻ: sóng nở ở chỗ dây từ đó chạm card; bỏ trống = giữa card), tone (mặc định ok)}]"},
+      "background": {"type": "string", "description": "Màu nền kèm lưới ô mờ (nên dùng #060808); có nền thì đặt transition được. Bỏ trống = trong suốt"},
+      "title_y": {"type": "number", "description": "Tâm tiêu đề theo chiều cao khung, mặc định 0.125"},
+      "note_y": {"type": "number", "description": "Tâm câu chốt, mặc định 0.745"},
+      "font_file": {"type": "string", "description": "Font chữ: asset:<id> hoặc đường dẫn (cần font_vi cho tiếng Việt)"}
+    }
   }
 }

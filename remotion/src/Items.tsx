@@ -12,7 +12,7 @@ import {
 	useVideoConfig,
 } from 'remotion';
 import {gradeMatrix} from './grade.ts';
-import {sampleKey, transitionLook, type Planned} from './motion.ts';
+import {rays, sampleKey, transitionLook, type Planned} from './motion.ts';
 import {TEMPLATES} from './templates';
 import type {TimelineItem} from './types';
 
@@ -78,7 +78,17 @@ const Frame: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode
 	const frame = useCurrentFrame();
 	const {fps, width, height} = useVideoConfig();
 	const inner = <Placed item={item} pass={pass}>{children}</Placed>;
-	return pass.enter || pass.exit ? <AbsoluteFill style={transitionLook(pass, frame / fps, {width, height})}>{inner}</AbsoluteFill> : inner;
+	if (!pass.enter && !pass.exit) return inner;
+	const t = frame / fps;
+	const moving = <AbsoluteFill style={transitionLook(pass, t, {width, height})}>{inner}</AbsoluteFill>;
+	if (pass.enter?.type !== 'rays' || t >= pass.enter.duration) return moving;
+	const lines = rays(t / pass.enter.duration, {width, height});
+	return (
+		<>
+			{moving}
+			<svg width={width} height={height} style={{position: 'absolute', inset: 0}}><path d={lines.d} stroke="#AEB8C4" strokeWidth={lines.width} strokeLinecap="round" opacity={lines.opacity} /></svg>
+		</>
+	);
 };
 
 const Placed: React.FC<{item: TimelineItem; pass: Pass; children: React.ReactNode}> = ({item, pass, children}) => {

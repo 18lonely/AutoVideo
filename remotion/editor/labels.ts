@@ -38,7 +38,7 @@ export const TRANSITIONS: [string, string][] = [
 	['push-up', 'Đẩy lên'], ['push-down', 'Đẩy xuống'], ['wipe', 'Quét ngang'], ['zoom', 'Phóng qua'], ['close', 'Khép vào giữa'],
 	['cube-left', 'Xoay khối sang trái (3D)'], ['cube-up', 'Xoay khối lên (3D)'], ['flip', 'Lật mặt sau (3D)'], ['circle', 'Vòng tròn mở ra'],
 	['portal', 'Lao vào một điểm'], ['strips', 'Dải so le'], ['glide-up', 'Lướt lên phủ'],
-	['velocity', 'Tăng tốc rồi hãm'], ['collapse', 'Thu khung thành ô nhỏ'], ['pixels', 'Ô vuông tràn vào'],
+	['velocity', 'Tăng tốc rồi hãm'], ['collapse', 'Thu khung thành ô nhỏ'], ['pixels', 'Ô vuông tràn vào'], ['rays', 'Vạch toả từ giữa'],
 ];
 
 export const BLEND: [string, string][] = [
