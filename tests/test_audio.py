@@ -135,3 +135,25 @@ def test_voice_vs_music_suggests_volume(tmp_path, monkeypatch):
     got = audio.voice_vs_music(tl, tmp_path)
     assert got == [{"id": "m", "voice_over_music_db": pytest.approx(6, abs=0.2),
                     "suggested_volume": pytest.approx(0.316, abs=0.01)}]
+
+
+@needs_ffmpeg
+def test_beats_found_at_the_real_hit_times(tmp_path):
+    """Trống đặt ở mốc biết trước (có lúc dồn 0,1 giây) trên nền tiếng ngân: tìm đủ, không thừa, lệch dưới một khung hình."""
+    hits = [0.5, 1.0, 1.1, 1.2, 1.3, 1.73, 2.16, 2.9]
+    t = np.arange(int(3.5 * SR)) / SR
+    x = 0.05 * np.sin(2 * np.pi * 220 * t) * np.minimum(1, t / 0.4)
+    rng = np.random.default_rng(1)
+    for h in hits:
+        k = int(h * SR)
+        n = int(0.08 * SR)
+        env = np.exp(-np.arange(n) / (0.015 * SR))
+        x[k:k + n] += env * (0.5 * np.sin(2 * np.pi * 90 * np.arange(n) / SR) + 0.3 * rng.standard_normal(n))
+    save(tmp_path / "trống.wav", x)
+    found = [b for b, _ in audio.beats(tmp_path / "trống.wav")]
+    assert len(found) == len(hits), found
+    assert max(abs(a - b) for a, b in zip(found, hits)) < 1 / 30, found
+    part = [b for b, _ in audio.beats(tmp_path / "trống.wav", start=1.5, end=2.5)]
+    assert len(part) == 2 and abs(part[0] - 1.73) < 1 / 30
+    save(tmp_path / "im.wav", np.zeros(SR))
+    assert audio.beats(tmp_path / "im.wav") == []

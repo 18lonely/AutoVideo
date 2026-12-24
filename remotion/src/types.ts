@@ -40,7 +40,7 @@ export type TimelineItem = {
 	lut_strength?: number;
 	grade?: Grade | null;
 	chroma_key?: {color: string; similarity: number; blend: number} | null; // đã xử lý khi stage
-	matte?: {box?: Box | null; subject?: 'auto' | 'person'; glow?: Record<string, unknown> | null} | null; // đã xử lý khi stage
+	matte?: {box?: Box | null; subject?: 'auto' | 'person'; glow?: Record<string, unknown> | null; areas?: {points: number[][]; exclude?: number[][]}[]} | null; // đã xử lý khi stage
 	mask_gradient?: {direction: 'to bottom' | 'to top' | 'to left' | 'to right'; start: number; end: number} | null;
 	rotation?: number;
 	flip_h?: boolean;

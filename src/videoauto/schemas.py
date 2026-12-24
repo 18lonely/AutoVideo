@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
@@ -176,12 +176,29 @@ class MatteGlow(_Base):
         return v
 
 
+UnitFloat = Annotated[float, Field(ge=0, le=1)]
+
+
+class MatteArea(_Base):
+    """Một vùng bất kỳ trong ảnh, chọn bằng cách chấm điểm lên nó (như chấm cọ "tách nền tuỳ chỉnh")."""
+    points: list[tuple[UnitFloat, UnitFloat]] = Field(min_length=1, description="Điểm [x, y] nằm trên vùng cần giữ (0..1 của ảnh)")
+    exclude: list[tuple[UnitFloat, UnitFloat]] = Field(default=[], description="Điểm nằm trên phần bị lẫn vào, cần bỏ ra")
+
+
 class Matte(_Base):
     """Chỉ giữ chủ thể chính (xe, người...) của video/ảnh, phần còn lại trong suốt — dùng cho chữ nằm sau chủ thể."""
     box: Box | None = Field(default=None, description="Vùng chứa chủ thể (tỉ lệ khung). Bỏ trống = tự tìm")
     subject: Literal["auto", "person"] = Field(default="auto", description="person: chỉ tách người (u2net_human_seg), "
                                                "không lẫn đồ vật đặt trước người")
     glow: MatteGlow | None = Field(default=None, description="Viền gradient phát sáng bám theo chủ thể")
+    areas: list[MatteArea] = Field(default=[], description="Chỉ cho ảnh: giữ đúng các vùng này thay vì chủ thể chính "
+                                   "(giữ màu cục bộ theo nhịp nhạc)")
+
+    @model_validator(mode="after")
+    def _areas_alone(self) -> "Matte":
+        if self.areas and (self.box or self.glow or self.subject != "auto"):
+            raise ValueError("matte.areas không dùng chung với box, subject, glow")
+        return self
 
 
 class MaskGradient(_Base):
@@ -314,6 +331,8 @@ class TimelineItem(_Base):
             raise ValueError(f"item {self.id}: chroma_key chỉ cho video/image, không kèm lut/transparent")
         if self.matte and (self.type not in ("video", "image") or self.chroma_key or self.transparent):
             raise ValueError(f"item {self.id}: matte chỉ cho video/image, không kèm chroma_key/transparent")
+        if self.matte and self.matte.areas and self.type != "image":
+            raise ValueError(f"item {self.id}: matte.areas chỉ dùng cho image")
         if self.mask_gradient and self.type == "audio":
             raise ValueError(f"item {self.id}: mask_gradient không dùng cho audio")
         if (self.fade_in or self.fade_out or self.denoise) and self.type not in ("video", "audio"):

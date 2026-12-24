@@ -81,7 +81,7 @@ Track sau nằm **đè lên** track trước. `width/height/fps` phải trùng `
 | `grade` | `{"brightness": 0.1, "contrast": 0.1, "saturation": 0, "temperature": 0.1, "tint": 0}` (−1 đến 1): chỉnh màu cơ bản — xem skill **color-lut** |
 | `lut`, `lut_strength` | LUT màu cho footage (`asset:<id>`), độ mạnh 0–1 — xem skill **color-lut** |
 | `chroma_key` | `{"color": "#00ff00", "similarity": 0.3, "blend": 0.1}` tách phông xanh — xem skill **transitions-overlays** |
-| `matte` | `{}` hoặc `{"box": {...}}`: chỉ giữ chủ thể chính của video/ảnh (chữ nằm sau chủ thể) — xem skill **text-in-scene** |
+| `matte` | `{}` hoặc `{"box": {...}}`: chỉ giữ chủ thể chính của video/ảnh (chữ nằm sau chủ thể) — xem skill **text-in-scene**. `{"areas": [{"points": [[x, y]]}]}`: giữ vùng bất kỳ của ảnh — xem skill **color-pop** |
 | `mask_gradient` | `{"direction": "to bottom", "start": 0.55, "end": 1.0}`: item mờ dần theo hướng |
 | `style` (text) | `font_size`, `color`, `font_family`, `font_file` (`asset:<id>` font có `font_vi`), `font_weight`, `stroke_color`, `stroke_width`, `background`, `align`, `position` (`top`/`center`/`bottom`) |
 | `style` (color) | `color` |

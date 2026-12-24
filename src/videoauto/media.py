@@ -191,8 +191,8 @@ def grid_frames(video: Path, times: list[float], out_dir: Path, width: int = 720
     out = []
     for t in times:
         p = out_dir / f"grid_{t:06.2f}.png"
-        r = run([_bin("ffmpeg"), "-y", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1",
-                 "-vf", f"scale={width}:-2", str(p)])
+        r = run([_bin("ffmpeg"), "-y", "-loglevel", "error", *(["-ss", f"{t:.3f}"] if t else []), "-i", str(video),
+                 "-frames:v", "1", "-vf", f"scale={width}:-2", str(p)])
         if r.returncode != 0 or not p.exists():
             raise VAError(f"Không trích được khung tại {t}s: {r.stderr.strip()[:300]}")
         im = Image.open(p).convert("RGB")

@@ -21,7 +21,7 @@ export const calculateTimelineMetadata: CalculateMetadataFunction<TimelineProps>
 		width: t.width,
 		height: t.height,
 		fps: t.fps,
-		durationInFrames: Math.max(1, Math.ceil(timelineDuration(t) * t.fps)),
+		durationInFrames: Math.max(1, Math.round(timelineDuration(t) * t.fps)),
 	};
 };
 

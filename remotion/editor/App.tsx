@@ -387,7 +387,7 @@ const Editor: React.FC<{id: string}> = ({id}) => {
 	}
 	const {timeline, access} = doc;
 	const problem = save.state === 'error' ? save.message : prep.error && `Đã lưu nhưng chưa chuẩn bị được file để xem và render. Sửa hoặc hoàn tác mục bị lỗi:\n${prep.error}`;
-	const frames = Math.max(1, Math.ceil(endOf(timeline) * timeline.fps));
+	const frames = Math.max(1, Math.round(endOf(timeline) * timeline.fps));
 
 	return (
 		<div className="desk">

@@ -1,5 +1,6 @@
 """Tách chủ thể (xe, người, sản phẩm) khỏi nền theo từng khung hình bằng rembg (chạy CPU).
-Model: isnet-general-use (mọi chủ thể) hoặc u2net_human_seg (chỉ người: không lẫn đồ vật đặt trước người).
+Model: isnet-general-use (mọi chủ thể) hoặc u2net_human_seg (chỉ người: không lẫn đồ vật đặt trước người),
+sam (vùng bất kỳ trong ảnh, chọn bằng điểm).
 
 Dùng cho hiệu ứng "chữ nằm sau chủ thể": đặt clip gốc ở track dưới, chữ ở giữa, bản đã tách chủ thể ở track trên.
 
@@ -10,11 +11,12 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 from .util import VAError
 
-MODELS = {"auto": "isnet-general-use", "person": "u2net_human_seg"}
+MODELS = {"auto": "isnet-general-use", "person": "u2net_human_seg", "areas": "sam"}
 _sessions: dict[str, object] = {}
 
 
@@ -104,6 +106,57 @@ def _matte_frame(src: Path, dst: Path, box: tuple[int, int, int, int], subject: 
     if glow:
         rgba = Image.alpha_composite(glow_layer(mask, t, **glow), rgba)
     rgba.save(dst)
+
+
+@lru_cache(maxsize=1)
+def _sam_image(src: Path, mtime: float, side: int):
+    """Ảnh gốc và bản đã mã hoá cho SAM. Nhiều item cùng một ảnh (mỗi phách một vùng) chỉ phải mã hoá một lần."""
+    from PIL import Image, ImageOps
+    im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+    im.thumbnail((side, side))
+    return im, _get_session("areas").prepare_image(im)
+
+
+def _no_specks(mask):
+    """Bỏ đốm vụn và lấp lỗ thủng nhỏ (dưới 2% mảng lớn nhất) mà SAM hay để sót: lẻ loi trên nền xám là thấy ngay."""
+    import numpy as np
+    from PIL import Image
+    from scipy.ndimage import label
+    on = np.asarray(mask) > 127
+    if not on.any():
+        return mask
+    least = np.bincount(label(on)[0].ravel())[1:].max() * 0.02
+    for value in (True, False):  # đốm trong nền, rồi lỗ trong vùng
+        parts, _ = label(on == value)
+        small = np.bincount(parts.ravel()) < least
+        small[0] = False
+        on = on ^ small[parts]
+    return Image.fromarray(on.astype(np.uint8) * 255)
+
+
+def _to_edges(mask):
+    """Kéo vùng ra sát mép ảnh: SAM hay dừng cách mép vài điểm ảnh, để lại một viền xám ở rìa khung."""
+    import numpy as np
+    from PIL import Image
+    k = max(1, max(mask.size) // 250)
+    return Image.fromarray(np.pad(np.asarray(mask)[k:-k, k:-k], k, mode="edge"))
+
+
+def area_matte(src: Path, out: Path, areas: list[dict], side: int) -> None:
+    """Ghi `out` (.png) chỉ giữ các vùng được chấm điểm của ảnh, phần còn lại trong suốt. `side`: cạnh dài tối đa (px)."""
+    from PIL import ImageChops, ImageFilter
+    im, sam = _sam_image(src, src.stat().st_mtime, side)
+    mask = None
+    for a in areas:
+        prompt = [{"type": "point", "label": label, "data": [x * im.width, y * im.height]}
+                  for label, key in ((1, "points"), (0, "exclude")) for x, y in a[key]]
+        m = _to_edges(_no_specks(sam.predict(sam_prompt=prompt)[0]))
+        mask = ImageChops.lighter(mask, m) if mask else m
+    if mask is None or not mask.getbbox():
+        raise VAError("matte.areas: không tìm được vùng nào ở các điểm đã chấm, chấm lại vào giữa vùng")
+    im = im.copy()
+    im.putalpha(mask.filter(ImageFilter.GaussianBlur(1)))
+    im.save(out)
 
 
 def subject_matte(src: Path, out: Path, *, is_image: bool, trim: float, span: float, fps: int, speed: float,

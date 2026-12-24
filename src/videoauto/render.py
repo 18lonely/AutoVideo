@@ -169,7 +169,7 @@ def _apply_chroma_key(item: TimelineItem, src: Path, d: Path, max_w: int, max_h:
 
 def _apply_matte(item: TimelineItem, src: Path, d: Path, tl: Timeline, tail: float = 0) -> str:
     """Bản sao chỉ còn chủ thể (nền trong suốt). Có cache: tách lại chỉ khi nguồn/đoạn/vùng đổi."""
-    from .matte import subject_matte
+    from .matte import area_matte, subject_matte
     assert item.matte is not None
     is_image = item.type == "image"
     span = (item.duration + tail) * item.playback_rate + 0.5
@@ -177,11 +177,15 @@ def _apply_matte(item: TimelineItem, src: Path, d: Path, tl: Timeline, tail: flo
     box_t = (box.x, box.y, box.w, box.h) if box else None
     glow = item.matte.glow.model_dump() if item.matte.glow else None
     subject = item.matte.subject
+    areas = [a.model_dump() for a in item.matte.areas]
     key = _sha(f"{src}|{src.stat().st_mtime}|{item.trim_start}|{span}|{box_t}|{tl.width}x{tl.height}@{tl.fps}"
-               + (f"|{subject}|{glow}" if subject != "auto" or glow else ""), 12)
+               + (f"|{subject}|{glow}" if subject != "auto" or glow else "")
+               + (f"|v3|{areas}" if areas else ""), 12)
     out = d / "public" / "media" / f"{key}-matte{'.png' if is_image else '.webm'}"
     out.parent.mkdir(parents=True, exist_ok=True)
-    if not out.exists():
+    if not out.exists() and areas:
+        area_matte(src, out, areas, 2 * max(tl.width, tl.height))
+    elif not out.exists():
         subject_matte(src, out, is_image=is_image, trim=item.trim_start, span=span, fps=tl.fps,
                       speed=item.playback_rate, max_w=tl.width, max_h=tl.height, box_frac=box_t,
                       subject=subject, glow=glow)

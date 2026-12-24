@@ -137,6 +137,36 @@ def denoise(src: Path, amount: float, media: Path, work: Path) -> Path:
     return out
 
 
+# ---------------------------------------------------------------- phách nhạc
+
+def beats(src: Path, start: float = 0, end: float | None = None, min_gap: float = 0.1) -> list[tuple[float, float]]:
+    """Các chỗ nhạc đánh vào (trống, nốt mới): (giây trong file, độ mạnh 0..1). Đặt hình đổi đúng các mốc này."""
+    import numpy as np
+    sr, n, hop = 16000, 512, 80  # hop 5 ms
+    # thêm n mẫu phía trước: có thật thì lấy thật, để chỗ cắt giữa tiếng đang ngân không bị nhận nhầm là phách
+    a = np.concatenate([np.zeros(n, np.float32), decode(src)])[int(start * sr):int(end * sr) + n if end else None]
+    if len(a) < 4 * n or np.abs(a).max() < 1e-3:
+        return []
+    frames = np.lib.stride_tricks.sliding_window_view(a / np.abs(a).max(), n)[::hop] * np.hanning(n).astype(np.float32)
+    mag = np.log1p(100 * np.abs(np.fft.rfft(frames, axis=1)))
+    lag = 4  # so với 20 ms trước: tiếng mới vào làm phổ tăng vọt, tiếng ngân thì không
+    flux = np.maximum(mag[lag:] - mag[:-lag], 0).mean(axis=1)
+    if flux.max() <= 0:
+        return []
+    flux /= flux.max()
+    wide = 50  # ±250 ms
+    floor = np.array([np.median(flux[max(0, k - wide):k + wide]) for k in range(len(flux))])
+    gap = max(1, round(min_gap * sr / hop))
+    out: list[tuple[int, float]] = []
+    for k in np.argsort(-flux):
+        if flux[k] < floor[k] + 0.12:
+            continue
+        if flux[k] >= flux[max(0, k - 3):k + 4].max() and all(abs(k - j) >= gap for j, _ in out):
+            out.append((int(k), float(flux[k])))
+    # khung k + lag bắt đầu ở (k + lag) * hop - n (đã đệm n mẫu); đỉnh rơi vào lúc tiếng mới ở khoảng giữa cửa sổ
+    return sorted((round(max(0.0, start + ((k + lag) * hop - n / 2) / sr), 3), round(s, 2)) for k, s in out)
+
+
 # ---------------------------------------------------------------- đo giọng so với nhạc
 
 def voice_vs_music(tl: Timeline, d: Path) -> list[dict[str, Any]]:

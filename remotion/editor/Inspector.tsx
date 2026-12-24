@@ -295,6 +295,7 @@ const Effects: React.FC<{item: TimelineItem; sources: Sources; set: Put}> = ({it
 	}, []);
 	if (item.transparent) return null;
 	const key = item.chroma_key;
+	const areas = Boolean(item.matte?.areas?.length);
 	const options: [string, string][] = [['', 'Không'], ...rows.map((r): [string, string] => [r.src, r.name])];
 	if (item.lut && !rows.some((r) => r.src === item.lut)) options.push([item.lut, sources[item.lut]?.name ?? item.lut]);
 	return (
@@ -303,8 +304,8 @@ const Effects: React.FC<{item: TimelineItem; sources: Sources; set: Put}> = ({it
 				<Pick label="Bộ màu" value={item.lut ?? ''} options={options} onChange={(v) => set('lut', v || undefined)} />
 				{error && <p className="bad">Không tải được bộ màu: {error}</p>}
 				{item.lut && <Num label="Độ mạnh màu" slider value={(item.lut_strength ?? 1) * 100} min={0} max={100} step={5} unit="%" onChange={(v) => v !== undefined && set('lut_strength', v / 100)} />}
-				<Pick label="Tách nền" value={item.matte ? (item.matte.subject ?? 'auto') : ''} options={[['', 'Tắt'], ['auto', 'Giữ chủ thể chính'], ['person', 'Chỉ giữ người']]}
-					onChange={(v) => (v ? set('matte.subject', v) : set('matte', undefined))} />
+				<Pick label="Tách nền" value={item.matte ? (areas ? 'areas' : item.matte.subject ?? 'auto') : ''} options={[['', 'Tắt'], ['auto', 'Giữ chủ thể chính'], ['person', 'Chỉ giữ người'], ...(areas ? [['areas', 'Giữ vùng đã chọn'] as [string, string]] : [])]}
+					onChange={(v) => v !== 'areas' && set('matte', v ? {...item.matte, areas: undefined, subject: v} : undefined)} />
 				{item.matte && <p className="hint">Tách nền mất vài phút{item.type === 'video' ? ' và clip này sẽ không còn tiếng' : ''}.</p>}
 			</>}
 			{!item.lut && !item.matte && <Check label="Tách phông màu (phông xanh)" value={Boolean(key)} onChange={(v) => set('chroma_key', v ? {color: '#00ff00', similarity: 0.3, blend: 0.1} : undefined)} />}

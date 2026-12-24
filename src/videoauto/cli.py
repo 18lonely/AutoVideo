@@ -182,6 +182,18 @@ def probe_cmd(file: Path) -> None:
     out(media.probe(file))
 
 
+@app.command("beats")
+def beats_cmd(file: Path = typer.Argument(..., help="File nhạc hoặc video có nhạc"),
+              start: float = typer.Option(0, "--from", help="Từ giây"),
+              end: Optional[float] = typer.Option(None, "--to", help="Đến giây"),
+              min_gap: float = typer.Option(0.1, help="Hai phách cách nhau ít nhất mấy giây (lớn hơn = chỉ giữ phách mạnh)")) -> None:
+    """Tìm các phách của nhạc: [giây trong file, độ mạnh 0..1], để đổi hình đúng nhịp."""
+    if not file.exists():
+        raise VAError(f"Không có file: {file}")
+    from .audio import beats
+    out_lines(beats(file, start, end, min_gap))
+
+
 @app.command("ingest")
 def ingest_cmd(job: str, agent: Optional[str] = AgentOpt) -> None:
     """Đo mọi file trong brief.inputs, ghi ingest.json."""

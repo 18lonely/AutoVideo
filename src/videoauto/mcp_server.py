@@ -205,6 +205,15 @@ def feedback(job: str | None = None, everything: bool = False) -> dict[str, Any]
 
 
 @tool
+def beats(file: str, start: float = 0, end: float | None = None, min_gap: float = 0.1) -> list[tuple[float, float]]:
+    """Tìm các phách của nhạc: [giây trong file, độ mạnh 0..1], để đổi hình đúng nhịp."""
+    from pathlib import Path
+
+    from .audio import beats as find
+    return find(Path(file), start, end, min_gap)
+
+
+@tool
 def style_measure(source: str, name: str | None = None, language: str | None = None) -> dict[str, Any]:
     """Đo nhịp cắt, lời, tiếng, màu của video mẫu (file hoặc link người dùng đưa) và trích khung hình để xem."""
     from . import style
