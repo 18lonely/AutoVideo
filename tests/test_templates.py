@@ -195,6 +195,37 @@ def test_system_diagram_follows_its_times():
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
                     reason="cần ffmpeg + Remotion")
+def test_system_diagram_status_palette():
+    """palette=status: quá tải đỏ trầm, xong xanh lá, bảng mạch mờ hơn; không đặt palette thì giữ màu cũ."""
+    from PIL import Image
+    jid = jobs.create_job("motion", "Màu trạng thái", A)["id"]
+    d = jobs.job_dir(jid)
+    props = {"nodes": [{"id": "a", "x": 0.25, "y": 0.5, "scale": 1.2, "states": [{"t": 0, "state": "hot"}]},
+                       {"id": "b", "x": 0.75, "y": 0.5, "scale": 1.2, "states": [{"t": 0, "state": "done"}]}],
+             "background": "#060808", "board": "#0A0E13", "pattern": "circuit"}
+    write(d, "timeline.json", {"version": 1, "width": 1200, "height": 600, "fps": 30, "background": "#000000", "tracks": [
+        {"id": "fx", "kind": "overlay", "items": [
+            {"id": "old", "type": "component", "component": "SystemDiagram", "start": 0, "duration": 1, "props": props},
+            {"id": "new", "type": "component", "component": "SystemDiagram", "start": 1, "duration": 1, "props": {**props, "palette": "status"}}]}]})
+    frames = media.extract_frames(render.render(jid, A), d / "work" / "f", every_sec=0.1)
+    old, new = (Image.open(frames[n]).convert("RGB") for n in (7, 17))
+
+    def side(im, x):  # mép khối phía giữa khung: không vướng icon, nhãn, lớp tối viền khung
+        return im.getpixel((round(im.width * (x + (0.09 if x < 0.5 else -0.09))), im.height // 2))
+
+    assert side(old, 0.25) == pytest.approx((0xD9, 0x2B, 0x45), abs=14)
+    assert side(new, 0.25) == pytest.approx((0xA8, 0x3A, 0x4B), abs=14)
+    assert side(new, 0.75) == pytest.approx((0x1F, 0x6B, 0x4C), abs=14)
+
+    def circuit(im):  # đường mạch nổi hơn mặt bàn bao nhiêu, đo ở khe giữa hai khối
+        low, high = im.crop((im.width * 47 // 100, im.height // 5, im.width * 53 // 100, im.height * 4 // 5)).convert("L").getextrema()
+        return high - low
+
+    assert 0 < circuit(new) < circuit(old) / 2
+
+
+@pytest.mark.skipif(not (shutil.which("ffmpeg") and (ROOT / "remotion" / "node_modules" / "remotion").exists()),
+                    reason="cần ffmpeg + Remotion")
 def test_slogan_text_perspective_and_gradient():
     """Khẩu hiệu: đầu item chưa đủ chữ, chữ V to ở hai đầu, slant to dần về phải (tilt âm thì ngược lại), màu chuyển từ trên xuống."""
     from PIL import Image

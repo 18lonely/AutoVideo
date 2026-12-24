@@ -7,7 +7,7 @@ import {LINE_ICONS} from '../icons';
 import {Word, type WordProps} from './KineticWord';
 import type {TemplateProps} from './types';
 
-type State = 'ok' | 'hot' | 'warn' | 'off' | 'sleep' | 'dim';
+type State = 'ok' | 'hot' | 'warn' | 'off' | 'sleep' | 'dim' | 'done';
 type Node = {
 	id: string;
 	x: number;
@@ -31,7 +31,7 @@ type Camera = {t: number; len?: number; rx?: number; ry?: number; rz?: number; z
 type Big = WordProps & {x: number; y: number; at: number; out: number};
 type Props = {
 	nodes: Node[]; links?: Link[]; flows?: Flow[]; camera?: Camera[]; words?: Big[];
-	background?: string; board?: string; pattern?: 'circuit'; font_family?: string; word_font?: string;
+	background?: string; board?: string; pattern?: 'circuit'; palette?: 'status'; font_family?: string; word_font?: string;
 };
 
 const CHIP = '#17304F';
@@ -46,6 +46,21 @@ const STATE: Record<State, {fill?: string; ink?: string; badge?: string}> = {
 	off: {fill: '#1B2430', ink: '#66758A', badge: 'dead'},
 	sleep: {fill: '#122238', ink: '#54708F', badge: 'sleep'},
 	dim: {fill: '#122238', ink: '#54708F'},
+	done: {fill: '#1F6B4C', ink: '#FFFFFF', badge: 'check'},
+};
+// palette 'status': cùng bốn màu trạng thái với FlowBoard, khối trung tính, bảng mạch mờ hẳn, để hai mẫu đứng cạnh nhau trong một video
+type Look = {chip: string; accent: string; wire: string; circuit: number; state: typeof STATE};
+const CLASSIC: Look = {chip: CHIP, accent: ACCENT, wire: '#3E86C4', circuit: 0.22, state: STATE};
+const STATUS: Look = {
+	chip: '#141B24', accent: '#45B8D2', wire: '#2F7F92', circuit: 0.07,
+	state: {
+		...STATE,
+		hot: {fill: '#A83A4B', ink: '#FFFFFF', badge: 'flame'},
+		warn: {fill: '#7A5C1C', ink: '#FFFFFF', badge: 'wait'},
+		off: {fill: '#101419', ink: '#66758A', badge: 'dead'},
+		sleep: {fill: '#0D1218', ink: '#4C5866', badge: 'sleep'},
+		dim: {fill: '#0D1218', ink: '#4C5866'},
+	},
 };
 const MOVE = 0.55;
 const EDGE = 6; // số lớp tạo bề dày khối
@@ -76,15 +91,15 @@ const shoot = (camera: Camera[], t: number) => {
 	return c;
 };
 
-const look = (n: Node, t: number) => {
-	const own = n.color ?? (n.kind === 'note' ? ACCENT : CHIP);
+const look = (n: Node, t: number, style: Look) => {
+	const own = n.color ?? (n.kind === 'note' ? style.accent : style.chip);
 	const plain = n.kind === 'note' ? INK : TEXT;
 	let [fill, ink, state, since] = [own, plain, 'ok' as State, n.at ?? -1];
 	for (const s of n.states ?? []) {
 		if (t < s.t) break;
 		const k = ramp(t, s.t, 0.2);
-		fill = interpolateColors(k, [0, 1], [fill, STATE[s.state].fill ?? own]);
-		ink = interpolateColors(k, [0, 1], [ink, STATE[s.state].ink ?? plain]);
+		fill = interpolateColors(k, [0, 1], [fill, style.state[s.state].fill ?? own]);
+		ink = interpolateColors(k, [0, 1], [ink, style.state[s.state].ink ?? plain]);
 		[state, since] = [s.state, s.t];
 	}
 	return {fill, ink, state, since};
@@ -108,9 +123,10 @@ const Line: React.FC<{name?: string; px: number; t: number; at?: number; color?:
 const fly: React.CSSProperties = {transformStyle: 'preserve-3d'};
 
 export const SystemDiagram: React.FC<TemplateProps<Props>> = ({props}) => {
-	const {nodes, links = [], flows = [], camera = [], words = [], background, board, pattern, font_family = '"Segoe UI", Arial, sans-serif', word_font} = props;
+	const {nodes, links = [], flows = [], camera = [], words = [], background, board, pattern, palette, font_family = '"Segoe UI", Arial, sans-serif', word_font} = props;
 	const {fps} = useVideoConfig();
 	const t = useCurrentFrame() / fps;
+	const style = palette === 'status' ? STATUS : CLASSIC;
 	const byId = new Map(nodes.map((n) => [n.id, n]));
 	const get = (id: string) => {
 		const n = byId.get(id);
@@ -134,7 +150,7 @@ export const SystemDiagram: React.FC<TemplateProps<Props>> = ({props}) => {
 
 	// Gói trơn chui dưới khối; gói có nhãn bay trên khối để đọc được
 	const packets = flows.flatMap((f, i) => {
-		const {rate = 2, hop = 0.6, color = ACCENT, label, icon} = f;
+		const {rate = 2, hop = 0.6, color = style.accent, label, icon} = f;
 		const out: React.ReactNode[] = [];
 		const life = hop * (f.path.length - 1);
 		for (let k = Math.max(0, Math.floor((t - life - f.start) * rate)); f.start + k / rate <= Math.min(t, f.end); k++) {
@@ -164,7 +180,7 @@ export const SystemDiagram: React.FC<TemplateProps<Props>> = ({props}) => {
 		const s = size(t, n.at, n.out);
 		if (s <= 0) return null;
 		const p = place(n, t);
-		const {fill, ink, state, since} = look(n, t);
+		const {fill, ink, state, since} = look(n, t, style);
 		let face = {icon: n.icon, label: n.label, sub: n.sub};
 		let turn = 0;
 		for (const f of n.flips ?? []) { // lật thẻ: khuất cạnh ở giữa chừng thì đổi mặt
@@ -177,13 +193,13 @@ export const SystemDiagram: React.FC<TemplateProps<Props>> = ({props}) => {
 			position: 'absolute', left: `${p.x * 100}%`, top: `${p.y * 100}%`, ...fly,
 			transform: `translate(-50%,-50%) translateX(${shake}px) scale3d(${[s, s, s].map((v) => v * p.scale).join(',')}) rotateY(${turn}deg)`,
 		};
-		if (n.kind === 'icon') return <div key={n.id} style={{...pos, color: n.color ?? ACCENT}}><Line name={face.icon} px={170} t={t} at={since} /></div>;
+		if (n.kind === 'icon') return <div key={n.id} style={{...pos, color: n.color ?? style.accent}}><Line name={face.icon} px={170} t={t} at={since} /></div>;
 		const note = n.kind === 'note';
 		const panel = n.kind === 'panel';
 		const radius = 18;
 		const content = panel ? (
 			<div style={{padding: '22px 34px', whiteSpace: 'nowrap'}}>
-				<div style={{fontSize: 44, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 16}}><Line name={face.icon} px={52} t={t} at={n.at} color={ACCENT} /> {face.label}</div>
+				<div style={{fontSize: 44, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 16}}><Line name={face.icon} px={52} t={t} at={n.at} color={style.accent} /> {face.label}</div>
 				{(n.rows ?? []).map((r, i) => {
 					const cut = r.strike === undefined ? 0 : ramp(t, r.strike, 0.3);
 					return (
@@ -200,13 +216,13 @@ export const SystemDiagram: React.FC<TemplateProps<Props>> = ({props}) => {
 			</div>
 		) : (
 			<div style={{width: 250, height: 230, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
-				<div style={{marginBottom: 12}}><Line name={face.icon} px={104} t={t} at={n.at} color={state === 'ok' || state === 'warn' ? ACCENT : ink} /></div>
+				<div style={{marginBottom: 12}}><Line name={face.icon} px={104} t={t} at={n.at} color={state === 'ok' || (state === 'warn' && !palette) ? style.accent : ink} /></div>
 				<div style={{fontSize: Math.min(40, 440 / (face.label ?? '').length), lineHeight: 1.1, whiteSpace: 'nowrap'}}>{face.label}</div>
 				{face.sub ? <div style={{fontSize: 30, lineHeight: 1.1, whiteSpace: 'nowrap'}}>{face.sub}</div> : null}
 			</div>
 		);
 		const edges = note ? 2 : EDGE;
-		const badge = STATE[state].badge;
+		const badge = style.state[state].badge;
 		return (
 			<div key={n.id} style={pos}>
 				{note || panel ? null : [-1, 1].flatMap((side) => [0.24, 0.5, 0.76].map((y) => ( // chân chip
@@ -235,14 +251,14 @@ export const SystemDiagram: React.FC<TemplateProps<Props>> = ({props}) => {
 				transform: `translate(${(0.5 - cam.x) * 100}%, ${(0.5 - cam.y) * 100}%) scale3d(${cam.zoom},${cam.zoom},${cam.zoom}) rotateX(${cam.rx}deg) rotateY(${cam.ry}deg) rotateZ(${cam.rz}deg)`}}>
 				{board ? (
 					<div style={{position: 'absolute', left: `${x0 * 100}%`, top: `${y0 * 100}%`, width: `${(x1 - x0) * 100}%`, height: `${(y1 - y0) * 100}%`, background: board, transform: 'translateZ(-2px)'}}>
-						{pattern === 'circuit' ? <Circuit t={t} line={interpolateColors(0.22, [0, 1], [board, ACCENT])} signal={interpolateColors(0.75, [0, 1], [board, ACCENT])} /> : null}
+						{pattern === 'circuit' ? <Circuit t={t} line={interpolateColors(style.circuit, [0, 1], [board, style.accent])} signal={interpolateColors(style.circuit * 3.4, [0, 1], [board, style.accent])} /> : null}
 					</div>
 				) : null}
 				<svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible'}}>
 					{links.map((l, i) => {
 						const grow = Math.min(1, size(t, l.at, l.out), size(t, get(l.from).at, get(l.from).out), size(t, get(l.to).at, get(l.to).out));
 						if (grow <= 0) return null;
-						return <path key={i} d={curve(l.from, l.to, l.bend ?? 0).d} fill="none" stroke={l.color ?? '#3E86C4'} strokeWidth={9} strokeLinecap="round"
+						return <path key={i} d={curve(l.from, l.to, l.bend ?? 0).d} fill="none" stroke={l.color ?? style.wire} strokeWidth={9} strokeLinecap="round"
 							vectorEffect="non-scaling-stroke" strokeDasharray={l.dashed ? '4 20' : undefined} opacity={grow} />;
 					})}
 				</svg>
