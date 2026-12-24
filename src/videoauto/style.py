@@ -233,7 +233,8 @@ def measure(source: str, name: str | None = None, language: str | None = None) -
     if not info["video"] or not info["duration"]:
         raise VAError(f"{video.name} không phải video")
     dur = min(info["duration"], LIMIT_SEC)
-    cuts = find_cuts(_scene_scores(video, dur))
+    scores = _scene_scores(video, dur)
+    cuts = find_cuts(scores)
     v = info["video"]
     w, h = (v["height"], v["width"]) if v["rotation"] % 180 else (v["width"], v["height"])
     result: dict[str, Any] = {
@@ -243,6 +244,7 @@ def measure(source: str, name: str | None = None, language: str | None = None) -
         "colour": colour(video, dur), "palette": palette(video, dur),
         "sound": sound(video, dur, language, work) if info["audio"] else None,
     }
-    result["sheets"] = [str(p) for p in contact_sheets(video, work, sample_times(cuts, dur))]
+    seen = min(dur, scores[-1][0] + 0.1)  # tiếng có thể dài hơn hình: không lấy khung sau khung cuối (sample_times chừa 0,1 giây)
+    result["sheets"] = [str(p) for p in contact_sheets(video, work, sample_times(cuts, seen))]
     write_json_atomic(work / "measure.json", result)
     return result

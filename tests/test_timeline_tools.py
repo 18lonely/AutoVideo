@@ -204,6 +204,18 @@ def test_contact_sheet(tmp_path):
         media.contact_sheets(v, tmp_path, times=[9])
 
 
+@pytest.mark.parametrize("ext", ["mp4", "mkv"])
+def test_contact_sheet_when_sound_outlasts_picture(tmp_path, ext):
+    from PIL import Image
+    v = tmp_path / f"v.{ext}"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=red:s=180x320:d=3:r=30",
+                    "-f", "lavfi", "-i", "sine=440:duration=6", "-pix_fmt", "yuv420p", str(v)], check=True)
+    sheets = media.contact_sheets(v, tmp_path, every_sec=1)
+    assert Image.open(sheets[0]).width == 300 * 3  # giây 0, 1, 2: chỉ đoạn có hình
+    with pytest.raises(VAError, match=r"\[4\] nằm ngoài phần có hình \(3\.00s\)"):
+        media.contact_sheets(v, tmp_path, times=[1, 4])
+
+
 def test_brief_search_rows():
     row = {"id": "a", "src": "asset:a", "path": "D:\\x\\Whoosh001.wav", "kind": "audio", "category": "audio/sfx",
            "tags": ["x"], "description": "Whoosh.", "duration": 1.0, "peak_time": 0.2, "flags": [], "thumb": "t.jpg"}

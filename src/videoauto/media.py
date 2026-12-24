@@ -117,6 +117,19 @@ def extract_frames(video: Path, out_dir: Path, every_sec: float = 2.0, width: in
     return sorted(out_dir.glob("frame_*.jpg"))
 
 
+def _picture_sec(video: Path) -> float:
+    """Số giây có hình. Tiếng có thể dài hơn hình, nên không dùng thời lượng của cả file khi file có ghi riêng."""
+    r = run([_bin("ffprobe"), "-v", "error", "-select_streams", "v:0", "-print_format", "json",
+             "-show_entries", "stream=duration:stream_tags=DURATION", str(video)])
+    s = next(iter(json.loads(r.stdout or "{}").get("streams", [])), {})
+    if s.get("duration"):
+        return float(s["duration"])
+    if tag := s.get("tags", {}).get("DURATION"):  # mkv, webm: "00:00:03.000000000"
+        h, m, sec = tag.split(":")
+        return int(h) * 3600 + int(m) * 60 + float(sec)
+    return probe(video)["duration"]
+
+
 def contact_sheets(video: Path, out_dir: Path, times: list[float] | None = None, every_sec: float = 2.0,
                    cols: int = 5, rows: int = 3) -> list[Path]:
     """Ghép nhiều khung hình có ghi giây vào một ảnh: agent xem cả video bằng vài ảnh thay vì vài chục ảnh."""
@@ -125,12 +138,12 @@ def contact_sheets(video: Path, out_dir: Path, times: list[float] | None = None,
     from PIL import Image, ImageDraw, ImageFont
     if not video.exists():
         raise VAError(f"Không có video: {video}")
-    dur = probe(video)["duration"]
+    dur = _picture_sec(video)
     if times is None:
         times = [i * every_sec for i in range(int(dur / every_sec) + 1) if i * every_sec < dur - 0.05]
     late = [t for t in times if not 0 <= t < dur]
     if late:
-        raise VAError(f"Thời điểm {late} nằm ngoài video ({dur:.2f}s)")
+        raise VAError(f"Thời điểm {late} nằm ngoài phần có hình ({dur:.2f}s)")
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("sheet_*.jpg"):
         old.unlink()

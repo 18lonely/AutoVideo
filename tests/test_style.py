@@ -109,6 +109,19 @@ def test_measure_without_sound_and_bad_input(tmp_path):
 
 
 @needs_ffmpeg
+@pytest.mark.parametrize("sound_sec", [3.3, 6])  # tiếng dài hơn hình một chút (file tải từ Facebook) và dài hơn nhiều
+def test_measure_when_sound_outlasts_picture(tmp_path, monkeypatch, sound_sec):
+    from PIL import Image
+    monkeypatch.setattr(transcribe, "speech_spans", lambda *a: [])
+    f = tmp_path / "tieng-dai.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=red:s=180x320:r=30:d=3",
+                    "-f", "lavfi", "-i", f"sine=440:duration={sound_sec}", "-pix_fmt", "yuv420p", str(f)], check=True)
+    m = style.measure(str(f))
+    assert m["duration"] == pytest.approx(sound_sec, abs=0.1) and m["rhythm"]["cuts"] == 0
+    assert Image.open(m["sheets"][0]).size == (300 * 5, 534 * 2)  # hai hàng khung, đều trong 3 giây có hình
+
+
+@needs_ffmpeg
 def test_measure_from_link(sample, tmp_path):
     shutil.copy(sample, tmp_path / "clip.mp4")
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
