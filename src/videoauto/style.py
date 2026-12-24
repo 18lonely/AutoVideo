@@ -24,6 +24,11 @@ CUT_OVER_NEARBY = 8  # và phải nổi hẳn so với các khung bên cạnh (c
 MIN_SHOT = 0.15
 MAX_FRAMES = 60
 LINE_SEC = 5.0
+COLOUR_GAP = 70  # hai màu gần nhau hơn mức này (khoảng cách RGB) thì coi là một
+VIVID = 90  # kênh màu cao nhất và thấp nhất cách nhau từ mức này là màu tươi
+MOTION_STEP = 0.5
+STILL = 0.003  # dưới 0,3% diện tích đổi thì coi là đứng hình
+STILL_SEC = 1.5
 
 
 def styles_dir() -> Path:
@@ -96,22 +101,74 @@ def sample_times(cuts: list[float], dur: float) -> list[float]:
     return hook + rest
 
 
-def colour(video: Path, dur: float) -> dict[str, float]:
-    """Màu trung bình của 24 khung rải đều, thang 0–1. warmth > 0 là ngả ấm."""
+def _pixels(video: Path, dur: float, vf: str, shape: tuple[int, ...]) -> Any:
     import subprocess
 
     import numpy as np
-    r = subprocess.run([_bin("ffmpeg"), "-loglevel", "error", "-t", f"{dur:.3f}", "-i", str(video), "-an", "-vf",
-                        f"fps={24 / dur:.6f},scale=64:64,format=rgb24", "-f", "rawvideo", "-"], capture_output=True)
+    r = subprocess.run([_bin("ffmpeg"), "-loglevel", "error", "-t", f"{dur:.3f}", "-i", str(video), "-an", "-vf", vf,
+                        "-f", "rawvideo", "-"], capture_output=True)
     a = np.frombuffer(r.stdout, dtype=np.uint8)
     if r.returncode != 0 or not a.size:
-        raise VAError(f"Không đọc được màu của {video.name}")
-    a = a.reshape(-1, 64 * 64, 3) / 255
+        raise VAError(f"Không đọc được hình của {video.name}")
+    return a.reshape(-1, *shape)
+
+
+def colour(video: Path, dur: float) -> dict[str, float]:
+    """Màu trung bình của 24 khung rải đều, thang 0–1. warmth > 0 là ngả ấm."""
+    import numpy as np
+    a = _pixels(video, dur, f"fps={24 / dur:.6f},scale=64:64,format=rgb24", (64 * 64, 3)) / 255
     luma = a @ np.array([0.2126, 0.7152, 0.0722])
     hi, lo = a.max(axis=2), a.min(axis=2)
     return {"brightness": round(float(luma.mean()), 2), "contrast": round(float(luma.std(axis=1).mean()), 2),
             "saturation": round(float(((hi - lo) / np.maximum(hi, 1e-6)).mean()), 2),
             "warmth": round(float((a[..., 0] - a[..., 2]).mean()), 2)}
+
+
+def _distinct(px: Any, total: int, least: float) -> list[dict[str, Any]]:
+    """Các màu khác hẳn nhau trong px, kèm phần diện tích tính trên total điểm ảnh; dưới least thì bỏ."""
+    import numpy as np
+    if not len(px):
+        return []
+    _, group, count = np.unique(px // 16 @ np.array([256, 16, 1]), return_inverse=True, return_counts=True)
+    means = np.stack([np.bincount(group, px[:, c]) for c in range(3)], axis=1) / count[:, None]
+    picked: list[int] = []
+    for i in np.argsort(-count, kind="stable"):
+        if all(np.linalg.norm(means[i] - means[j]) >= COLOUR_GAP for j in picked):
+            picked.append(int(i))
+    near = np.argmin(np.linalg.norm(means[:, None] - means[picked][None], axis=2), axis=1)
+    share = np.bincount(near, count, len(picked)) / total
+    rows = [{"hex": "#" + "".join(f"{round(v):02X}" for v in means[i]), "share": round(float(s), 4)}
+            for i, s in zip(picked, share) if s >= least]
+    return sorted(rows, key=lambda r: -r["share"])[:6]
+
+
+def palette(video: Path, dur: float) -> dict[str, Any]:
+    """Màu của 24 khung rải đều. main: chiếm nhiều diện tích. accent: màu tươi, kể cả chữ và viền chỉ chiếm vài phần nghìn."""
+    # neighbor: không trộn màu chữ với màu nền
+    px = _pixels(video, dur, f"fps={24 / dur:.6f},scale=128:128:flags=neighbor,format=rgb24", (3,)).astype(int)
+    vivid = px[px.max(axis=1) - px.min(axis=1) >= VIVID]
+    return {"main": _distinct(px, len(px), 0.01), "accent": _distinct(vivid, len(px), 0.0003)}
+
+
+def motion_levels(video: Path, dur: float) -> list[float]:
+    """Phần diện tích khung đổi khác so với 0,5 giây trước đó. Số thứ k ứng với giây k/2 đến (k+1)/2."""
+    import numpy as np
+    a = _pixels(video, dur, f"fps={1 / MOTION_STEP:g},scale=90:160:flags=area,format=gray", (90 * 160,)).astype(int)
+    return [round(float((np.abs(y - x) > 12).mean()), 3) for x, y in zip(a, a[1:])]
+
+
+def motion(levels: list[float]) -> dict[str, Any]:
+    """levels: 0 = đứng hình, 9 = đổi cả khung (thang căn bậc hai, để chữ nhỏ hiện lên vẫn thấy)."""
+    still, at = [], None
+    for k, v in enumerate([*levels, 1.0]):
+        if v < STILL:
+            at = k if at is None else at
+        elif at is not None:
+            if (k - at) * MOTION_STEP >= STILL_SEC:
+                still.append([at * MOTION_STEP, k * MOTION_STEP])
+            at = None
+    return {"levels": "".join(str(max(1, round(9 * v ** 0.5)) if v >= STILL else 0) for v in levels),
+            "still_share": round(sum(v < STILL for v in levels) / max(1, len(levels)), 2), "still_spans": still}
 
 
 # ---------------------------------------------------------------- tiếng
@@ -182,7 +239,8 @@ def measure(source: str, name: str | None = None, language: str | None = None) -
     result: dict[str, Any] = {
         "name": slug, "source": source, "video": str(video), "duration": round(info["duration"], 2),
         "measured_sec": round(dur, 2), "size": f"{w}x{h}", "fps": v["fps"],
-        "rhythm": rhythm(cuts, dur), "colour": colour(video, dur),
+        "rhythm": rhythm(cuts, dur), "motion": motion(motion_levels(video, dur)),
+        "colour": colour(video, dur), "palette": palette(video, dur),
         "sound": sound(video, dur, language, work) if info["audio"] else None,
     }
     result["sheets"] = [str(p) for p in contact_sheets(video, work, sample_times(cuts, dur))]

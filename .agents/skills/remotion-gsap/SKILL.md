@@ -102,7 +102,28 @@ export const MyTemplate: React.FC<TemplateProps<Props>> = ({props, durationInSec
 - **Plugin chưa được hỗ trợ** trong `@remotion/gsap` (SplitText, MorphSVG, ScrollTrigger, Draggable…): tách chữ thành
   từng `<span data-word>` bằng tay như `KineticTitle`.
 
-## 4. Lấy gì từ skill GSAP chính thức
+## 4. Nhịp chuyển động
+
+Mốc khởi đầu khi viết template mới hoặc đặt `keyframes`. Hồ sơ phong cách và lời người dùng thắng bảng này. Không sửa template có sẵn chỉ để khớp bảng.
+
+| Việc | Thời lượng | Ease |
+|---|---|---|
+| Vào | 0,3–0,5 giây | `power3.out`, `expo.out` |
+| Ra | ngắn hơn lúc vào 40–50% | `power3.in` |
+| Dời chỗ trong khung, máy quay | 0,5–1 giây | `power2.inOut` |
+| Thanh tiến độ, quay đều | theo nội dung | `none` |
+| Bật nảy (icon, sticker, một từ khoá) | 0,4–0,5 giây | `back.out(1.4)` đến `back.out(2.2)` |
+
+- **Vào so le:** phần tử sau bắt đầu khi phần tử trước đi được 30–50%. Chữ cái cách 1 khung, từ 0,06–0,12 giây, ô hoặc thẻ 0,1–0,2 giây; dòng phải đọc từng ý thì từ 0,5 giây.
+  Có giọng đọc thì mốc theo lời thắng.
+- **Nảy chỉ dùng cho vị trí, cỡ, góc xoay.** Màu, độ mờ, nhoè thì không. Nội dung nghiêm túc: không nảy.
+- **Chữ chính vào xong thì đứng yên** để đọc: không phập phồng, không trôi. Cảnh còn dài thì để nền hoặc phần tử kế tiếp chuyển động.
+- **Một chuyển động chính mỗi lúc.** Phần phụ (sóng, bóng, vạch) đi sau 0,05–0,2 giây và nhỏ hơn hẳn; không phục vụ ý nào thì bỏ.
+- Không cho mọi phần tử vào cùng một kiểu, cùng một lúc: trông như mẫu làm sẵn.
+
+Kiểm tra: `va frames <job> --at` các giây quanh lúc vào và ra, cách nhau 0,1 giây: chữ chính đứng yên sau khi vào, lúc ra ngắn hơn lúc vào.
+
+## 5. Lấy gì từ skill GSAP chính thức
 
 - **Dùng được:** `to/from/fromTo/set`, easing (`power2.out`, `back.out(1.7)`, `elastic`…), `stagger` (số hoặc
   `{each, from: 'start'|'center'|'end'}`), position parameter (`'<'`, `'-=0.2'`, nhãn), nested timeline, keyframes,

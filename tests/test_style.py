@@ -43,6 +43,13 @@ def test_long_speech_is_split_into_short_lines():
     assert len(rows) == 3 and rows[1].startswith("5.0–10.0 | 10 11")
 
 
+def test_motion_finds_still_spans_and_small_changes():
+    m = style.motion([0.0, 0.0, 0.0, 0.01, 0.0, 1.0, 0.3, 0.0, 0.001, 0.0, 0.0])
+    assert m["levels"] == "00010950000"  # đổi 1% diện tích (chữ nhỏ hiện lên) vẫn khác 0
+    assert m["still_spans"] == [[0.0, 1.5], [3.5, 5.5]]  # 0,5 giây lặng ở giữa không tính
+    assert m["still_share"] == 0.73
+
+
 @pytest.fixture
 def sample(tmp_path, monkeypatch):
     """Đỏ 2 giây, xanh dương 1 giây, đỏ 3 giây kèm tiếng bíp."""
@@ -68,7 +75,25 @@ def test_measure(sample, isolated_jobs):
     assert s["words_per_sec"] == 2.0 and s["first_word_sec"] == 0
     assert s["speech_share"] == pytest.approx(0.33, abs=0.01) and s["text"] == ["0.0–1.9 | một hai ba bốn"]
     assert r["colour"]["warmth"] > 0.4 and r["colour"]["saturation"] > 0.9
+    assert set(r["colour"]) == {"brightness", "contrast", "saturation", "warmth"}  # evals.compare dùng mọi khoá
+    main = r["palette"]["main"]
+    assert [c["share"] for c in main] == pytest.approx([5 / 6, 1 / 6], abs=0.05)
+    assert int(main[0]["hex"][1:3], 16) > 240 and int(main[1]["hex"][5:7], 16) > 240  # đỏ rồi xanh dương
+    levels = r["motion"]["levels"]
+    assert len(levels) == 11 and [k / 2 for k, v in enumerate(levels) if v == "9"] == [1.5, 2.5]  # khoảng ngay trước giây 2 và 3
+    assert r["motion"]["still_spans"][-1][1] == 5.5
     assert (isolated_jobs / "_styles" / "thu-mau" / "measure.json").exists() and len(r["sheets"]) == 1
+
+
+@needs_ffmpeg
+def test_palette_keeps_small_accent_colour(tmp_path):
+    f = tmp_path / "nhan.mp4"  # ô vàng 0,4% diện tích trên nền tối
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=0x060808:s=360x640:r=30:d=1",
+                    "-vf", "drawbox=x=100:y=200:w=32:h=32:color=0xF0B638:t=fill", str(f)], check=True)
+    p = style.palette(f, 1.0)
+    assert len(p["main"]) == 1 and len(p["accent"]) == 1
+    got = [int(p["accent"][0]["hex"][k:k + 2], 16) for k in (1, 3, 5)]
+    assert got == pytest.approx([0xF0, 0xB6, 0x38], abs=12)
 
 
 @needs_ffmpeg
