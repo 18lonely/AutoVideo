@@ -107,7 +107,7 @@ def text_probes(tl: Timeline) -> list[dict[str, Any]]:
     """Giữa mỗi mục chữ; chữ có chuyển động thì đo thêm ở từng mốc."""
     out = []
     for i in _visible(tl):
-        if i.type not in ("text", "component") or i.component == "BlurVeil":  # màn nhoè phủ cả khung, không phải chữ
+        if i.type not in ("text", "component") or i.component in ("BlurVeil", "GlowRing"):  # hiệu ứng phủ khung, không phải chữ
             continue
         times = {i.duration / 2, *(k.t for k in i.keyframes), *(k["t"] for k in i.props.get("path", []) if "t" in k)}
         inner = min(FADE_SEC, i.duration / 2)  # tránh lúc chữ đang bật vào hoặc mờ đi

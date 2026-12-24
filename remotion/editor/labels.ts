@@ -58,7 +58,9 @@ export const OPTIONS: Record<string, [string, string][]> = {
 	...Object.fromEntries(['CountUp', 'ProgressRing', 'BarChart', 'LineChart', 'GlowChart'].map((c) => [`${c}.number_format`, [['vi', '1.000.000 và 2,5'], ['en', '1,000,000 và 2.5']]])),
 	'StackText.reveal': [['tilt', 'Nghiêng rồi thẳng'], ['block', 'Khối sáng thành chữ']],
 	'RiseStack.align': [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']],
-	'ArcText.enter': [['letters', 'Từng chữ cái'], ['cut', 'Bật thẳng']],
+	'ArcText.enter': [['letters', 'Từng chữ cái'], ['cut', 'Bật thẳng'], ['roll', 'Lăn vào từ trái']],
+	'ArcText.trail': [['none', 'Không'], ['line', 'Nét cong'], ['squares', 'Ô vuông bay']],
+	'PixelText.align': [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']],
 	'MixText.tone': [['light', 'Chữ trắng (nền tối)'], ['dark', 'Chữ xanh đen (nền sáng)']],
 	'MixText.align': [['center', 'Giữa'], ['left', 'Trái']],
 	'StepTitle.voice': [['soft', 'Có chân, nghiêng'], ['key', 'Rất đậm']],
@@ -81,7 +83,7 @@ const TEMPLATE: Record<string, string> = {
 	LowerThird: 'Thanh tên', PhraseText: 'Cụm chữ', SloganText: 'Khẩu hiệu', AlongLine: 'Chữ theo đường', CountUp: 'Số đếm', ProgressRing: 'Vòng phần trăm', BarChart: 'Biểu đồ thanh',
 	LineChart: 'Biểu đồ đường', BulletList: 'Danh sách', StackText: 'Chữ 3 tầng', DotBurst: 'Vòng chấm nổ', GlowChart: 'Biểu đồ phát sáng',
 	RiseStack: 'Chữ xếp chồng', ArcText: 'Chữ uốn cong', SceneText: 'Chữ trong không gian', WaveText: 'Chữ sóng', LyricText: 'Cụm lời', EmojiPop: 'Emoji', DrawLine: 'Nét vẽ tay',
-	MixText: 'Câu trộn kiểu chữ', StepTitle: 'Đầu mục số', GlassCards: 'Thẻ kính', BlurVeil: 'Màn nhoè',
+	MixText: 'Câu trộn kiểu chữ', StepTitle: 'Đầu mục số', GlassCards: 'Thẻ kính', BlurVeil: 'Màn nhoè', PixelText: 'Chữ khối vuông', GlowRing: 'Vòng sáng',
 };
 export const kindName = (i: TimelineItem) => (isCaption(i) ? 'Phụ đề' : TEMPLATE[i.component ?? ''] ?? KIND[i.type]);
 

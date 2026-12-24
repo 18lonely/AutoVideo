@@ -29,6 +29,8 @@ import {MixText} from './MixText';
 import {StepTitle} from './StepTitle';
 import {GlassCards} from './GlassCards';
 import {BlurVeil} from './BlurVeil';
+import {PixelText} from './PixelText';
+import {GlowRing} from './GlowRing';
 import type {TemplateProps} from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,4 +63,6 @@ export const TEMPLATES: Record<string, React.FC<TemplateProps<any>>> = {
 	StepTitle,
 	GlassCards,
 	BlurVeil,
+	PixelText,
+	GlowRing,
 };

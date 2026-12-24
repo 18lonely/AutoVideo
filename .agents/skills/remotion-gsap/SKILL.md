@@ -35,9 +35,11 @@ tra API; khi mâu thuẫn, **quy tắc trong file này thắng**.
 | `StepTitle` | Đầu mục ý 1, 2, 3: số đổ màu từ nét viền, vạch dọc, câu dẫn và tên ý. Cùng một `box` cho mọi ý |
 | `GlassCards` | 1–4 thẻ kính trắng xanh có icon nét, vào theo lời; `focus` làm mờ thẻ không nói tới; `rank` nhấc thẻ lên bục (chỉ dùng thứ hạng thật); `into` cho thẻ trượt vào thẻ khác |
 | `BlurVeil` | Màn nhoè phủ mọi track nằm dưới. `light`/`dark` cho câu chốt; `none` + bản `matte` của người ở track trên = nền nhoè, người nét. Không đặt `box`, không dùng `animation_in/out` hay `opacity` của item (mất nhoè) |
+| `PixelText` | Từ khoá rất to hiện từ khối vuông quét qua, tự vừa bề ngang `box`, một dòng. Dùng trên nền sáng — xem `khoi-vuong-tim.md` của skill **typography-fonts** |
+| `GlowRing` | Vòng sáng méo nở từ sau đầu chủ thể rồi tan (0,75 giây), nhấn đúng lúc từ khoá hiện. Đặt trên chữ, dưới bản `matte`; không đặt `box` |
 | `RiseStack` | Từng từ trồi từ dưới lên, xếp khít thành chồng: liệt kê 2–4 ý, hoặc chữ sau người — xem `muoi-kieu-chu.md` của skill **typography-fonts** |
 | `SceneText` | Chữ 3D thật (three.js) nằm trong cảnh quay: mỗi từ một độ sâu, bẻ cong trong không gian, vòng trước/sau người, máy quay, nét nhoè, khối có bề dày. Không đặt `box` — cách đặt ở `chu-3d.md` của skill **typography-fonts** |
-| `ArcText` | Bản phẳng, đơn giản hơn của `SceneText`. Từ khoá uốn quanh đầu người: `x`, `y` = giữa đầu, `radius`, `angle` (0 đỉnh, 180 dưới cằm), `taper` to dần. Không đặt `box`. Hợp với `animation_in: "flash"` — xem skill **typography-fonts** |
+| `ArcText` | Bản phẳng, đơn giản hơn của `SceneText`. Từ khoá uốn quanh đầu người: `x`, `y` = giữa đầu, `radius`, `angle` (0 đỉnh, 180 dưới cằm), `taper` to dần. Không đặt `box`. Hợp với `animation_in: "flash"` — xem skill **typography-fonts** `enter: "roll"` + `outline_color` + `trail` = chữ cong lăn vào trên nền sáng, xem `khoi-vuong-tim.md` của skill đó |
 | `DrawLine` | Nét bút tự vẽ qua các điểm, trang trí hai bên hoặc sau chủ thể. Không đặt `box` |
 | `DotBurst` | Vành chấm phát sáng nở ra lúc vào cảnh, tối đa 3 lần mỗi video. Không đặt `box` |
 | `GlowChart` | Bằng chứng bằng số trên footage: thẻ kính viền sáng, `marks` = thứ tự mốc hiện số, `focus` = mốc vàng. Chỉ dùng số thật; hậu tố ngắn |

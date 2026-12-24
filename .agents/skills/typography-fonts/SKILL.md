@@ -106,6 +106,10 @@ cong đơn giản. Từ nối nhỏ, trắng, thẳng (`PhraseText` `enter: cut`
 
 Người nói trước máy chia ý 1, 2, 3, hoặc hồ sơ `nguoi-noi-the-kinh-xanh`: đọc `the-kinh-xanh.md` cùng thư mục.
 
+## Khối vuông tím (`PixelText`, `GlowRing`, `ArcText` `enter: roll`)
+
+Nền trắng, chủ thể tách nền, từ khoá rất to; hoặc hồ sơ `khoi-vuong-tim-nen-trang`: đọc `khoi-vuong-tim.md` cùng thư mục.
+
 ## Mười kiểu chữ động
 
 Từng từ một, trượt nhoè, neon, đổi từ, chữ xếp chồng, hai từ đè nhau, chữ sau người, nét vẽ tay, zoom giật, zoom chậm: đọc `muoi-kieu-chu.md` cùng

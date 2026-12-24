@@ -273,7 +273,10 @@
       "radius": {"type": "number", "description": "Bán kính theo bề rộng khung, mặc định 0.32; lớn thì chữ ít cong hơn"},
       "angle": {"type": "number", "description": "Giữa chữ nằm ở đâu trên vòng, độ: 0 đỉnh (mặc định), -60 bên trái, 60 bên phải, 180 dưới (chữ tự lật để không lộn đầu)"},
       "taper": {"type": "number", "description": "Cỡ chữ cái cuối / chữ cái đầu, mặc định 1; 2–3 = tiến về phía máy quay"},
-      "enter": {"type": "string", "description": "letters (từng chữ cái nối nhau rồi giãn ra, mặc định) | cut (hiện cả từ, dùng khi item có animation_in flash)"},
+      "enter": {"type": "string", "description": "letters (từng chữ cái nối nhau rồi giãn ra, mặc định) | cut (hiện cả từ, dùng khi item có animation_in flash) | roll (cả cụm lăn vào từ bên trái như bánh xe, 0,4 giây; nhoè rồi mờ đi ở 0,2 giây cuối item)"},
+      "outline_color": {"type": "string", "description": "Viền dày quanh chữ, ví dụ #ffffff để đọc được trên nền tối; có viền thì bỏ bóng đen. Mặc định không viền"},
+      "trail": {"type": "string", "description": "none (mặc định) | line (nét cong song song, vẽ rồi xoá từ trái) | squares (ô vuông chạy trước chữ rồi tan)"},
+      "trail_color": {"type": "string", "description": "Màu nét cong hoặc ô vuông, mặc định #7C47E2"},
       "color": {"type": "string", "description": "Màu chữ, mặc định #ffffff"},
       "font_size": {"type": "number", "description": "Cỡ chữ trung bình px, mặc định 200"},
       "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt), nên chọn loại rất đậm"}
@@ -422,6 +425,29 @@
       "tint": {"type": "number", "description": "Độ đậm lớp màu 0..1, mặc định 0.72"},
       "fade_in": {"type": "number", "description": "Số giây nhoè dần, mặc định 0.25"},
       "fade_out": {"type": "number", "description": "Số giây nét lại, mặc định 0.2"}
+    }
+  },
+  "PixelText": {
+    "description": "Từ khoá rất to hiện từ khối vuông: cửa sổ khối vuông quét từ trái sang phải, từng chữ cái mọc lên phía sau, lố nhẹ rồi đứng yên. Một dòng, tự vừa bề ngang box. Hợp từ khoá của mỗi câu trên nền sáng.",
+    "props": {
+      "text": {"type": "string", "required": true, "description": "Từ khoá, 1–2 từ, một dòng"},
+      "font_size": {"type": "number", "description": "Cỡ chữ px; bỏ trống = to vừa khít box (từ ngắn thì to hơn)"},
+      "reveal": {"type": "number", "description": "Giây để khối vuông quét hết từ, mặc định 0.42, giữ như nhau cho từ dài và ngắn; chữ đứng yên sau đó khoảng 0,6 giây"},
+      "align": {"type": "string", "description": "left | center (mặc định) | right"},
+      "color_from": {"type": "string", "description": "Màu đầu chữ, mặc định #2E009C"},
+      "color_to": {"type": "string", "description": "Màu cuối chữ và màu ô lẻ, mặc định #9961F4"},
+      "font_file": {"type": "string", "description": "Font .ttf/.otf hoặc asset:<id> (cần font_vi cho tiếng Việt), nên chọn loại rất đậm"}
+    }
+  },
+  "GlowRing": {
+    "description": "Vòng sáng méo như giọt nước nở từ một điểm rồi tan trong 0,75 giây, kèm nét mảnh đi sau. Đặt trên từ khoá, dưới bản đã tách nền của chủ thể. Đặt item KHÔNG có box.",
+    "props": {
+      "x": {"type": "number", "description": "Tâm theo chiều ngang 0..1, mặc định 0.5"},
+      "y": {"type": "number", "description": "Tâm theo chiều dọc 0..1 (giữa đầu chủ thể), mặc định 0.4"},
+      "size": {"type": "number", "description": "Bán kính khi nở hết, theo bề rộng khung, mặc định 0.46"},
+      "color": {"type": "string", "description": "Màu vòng dày nhoè, mặc định #A77BFF"},
+      "line_color": {"type": "string", "description": "Màu nét mảnh, mặc định #692AD8"},
+      "seed": {"type": "number", "description": "Đổi số để mỗi lần nở một dáng khác, mặc định 1"}
     }
   }
 }
