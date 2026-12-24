@@ -21,6 +21,9 @@ bước đó đã xong), render lại. Xong: `va step done <job> render_preview 
    (LUFS), giọng so với nhạc nền (`music_level`, kèm `volume` gợi ý), và hình:
    - `black_frames`: khung đen, kể cả một khung. Mức `error` = timeline không có hình ở đó, phải sửa. `warning` = có hình nhưng
      tối đen: xem khung đó, cảnh tối cố ý thì bỏ qua.
+   - `still_picture`: hình gần như đứng yên từ 4 giây trở lên (chi tiết rất nhỏ vẫn có thể đang chạy). Chỉ nhắc, không chặn: xem đoạn đó,
+     cố ý giữ cho người xem đọc thì bỏ qua và nói rõ khi báo người dùng; không thì đổi cảnh, cho phần tử kế tiếp vào hoặc rút ngắn.
+     Không thêm hiệu ứng chỉ để hết cảnh báo.
    - `main_gaps`: track video chính bị hở, chỉ còn nền.
    - `text_safe_area`: đo chữ thật sau khi render (viền, xuống dòng, xoay, mốc chuyển động). "lấn" = vào vùng giao diện của app che;
      "chạm mép" = có thể bị cắt; "không thấy" = chữ ở ngoài khung. Chữ trang trí lớn cố ý tràn (chữ sau chủ thể) thì được phép.

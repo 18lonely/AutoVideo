@@ -1,4 +1,4 @@
-"""QA bằng hình: khung đen, chỗ trống trên track chính, chữ nằm ngoài vùng an toàn hoặc bị cắt ở mép."""
+"""QA bằng hình: khung đen, đoạn đứng hình, chỗ trống trên track chính, chữ nằm ngoài vùng an toàn hoặc bị cắt ở mép."""
 from __future__ import annotations
 
 import re
@@ -15,6 +15,7 @@ from .util import VAError, read_json, write_json_atomic
 FADE_SEC = 0.35  # độ dài hiệu ứng vào/ra trong remotion/src/Items.tsx
 TOLERANCE = 0.01  # lệch dưới 1% khung thì bỏ qua
 SCALE = 0.25
+STILL_WARN = 4.0  # giây; skill dựng yêu cầu đổi nhịp mỗi 3–5 giây, video mẫu đã duyệt đứng lâu nhất 3,5 giây
 SHOWN = 8  # số mục tối đa kể ra trong một dòng báo cáo
 SIDES = {"left": "trái", "right": "phải", "top": "trên", "bottom": "dưới"}
 
@@ -73,6 +74,15 @@ def black_check(tl: Timeline, video: Path) -> QACheck:
     return QACheck(name="black_frames", passed=False, severity="error" if empty else "warning",
                    detail=f"hình đen ở {_times(empty or spans)}"
                           + (" (timeline không có hình ở đó)" if empty else "; xem lại có phải cảnh tối cố ý không"))
+
+
+def still_check(video: Path, dur: float) -> QACheck:
+    from .style import motion, motion_levels
+    spans = [(s, e) for s, e in motion(motion_levels(video, dur))["still_spans"] if e - s >= STILL_WARN]
+    if not spans:
+        return QACheck(name="still_picture", passed=True, detail=f"không có đoạn đứng hình từ {STILL_WARN:g} giây")
+    return QACheck(name="still_picture", passed=False, severity="warning",
+                   detail=f"hình gần như đứng yên ở {_times(spans)}; xem lại có cố ý không")
 
 
 def main_gaps(tl: Timeline) -> list[tuple[float, float]]:
@@ -178,9 +188,10 @@ def text_check(tl: Timeline, d: Path) -> QACheck | None:
 
 def checks(tl: Timeline, d: Path, video: Path) -> list[QACheck]:
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(2) as pool:
+    with ThreadPoolExecutor(3) as pool:
         text = pool.submit(text_check, tl, d)
-        out = [black_check(tl, video)]
+        still = pool.submit(still_check, video, tl.duration())
+        out = [black_check(tl, video), still.result()]
         gaps = main_gaps(tl)
         if gaps:
             out.append(QACheck(name="main_gaps", passed=False, severity="warning",

@@ -56,6 +56,18 @@ def test_black_frames(tmp_path):
     assert visual_qa.black_check(meant, v).passed
 
 
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg")
+def test_still_picture_warns_but_does_not_block(tmp_path):
+    v = tmp_path / "v.mp4"  # đứng yên 0–3s, ô trắng chạy 3–5s, đứng yên 5–10s
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=0x3366cc:s=180x320:d=10:r=30",
+                    "-f", "lavfi", "-i", "color=white:s=60x60:d=10:r=30", "-filter_complex",
+                    "[0][1]overlay=x=40*(clip(t\\,3\\,5)-3):y=100", "-pix_fmt", "yuv420p", str(v)], check=True)
+    c = visual_qa.still_check(v, 10)
+    assert not c.passed and c.severity == "warning"
+    assert c.detail.count("–") == 1 and "5.00–" in c.detail  # đoạn 3 giây đầu chưa tới mức báo
+    assert visual_qa.still_check(v, 5).passed
+
+
 @needs_tools
 def test_render_grade_and_text_bounds(tmp_path):
     from PIL import Image
